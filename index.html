@@ -1307,10 +1307,25 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
         container.appendChild(renderer.domElement);
+
+        // Tối ưu phần cứng: chỉ cập nhật ShadowMap khi có chuyển động thực sự & tạm dừng khi ẩn tab
+        function requestShadowUpdate() {
+            renderer.shadowMap.needsUpdate = true;
+        }
+        const _scratchColor = new THREE.Color();
+        let isPageHidden = false;
+        document.addEventListener('visibilitychange', () => {
+            isPageHidden = document.hidden;
+            if (!isPageHidden && typeof clock !== 'undefined') {
+                clock.getDelta();
+            }
+        });
 
         // Ánh sáng chính
         const hemiLight = new THREE.HemisphereLight(0xdff7e4, 0x223820, 0.9);
@@ -4147,9 +4162,9 @@
         }
 
         // =========================================================================
-        // 7F. VÒNG CẢNH QUAN NGOÀI RIÊNG CHO TỪNG CHỦ ĐỀ (THAY THẾ RỪNG CÂY)
+        // 7F. VÒNG CẢNH QUAN NGOÀI LAZY CHO TỪNG CHỦ ĐỀ (CHỈ KHỞI TẠO KHI CẦN)
         // =========================================================================
-        function buildOuterThemeLandscapes() {
+        function buildOuterForMode(targetMode) {
             function scatterOuter(group, count, builder) {
                 for (let i = 0; i < count; i++) {
                     const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
@@ -4167,134 +4182,129 @@
                 }
             }
 
-            // 1. Mùa Xuân: Rừng cây hoa anh đào hồng & trắng bao quanh
-            const spTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2d24, roughness: 0.9 });
-            const spMats = [0xffb7d5, 0xffd6e8, 0xff9ec7, 0xffeef6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.68 }));
-            scatterOuter(springOnlyGroup, 42, (s, idx) => {
-                const g = new THREE.Group();
-                const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.34 * s, 2.8 * s, 7), spTrunkMat);
-                tr.position.y = 1.4 * s; tr.castShadow = true;
-                const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * s, 1), spMats[idx % spMats.length]);
-                c1.scale.set(1.25, 0.72, 1.25); c1.position.y = 3.2 * s; c1.castShadow = true;
-                const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * s, 1), spMats[(idx + 1) % spMats.length]);
-                c2.scale.set(1.2, 0.7, 1.2); c2.position.set(0.8 * s, 2.8 * s, 0.5 * s);
-                g.add(tr, c1, c2);
-                return g;
-            });
-
-            // 2. Mùa Hè: Rừng dừa nhiệt đới & tảng đá ven biển
-            const smTrunkMat = new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.9 });
-            const smLeafMat = new THREE.MeshStandardMaterial({ color: 0x32a846, roughness: 0.65, side: THREE.DoubleSide });
-            const smRockMat = new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.92 });
-            scatterOuter(summerOnlyGroup, 38, (s, idx) => {
-                const g = new THREE.Group();
-                if (idx % 4 === 0) {
-                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * s, 0), smRockMat);
-                    rock.scale.set(1.3, 0.65, 1.1); rock.position.y = 0.45 * s; rock.castShadow = true;
-                    g.add(rock);
-                } else {
-                    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.28 * s, 4.6 * s, 7), smTrunkMat);
-                    tr.position.y = 2.3 * s; tr.rotation.z = 0.14; tr.castShadow = true;
-                    g.add(tr);
-                    for (let f = 0; f < 6; f++) {
-                        const a = (f / 6) * Math.PI * 2;
-                        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.32 * s, 2.1 * s, 4), smLeafMat);
-                        frond.scale.set(1, 1, 0.2);
-                        frond.position.set(Math.cos(a) * 0.95 * s - 0.3 * s, 4.5 * s, Math.sin(a) * 0.95 * s);
-                        frond.rotation.z = -Math.cos(a) * 1.15;
-                        frond.rotation.x = Math.sin(a) * 1.15;
-                        g.add(frond);
+            if (targetMode === 'spring') {
+                const spTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2d24, roughness: 0.9 });
+                const spMats = [0xffb7d5, 0xffd6e8, 0xff9ec7, 0xffeef6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.68 }));
+                scatterOuter(springOnlyGroup, 42, (s, idx) => {
+                    const g = new THREE.Group();
+                    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.34 * s, 2.8 * s, 7), spTrunkMat);
+                    tr.position.y = 1.4 * s; tr.castShadow = true;
+                    const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * s, 1), spMats[idx % spMats.length]);
+                    c1.scale.set(1.25, 0.72, 1.25); c1.position.y = 3.2 * s; c1.castShadow = true;
+                    const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * s, 1), spMats[(idx + 1) % spMats.length]);
+                    c2.scale.set(1.2, 0.7, 1.2); c2.position.set(0.8 * s, 2.8 * s, 0.5 * s);
+                    g.add(tr, c1, c2);
+                    return g;
+                });
+            } else if (targetMode === 'summer') {
+                const smTrunkMat = new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.9 });
+                const smLeafMat = new THREE.MeshStandardMaterial({ color: 0x32a846, roughness: 0.65, side: THREE.DoubleSide });
+                const smRockMat = new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.92 });
+                scatterOuter(summerOnlyGroup, 38, (s, idx) => {
+                    const g = new THREE.Group();
+                    if (idx % 4 === 0) {
+                        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * s, 0), smRockMat);
+                        rock.scale.set(1.3, 0.65, 1.1); rock.position.y = 0.45 * s; rock.castShadow = true;
+                        g.add(rock);
+                    } else {
+                        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.28 * s, 4.6 * s, 7), smTrunkMat);
+                        tr.position.y = 2.3 * s; tr.rotation.z = 0.14; tr.castShadow = true;
+                        g.add(tr);
+                        for (let f = 0; f < 6; f++) {
+                            const a = (f / 6) * Math.PI * 2;
+                            const frond = new THREE.Mesh(new THREE.ConeGeometry(0.32 * s, 2.1 * s, 4), smLeafMat);
+                            frond.scale.set(1, 1, 0.2);
+                            frond.position.set(Math.cos(a) * 0.95 * s - 0.3 * s, 4.5 * s, Math.sin(a) * 0.95 * s);
+                            frond.rotation.z = -Math.cos(a) * 1.15;
+                            frond.rotation.x = Math.sin(a) * 1.15;
+                            g.add(frond);
+                        }
                     }
-                }
-                return g;
-            });
-
-            // 3. Hành Hỏa: Đỉnh đá núi lửa sắc nhọn & khe đá dung nham
-            const fRockMat = new THREE.MeshStandardMaterial({ color: 0x241413, roughness: 0.88 });
-            const fGlowMat = new THREE.MeshStandardMaterial({ color: 0xff5a1a, emissive: 0xff3b00, emissiveIntensity: 1.25, roughness: 0.25 });
-            scatterOuter(fireOnlyGroup, 42, (s, idx) => {
-                const g = new THREE.Group();
-                const h = (3.4 + (idx % 3) * 1.4) * s;
-                const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s, h, 5), fRockMat);
-                spire.position.y = h / 2; spire.castShadow = true;
-                g.add(spire);
-                if (idx % 3 === 0) {
-                    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * s, 0), fGlowMat);
-                    tip.position.y = h + 0.2 * s;
-                    g.add(tip);
-                }
-                return g;
-            });
-
-            // 4. Hành Kim: Trụ thép bạch kim & đại kiếm cổ đại
-            const mSteelMat = new THREE.MeshStandardMaterial({ color: 0x6f8094, roughness: 0.28, metalness: 0.85 });
-            const mGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.22, metalness: 0.88 });
-            scatterOuter(metalOnlyGroup, 38, (s, idx) => {
-                const g = new THREE.Group();
-                const h = (3.6 + (idx % 3) * 1.3) * s;
-                const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.72 * s, h, 4), mSteelMat);
-                obelisk.position.y = h / 2; obelisk.castShadow = true;
-                const band = new THREE.Mesh(new THREE.TorusGeometry(0.55 * s, 0.07 * s, 6, 12), mGoldMat);
-                band.rotation.x = Math.PI / 2; band.position.y = h * 0.65;
-                g.add(obelisk, band);
-                return g;
-            });
-
-            // 5. Hành Thủy: Rạn san hô lớn & cột nước pha lê phát sáng
-            const wCrystalMat = new THREE.MeshStandardMaterial({ color: 0x45dfff, emissive: 0x0a6c94, emissiveIntensity: 0.65, roughness: 0.15, transparent: true, opacity: 0.85 });
-            const wCoralMats = [0xff6b8b, 0xff9f68, 0x9b72ff].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
-            scatterOuter(waterOnlyGroup, 40, (s, idx) => {
-                const g = new THREE.Group();
-                if (idx % 2 === 0) {
-                    const h = (3.2 + (idx % 3) * 1.2) * s;
-                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * s, 0.85 * s, h, 8), wCrystalMat);
-                    pillar.position.y = h / 2;
-                    g.add(pillar);
-                } else {
-                    const cMat = wCoralMats[idx % wCoralMats.length];
-                    for (let k = 0; k < 3; k++) {
-                        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.26 * s, (1.8 + k * 0.5) * s, 6), cMat);
-                        branch.position.set((k - 1) * 0.45 * s, (0.9 + k * 0.2) * s, 0);
-                        branch.rotation.z = (k - 1) * 0.35;
-                        g.add(branch);
+                    return g;
+                });
+            } else if (targetMode === 'fire') {
+                const fRockMat = new THREE.MeshStandardMaterial({ color: 0x241413, roughness: 0.88 });
+                const fGlowMat = new THREE.MeshStandardMaterial({ color: 0xff5a1a, emissive: 0xff3b00, emissiveIntensity: 1.25, roughness: 0.25 });
+                scatterOuter(fireOnlyGroup, 42, (s, idx) => {
+                    const g = new THREE.Group();
+                    const h = (3.4 + (idx % 3) * 1.4) * s;
+                    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s, h, 5), fRockMat);
+                    spire.position.y = h / 2; spire.castShadow = true;
+                    g.add(spire);
+                    if (idx % 3 === 0) {
+                        const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * s, 0), fGlowMat);
+                        tip.position.y = h + 0.2 * s;
+                        g.add(tip);
                     }
-                }
-                return g;
-            });
-
-            // 6. Hành Thổ: Đồi đá sa thạch bậc thang & cột đá sa mạc
-            const eSandMat = new THREE.MeshStandardMaterial({ color: 0xa6733c, roughness: 0.92 });
-            const eDarkMat = new THREE.MeshStandardMaterial({ color: 0x734a22, roughness: 0.94 });
-            scatterOuter(earthOnlyGroup, 40, (s, idx) => {
-                const g = new THREE.Group();
-                const base = new THREE.Mesh(new THREE.BoxGeometry(2.2 * s, 1.5 * s, 2.0 * s), eDarkMat);
-                base.position.y = 0.75 * s; base.castShadow = true;
-                const mid = new THREE.Mesh(new THREE.BoxGeometry(1.5 * s, 1.4 * s, 1.4 * s), eSandMat);
-                mid.position.y = 2.15 * s; mid.castShadow = true;
-                g.add(base, mid);
-                if (idx % 2 === 0) {
-                    const top = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 1.1 * s, 0.9 * s), eSandMat);
-                    top.position.y = 3.35 * s;
-                    g.add(top);
-                }
-                return g;
-            });
-
-            // 7. Ba Tư: Tháp mái vòm vàng Ba Tư nhỏ & cụm cọ ốc đảo bao quanh
-            const pWallMat = new THREE.MeshStandardMaterial({ color: 0xebd2a0, roughness: 0.78 });
-            const pDomeMat = new THREE.MeshStandardMaterial({ color: 0x16808f, roughness: 0.28, metalness: 0.35 });
-            const pGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.22, metalness: 0.85 });
-            scatterOuter(persiaOnlyGroup, 36, (s, idx) => {
-                const g = new THREE.Group();
-                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85 * s, 1.05 * s, 3.0 * s, 10), pWallMat);
-                tower.position.y = 1.5 * s; tower.castShadow = true;
-                const dome = new THREE.Mesh(new THREE.SphereGeometry(0.95 * s, 12, 10), idx % 2 === 0 ? pDomeMat : pGoldMat);
-                dome.scale.set(1.0, 1.15, 1.0); dome.position.y = 3.25 * s;
-                const spire = new THREE.Mesh(new THREE.ConeGeometry(0.12 * s, 0.95 * s, 6), pGoldMat);
-                spire.position.y = 4.65 * s;
-                g.add(tower, dome, spire);
-                return g;
-            });
+                    return g;
+                });
+            } else if (targetMode === 'metal') {
+                const mSteelMat = new THREE.MeshStandardMaterial({ color: 0x6f8094, roughness: 0.28, metalness: 0.85 });
+                const mGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.22, metalness: 0.88 });
+                scatterOuter(metalOnlyGroup, 38, (s, idx) => {
+                    const g = new THREE.Group();
+                    const h = (3.6 + (idx % 3) * 1.3) * s;
+                    const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.72 * s, h, 4), mSteelMat);
+                    obelisk.position.y = h / 2; obelisk.castShadow = true;
+                    const band = new THREE.Mesh(new THREE.TorusGeometry(0.55 * s, 0.07 * s, 6, 12), mGoldMat);
+                    band.rotation.x = Math.PI / 2; band.position.y = h * 0.65;
+                    g.add(obelisk, band);
+                    return g;
+                });
+            } else if (targetMode === 'water') {
+                const wCrystalMat = new THREE.MeshStandardMaterial({ color: 0x45dfff, emissive: 0x0a6c94, emissiveIntensity: 0.65, roughness: 0.15, transparent: true, opacity: 0.85 });
+                const wCoralMats = [0xff6b8b, 0xff9f68, 0x9b72ff].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+                scatterOuter(waterOnlyGroup, 40, (s, idx) => {
+                    const g = new THREE.Group();
+                    if (idx % 2 === 0) {
+                        const h = (3.2 + (idx % 3) * 1.2) * s;
+                        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * s, 0.85 * s, h, 8), wCrystalMat);
+                        pillar.position.y = h / 2;
+                        g.add(pillar);
+                    } else {
+                        const cMat = wCoralMats[idx % wCoralMats.length];
+                        for (let k = 0; k < 3; k++) {
+                            const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.26 * s, (1.8 + k * 0.5) * s, 6), cMat);
+                            branch.position.set((k - 1) * 0.45 * s, (0.9 + k * 0.2) * s, 0);
+                            branch.rotation.z = (k - 1) * 0.35;
+                            g.add(branch);
+                        }
+                    }
+                    return g;
+                });
+            } else if (targetMode === 'earth') {
+                const eSandMat = new THREE.MeshStandardMaterial({ color: 0xa6733c, roughness: 0.92 });
+                const eDarkMat = new THREE.MeshStandardMaterial({ color: 0x734a22, roughness: 0.94 });
+                scatterOuter(earthOnlyGroup, 40, (s, idx) => {
+                    const g = new THREE.Group();
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(2.2 * s, 1.5 * s, 2.0 * s), eDarkMat);
+                    base.position.y = 0.75 * s; base.castShadow = true;
+                    const mid = new THREE.Mesh(new THREE.BoxGeometry(1.5 * s, 1.4 * s, 1.4 * s), eSandMat);
+                    mid.position.y = 2.15 * s; mid.castShadow = true;
+                    g.add(base, mid);
+                    if (idx % 2 === 0) {
+                        const top = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 1.1 * s, 0.9 * s), eSandMat);
+                        top.position.y = 3.35 * s;
+                        g.add(top);
+                    }
+                    return g;
+                });
+            } else if (targetMode === 'persia') {
+                const pWallMat = new THREE.MeshStandardMaterial({ color: 0xebd2a0, roughness: 0.78 });
+                const pDomeMat = new THREE.MeshStandardMaterial({ color: 0x16808f, roughness: 0.28, metalness: 0.35 });
+                const pGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.22, metalness: 0.85 });
+                scatterOuter(persiaOnlyGroup, 36, (s, idx) => {
+                    const g = new THREE.Group();
+                    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85 * s, 1.05 * s, 3.0 * s, 10), pWallMat);
+                    tower.position.y = 1.5 * s; tower.castShadow = true;
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.95 * s, 12, 10), idx % 2 === 0 ? pDomeMat : pGoldMat);
+                    dome.scale.set(1.0, 1.15, 1.0); dome.position.y = 3.25 * s;
+                    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.12 * s, 0.95 * s, 6), pGoldMat);
+                    spire.position.y = 4.65 * s;
+                    g.add(tower, dome, spire);
+                    return g;
+                });
+            }
         }
 
         // =========================================================================
@@ -5084,6 +5094,7 @@
             syncCaptured3DTrays();
             refreshHighlights();
             updateUI();
+            requestShadowUpdate();
         }
 
         // Xếp các quân cờ 3D thu nhỏ lên 2 khay gỗ hai bên bàn cờ
@@ -5984,6 +5995,7 @@
 
             document.getElementById('theme-icon').textContent = v.themeObj.icon;
             document.getElementById('theme-label').textContent = v.themeObj.name;
+            requestShadowUpdate();
         }
 
         function updateWeatherButtonUI() {
@@ -6054,8 +6066,78 @@
             });
         }
 
+        // =========================================================================
+        // 11B. QUẢN LÝ VÒNG ĐỜI TÀI NGUYÊN (LAZY INITIALIZATION & VRAM DISPOSAL)
+        // =========================================================================
+        const builtWorlds = { forest: true };
+
+        function disposeObject3D(root) {
+            root.traverse(obj => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                    if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+                    else obj.material.dispose();
+                }
+            });
+            while (root.children.length > 0) {
+                root.remove(root.children[0]);
+            }
+        }
+
+        function ensureWorldBuilt(mode) {
+            if (builtWorlds[mode]) return;
+            if (mode === 'christmas') buildChristmasEnvironment();
+            else if (mode === 'summer') buildSummerEnvironment();
+            else if (mode === 'spring') buildSpringEnvironment();
+            else if (mode === 'fire') buildFireEnvironment();
+            else if (mode === 'metal') buildMetalEnvironment();
+            else if (mode === 'wood') buildWoodEnvironment();
+            else if (mode === 'water') buildWaterEnvironment();
+            else if (mode === 'earth') buildEarthEnvironment();
+            else if (mode === 'persia') buildPersiaEnvironment();
+
+            // Xây dựng riêng cảnh quan vòng ngoài cho chủ đề vừa mở
+            if (typeof buildOuterForMode === 'function') buildOuterForMode(mode);
+            if (worldGroups[mode]) prepareGroupForWave(worldGroups[mode]);
+            builtWorlds[mode] = true;
+        }
+
+        function disposeWorldGroup(mode) {
+            if (!mode || mode === 'forest' || !builtWorlds[mode]) return;
+            const grp = worldGroups[mode];
+            if (!grp) return;
+            grp.visible = false;
+            disposeObject3D(grp);
+            if (mode === 'christmas') { xmasTwinkleBulbs.length = 0; xmasStarMeshes.length = 0; xmasFlameMeshes.length = 0; xmasFireLight = null; }
+            else if (mode === 'summer') { summerFloatingObjs.length = 0; summerPalmTrees.length = 0; }
+            else if (mode === 'spring') { springBlossomTrees.length = 0; springFloatingLanterns.length = 0; }
+            else if (mode === 'fire') { fireFlameMeshes.length = 0; fireGlowLights.length = 0; fireFloatingRocks.length = 0; }
+            else if (mode === 'metal') { metalSpinObjs.length = 0; }
+            else if (mode === 'wood') { woodGlowOrbs.length = 0; }
+            else if (mode === 'water') { waterFloatObjs.length = 0; }
+            else if (mode === 'earth') { earthFloatCrystals.length = 0; }
+            else if (mode === 'persia') { persiaFloatObjs.length = 0; }
+            builtWorlds[mode] = false;
+        }
+
+        function ensureRainBuilt() {
+            if (!rainSystem) buildRainSystem();
+            if (rainSystem) rainSystem.visible = true;
+        }
+
+        function disposeRainSystem() {
+            if (!rainSystem) return;
+            rainSystem.visible = false;
+            scene.remove(rainSystem);
+            if (rainSystem.geometry) rainSystem.geometry.dispose();
+            if (rainSystem.material) rainSystem.material.dispose();
+            rainSystem = null;
+            rainPositions = null;
+        }
+
         // Áp dụng trạng thái chủ đề tức thì (dùng lúc khởi tạo trang)
         function applyWorldTheme(mode, autoPickDefault = false) {
+            ensureWorldBuilt(mode);
             worldTheme = mode;
             const meta = getWorldHUDMeta(mode);
             const targetIdx = autoPickDefault ? meta.defaultThemeIdx : currentThemeIdx;
@@ -6065,6 +6147,7 @@
             syncWorldDropdownUI(mode);
             WORLD_ORDER.forEach(w => resetGroupScales(worldGroups[w], w === mode));
             resetGroupScales(surroundingTreesGroup, TREE_THEMES.has(mode));
+            requestShadowUpdate();
             lockMorphMaterialsTo(mode);
             currentIceFactor = (mode === 'christmas') ? 1.0 : 0.0;
 
@@ -6109,10 +6192,11 @@
             return styles[mode] || styles.forest;
         }
 
-        // Khởi chạy hoạt ảnh chuyển chủ đề (hòa hợp màu sắc & chuyển động giữa chủ đề nguồn -> đích)
+        // Khởi chạy hoạt ảnh chuyển chủ đề (Lazy Init thế giới đích + hòa hợp màu sắc)
         function startWorldTransition(nextMode) {
             const prevWorld = worldTheme;
             if (prevWorld === nextMode) return;
+            ensureWorldBuilt(nextMode);
             const prevMeta = getWorldHUDMeta(prevWorld);
             const meta = getWorldHUDMeta(nextMode);
             const style = getTransitionStyle(nextMode);
@@ -6224,8 +6308,8 @@
             const toV = transitionState.toVisual;
             const style = transitionState.style || getTransitionStyle(toW);
 
-            // Chuyển sắc mượt mà viền sóng & ánh sáng từ màu chủ đề cũ sang màu chủ đề mới
-            const blendedEdge = transitionState.fromEdgeColor.clone().lerp(transitionState.toEdgeColor, easeP);
+            // Chuyển sắc mượt mà viền sóng & ánh sáng (Zero-allocation dùng _scratchColor)
+            const blendedEdge = _scratchColor.copy(transitionState.fromEdgeColor).lerp(transitionState.toEdgeColor, easeP);
             morphUniforms.uEdgeColor.value.copy(blendedEdge);
 
             // 1. Sóng GLSL Texture Morphing mở rộng từ tâm
@@ -6384,6 +6468,8 @@
 
                 WORLD_ORDER.forEach(w => resetGroupScales(worldGroups[w], w === toW));
                 resetGroupScales(surroundingTreesGroup, TREE_THEMES.has(toW));
+                disposeWorldGroup(fromW);
+                requestShadowUpdate();
                 waterRipples.forEach(rip => { rip.visible = (toW !== 'christmas'); });
                 butterflies.forEach(b => {
                     b.group.visible = ((toW === 'forest' || toW === 'summer' || toW === 'spring') && currentThemeIdx !== 2 && !isRaining);
@@ -6692,7 +6778,8 @@
 
         document.getElementById('btn-weather').addEventListener('click', () => {
             isRaining = !isRaining;
-            if (rainSystem) rainSystem.visible = isRaining;
+            if (isRaining) ensureRainBuilt();
+            else disposeRainSystem();
             updateWeatherButtonUI();
             applyTheme(currentThemeIdx);
             SoundFX.setRain(isRaining);
@@ -6729,8 +6816,14 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            if (isPageHidden) return;
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
+
+            // Chỉ cập nhật ShadowMap khi có quân cờ/chuyển cảnh/hiệu ứng đang chuyển động
+            if (activeAnimations.length > 0 || transitionState.active || defeatFXList.length > 0) {
+                requestShadowUpdate();
+            }
 
             // Cập nhật thời gian cho GLSL Shader Blending & tiến trình biến hóa chủ đề
             morphUniforms.uTime.value = elapsed;
@@ -7086,37 +7179,18 @@
             renderer.render(scene, camera);
         }
 
-        // Khởi tạo toàn bộ cảnh 3D sau khi tải trang xong
+        // Khởi tạo tối giản lúc mở trang (chỉ dựng Rừng Cổ Thụ; 9 chủ đề còn lại & mưa sẽ Lazy Init khi chọn)
         window.onload = function() {
             buildForestEnvironment();
-            buildChristmasEnvironment();
-            buildSummerEnvironment();
-            buildSpringEnvironment();
-            buildFireEnvironment();
-            buildMetalEnvironment();
-            buildWoodEnvironment();
-            buildWaterEnvironment();
-            buildEarthEnvironment();
-            buildPersiaEnvironment();
-            buildOuterThemeLandscapes();
             prepareGroupForWave(surroundingTreesGroup);
             prepareGroupForWave(forestOnlyGroup);
-            prepareGroupForWave(christmasOnlyGroup);
-            prepareGroupForWave(summerOnlyGroup);
-            prepareGroupForWave(springOnlyGroup);
-            prepareGroupForWave(fireOnlyGroup);
-            prepareGroupForWave(metalOnlyGroup);
-            prepareGroupForWave(woodOnlyGroup);
-            prepareGroupForWave(waterOnlyGroup);
-            prepareGroupForWave(earthOnlyGroup);
-            prepareGroupForWave(persiaOnlyGroup);
             buildTransitionFX();
             buildChessBoard();
             buildForestParticles();
             buildButterflies();
-            buildRainSystem();
             applyWorldTheme('forest', false);
             syncPiecesFromEngine();
+            requestShadowUpdate();
             animate();
         };
     })();
