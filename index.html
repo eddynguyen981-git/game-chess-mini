@@ -320,6 +320,29 @@
             border-color: #ffe6f4;
         }
 
+        /* Cố định kích thước & vị trí từng nút trên thanh chức năng để không bị xê dịch khi đổi chữ */
+        #btn-mode, #btn-online, #btn-undo, #btn-reset, #btn-camera,
+        #btn-world, #btn-piece-style, #btn-theme, #btn-weather, #btn-sound {
+            justify-content: center;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        #btn-mode        { width: 112px; }
+        #btn-online      { width: 108px; }
+        #btn-undo        { width: 78px; }
+        #btn-reset       { width: 88px; }
+        #btn-camera      { width: 128px; }
+        #btn-world       { width: 138px; justify-content: space-between; }
+        #btn-piece-style { width: 128px; justify-content: space-between; }
+        #btn-theme       { width: 138px; }
+        #btn-weather     { width: 118px; }
+        #btn-sound       { width: 42px; }
+        #world-label, #piece-style-label, #theme-label, #weather-label, #online-label, #mode-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         /* Menu xổ danh sách chọn mùa / chủ đề */
         .world-dropdown {
             transform-origin: bottom center;
