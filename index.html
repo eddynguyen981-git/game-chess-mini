@@ -4810,15 +4810,60 @@
                     phase: Math.random() * Math.PI * 2
                 });
             }
+            // Texture bông hoa tuyết 6 cánh sắc nét cho chủ đề Giáng Sinh
+            const sfCanvas = document.createElement('canvas');
+            sfCanvas.width = 128; sfCanvas.height = 128;
+            const sfCtx = sfCanvas.getContext('2d');
+            sfCtx.translate(64, 64);
+            // Quầng băng mờ ở tâm
+            const sfGlow = sfCtx.createRadialGradient(0, 0, 2, 0, 0, 56);
+            sfGlow.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+            sfGlow.addColorStop(0.45, 'rgba(210,240,255,0.35)');
+            sfGlow.addColorStop(1.0, 'rgba(200,235,255,0.0)');
+            sfCtx.fillStyle = sfGlow;
+            sfCtx.beginPath(); sfCtx.arc(0, 0, 56, 0, Math.PI * 2); sfCtx.fill();
+            // 6 nhánh tinh thể hoa tuyết đối xứng
+            sfCtx.strokeStyle = '#ffffff';
+            sfCtx.lineCap = 'round';
+            for (let arm = 0; arm < 6; arm++) {
+                sfCtx.save();
+                sfCtx.rotate((arm * Math.PI) / 3);
+                sfCtx.lineWidth = 4.2;
+                sfCtx.beginPath(); sfCtx.moveTo(0, 0); sfCtx.lineTo(0, -52); sfCtx.stroke();
+                // 2 tầng nhánh phụ chữ V
+                sfCtx.lineWidth = 2.8;
+                [[-22, 12], [-37, 10]].forEach(([py, len]) => {
+                    sfCtx.beginPath(); sfCtx.moveTo(0, py); sfCtx.lineTo(-len, py - len); sfCtx.stroke();
+                    sfCtx.beginPath(); sfCtx.moveTo(0, py); sfCtx.lineTo(len, py - len); sfCtx.stroke();
+                });
+                sfCtx.restore();
+            }
+            const snowflakeSpriteTex = new THREE.CanvasTexture(sfCanvas);
+            snowflakeSpriteTex.colorSpace = THREE.SRGBColorSpace;
+
+            // Texture hạt tròn mềm cho các chủ đề khác
+            const dotCanvas = document.createElement('canvas');
+            dotCanvas.width = 64; dotCanvas.height = 64;
+            const dCtx = dotCanvas.getContext('2d');
+            const dGrad = dCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            dGrad.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+            dGrad.addColorStop(0.55, 'rgba(255,255,255,0.65)');
+            dGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+            dCtx.fillStyle = dGrad;
+            dCtx.fillRect(0, 0, 64, 64);
+            const softDotParticleTex = new THREE.CanvasTexture(dotCanvas);
+
             const geo = new THREE.BufferGeometry();
             geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
             particleMat = new THREE.PointsMaterial({
                 color: 0x90d96c,
-                size: 0.16,
+                map: softDotParticleTex,
+                size: 0.22,
                 transparent: true,
-                opacity: 0.82,
+                opacity: 0.88,
                 depthWrite: false
             });
+            particleMat.userData = { dotTex: softDotParticleTex, snowTex: snowflakeSpriteTex };
             forestParticles = new THREE.Points(geo, particleMat);
             scene.add(forestParticles);
         }
@@ -7357,7 +7402,7 @@
 
             if (particleMat) {
                 particleMat.color.copy(v.particleColor);
-                particleMat.size = v.particleSize;
+                particleMat.size = worldTheme === 'christmas' ? 0.52 : v.particleSize;
             }
             if (rainSystem) {
                 rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : 0xcbeeff));
@@ -7427,6 +7472,14 @@
             document.body.classList.toggle('earth-ui', mode === 'earth');
             document.body.classList.toggle('persia-ui', mode === 'persia');
             document.body.classList.toggle('papercraft-ui', mode === 'papercraft');
+            if (particleMat && particleMat.userData && particleMat.userData.snowTex) {
+                const targetMap = mode === 'christmas' ? particleMat.userData.snowTex : particleMat.userData.dotTex;
+                if (particleMat.map !== targetMap) {
+                    particleMat.map = targetMap;
+                    particleMat.needsUpdate = true;
+                }
+                if (mode === 'christmas') particleMat.size = 0.52;
+            }
             if (mode === 'christmas') {
                 themeAccentLight.color.setHex(0xff842b);
                 themeAccentLight.position.set(-7.6, 0.25, 8.6);
