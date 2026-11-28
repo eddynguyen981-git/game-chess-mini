@@ -2856,7 +2856,8 @@
                             wood: new THREE.Color(woodFoliageColors[cIdx]),
                             water: new THREE.Color(waterFoliageColors[cIdx]),
                             fire: new THREE.Color(fireFoliageColors[cIdx]),
-                            earth: new THREE.Color(earthFoliageColors[cIdx])
+                            earth: new THREE.Color(earthFoliageColors[cIdx]),
+                            persia: new THREE.Color(earthFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -2894,7 +2895,8 @@
                             wood: new THREE.Color(woodFoliageColors[cIdx]),
                             water: new THREE.Color(waterFoliageColors[cIdx]),
                             fire: new THREE.Color(fireFoliageColors[cIdx]),
-                            earth: new THREE.Color(earthFoliageColors[cIdx])
+                            earth: new THREE.Color(earthFoliageColors[cIdx]),
+                            persia: new THREE.Color(earthFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -6097,6 +6099,7 @@
                 water:     { motion: 'wave',    waveWidth: 5.2, duration: 2.30, spinMul: 1.5, heightMul: 0.72, lightPeak: 3.0 },
                 metal:     { motion: 'slash',   waveWidth: 2.4, duration: 1.85, spinMul: 4.4, heightMul: 0.45, lightPeak: 3.8 },
                 earth:     { motion: 'quake',   waveWidth: 4.6, duration: 2.45, spinMul: 1.1, heightMul: 0.55, lightPeak: 2.8 },
+                persia:    { motion: 'breeze',  waveWidth: 4.6, duration: 2.25, spinMul: 2.0, heightMul: 1.15, lightPeak: 3.6 },
                 wood:      { motion: 'bloom',   waveWidth: 4.4, duration: 2.25, spinMul: 1.8, heightMul: 1.10, lightPeak: 3.2 },
                 forest:    { motion: 'bloom',   waveWidth: 4.2, duration: 2.20, spinMul: 1.8, heightMul: 1.05, lightPeak: 3.2 },
                 spring:    { motion: 'breeze',  waveWidth: 4.8, duration: 2.30, spinMul: 1.6, heightMul: 1.15, lightPeak: 3.1 },
@@ -6318,7 +6321,9 @@
             // 5. Tán rừng thông & cây sồi đổi màu dần theo sóng quét qua từng gốc cây
             foliageMats.forEach(mat => {
                 const t = THREE.MathUtils.clamp((waveRadius - mat.userData.waveDist + 3.5) / 7.0, 0, 1);
-                mat.color.copy(mat.userData.colors[fromW]).lerp(mat.userData.colors[toW], t);
+                const cFrom = mat.userData.colors[fromW] || mat.userData.colors.forest;
+                const cTo = mat.userData.colors[toW] || mat.userData.colors.forest;
+                mat.color.copy(cFrom).lerp(cTo, t);
             });
 
             // 6. Chuyển mượt bầu trời, sương mù, ánh sáng, dòng suối & viền quân cờ
