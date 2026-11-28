@@ -3213,15 +3213,16 @@
                 [0.5, 9.2, -1.5, 2.2, 6.0],
                 [-6.5, 8.8, 5.5, 1.4, 4.2]
             ];
-            const sbEdgeFade = pow(clamp(abs(dot(normalView, positionViewDirection)), 0.0, 1.0), 2.5);
-            const sbVertFade = smoothstep(0.0, 0.38, uv().y).mul(smoothstep(1.0, 0.62, uv().y));
-            const sbSoftMask = sbEdgeFade.mul(sbVertFade);
+            const sbEdgeFade = pow(clamp(abs(dot(normalView, positionViewDirection)), 0.0, 1.0), 2.8);
+            const sbVertFade = smoothstep(0.0, 0.42, uv().y).mul(smoothstep(1.0, 0.58, uv().y));
+            window._sunbeamOpacityUniform = uniform(0.038);
+            const sbSoftMask = sbEdgeFade.mul(sbVertFade).mul(window._sunbeamOpacityUniform);
 
             beamCoords.forEach(([bx, by, bz, rTop, rBot]) => {
                 const bMat = new THREE.MeshBasicNodeMaterial({
                     color: 0xfff0c8,
                     transparent: true,
-                    opacity: 0.085,
+                    opacity: 0.038,
                     blending: THREE.AdditiveBlending,
                     depthWrite: false,
                     side: THREE.FrontSide
@@ -6438,7 +6439,7 @@
             syncCaptured3DTrays();
             refreshHighlights();
             updateUI();
-            requestShadowUpdate();
+            if (!pieceFlipState.active) requestShadowUpdate();
         }
 
         // Xếp các quân cờ 3D thu nhỏ lên 2 khay gỗ hai bên bàn cờ
@@ -7403,8 +7404,11 @@
 
             if (sunbeamGroup) {
                 sunbeamGroup.visible = v.sunbeamOpacity > 0.001;
+                if (window._sunbeamOpacityUniform) {
+                    window._sunbeamOpacityUniform.value = v.sunbeamOpacity * 0.42;
+                }
                 sunbeamGroup.children.forEach(beam => {
-                    beam.material.opacity = v.sunbeamOpacity;
+                    beam.material.opacity = v.sunbeamOpacity * 0.42;
                     beam.material.color.copy(v.sunColor);
                 });
             }
@@ -8751,8 +8755,13 @@
             }
 
             // Hiệu ứng lật đổi 3D theo làn sóng khi đổi mẫu cờ / chủ đề
-            updatePieceFlipSwap(dt);
-            updateThemeRevealFX(dt);
+            try {
+                updatePieceFlipSwap(dt);
+                updateThemeRevealFX(dt);
+            } catch (e) {
+                pieceFlipState.active = false;
+                console.warn('Flip animation recovered:', e);
+            }
 
             // Bước mô phỏng vật lý cứng Rapier3D (chỉ chạy on-demand khi có mảnh vỡ / quân cờ đang bay)
             if (rapierWorld && activeRapierBodies.size > 0) {
