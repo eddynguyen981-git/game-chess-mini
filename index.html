@@ -6534,7 +6534,7 @@
                     group.add(lf);
                 }
             } else if (theme === 'spring') {
-                const petal = new THREE.LineLoop(deco.petal, accMat);
+                const petal = new THREE.Line(deco.petal, accMat);
                 petal.position.y = 0.20;
                 group.add(petal);
             } else if (theme === 'christmas') {
@@ -6542,32 +6542,32 @@
                 sf.position.y = 0.18;
                 group.add(sf);
             } else if (theme === 'fire') {
-                const fl = new THREE.LineLoop(deco.flame, accMat);
+                const fl = new THREE.Line(deco.flame, accMat);
                 group.add(fl);
             } else if (theme === 'metal') {
-                const hex1 = new THREE.LineLoop(rings.rHex, accMat); hex1.position.y = 0.18;
-                const hex2 = new THREE.LineLoop(rings.rHex, inkMat); hex2.position.y = topY; hex2.scale.setScalar(0.75);
+                const hex1 = new THREE.Line(rings.rHex, accMat); hex1.position.y = 0.18;
+                const hex2 = new THREE.Line(rings.rHex, inkMat); hex2.position.y = topY; hex2.scale.setScalar(0.75);
                 group.add(hex1, hex2);
             } else if (theme === 'water' || theme === 'summer') {
-                const w1 = new THREE.LineLoop(rings.rBase, accMat); w1.position.y = 0.16; w1.scale.setScalar(0.86);
-                const w2 = new THREE.LineLoop(rings.rBase, accMat); w2.position.y = 0.05; w2.scale.setScalar(1.08);
+                const w1 = new THREE.Line(rings.rBase, accMat); w1.position.y = 0.16; w1.scale.setScalar(0.86);
+                const w2 = new THREE.Line(rings.rBase, accMat); w2.position.y = 0.05; w2.scale.setScalar(1.08);
                 group.add(w1, w2);
             } else if (theme === 'earth') {
                 [0.24, 0.42, 0.60].forEach(y => {
-                    const st = new THREE.LineLoop(rings.rMed, accMat);
+                    const st = new THREE.Line(rings.rMed, accMat);
                     st.position.y = y;
                     group.add(st);
                 });
             } else if (theme === 'persia') {
-                const s8 = new THREE.LineLoop(deco.star8, accMat);
+                const s8 = new THREE.Line(deco.star8, accMat);
                 s8.position.y = 0.16;
                 group.add(s8);
             } else if (theme === 'papercraft') {
-                const sq1 = new THREE.LineLoop(rings.rSq, accMat); sq1.position.y = 0.16;
-                const sq2 = new THREE.LineLoop(rings.rSq, inkMat); sq2.position.y = 0.16; sq2.rotation.y = Math.PI / 4;
+                const sq1 = new THREE.Line(rings.rSq, accMat); sq1.position.y = 0.16;
+                const sq2 = new THREE.Line(rings.rSq, inkMat); sq2.position.y = 0.16; sq2.rotation.y = Math.PI / 4;
                 group.add(sq1, sq2);
             } else if (theme === 'jelly') {
-                const sp = new THREE.LineLoop(rings.rSq, accMat);
+                const sp = new THREE.Line(rings.rSq, accMat);
                 sp.position.y = topY + 0.12; sp.scale.setScalar(0.55); sp.rotation.set(0.6, 0.4, 0.3);
                 group.add(sp);
             }
@@ -6582,20 +6582,20 @@
 
             // Đế bát giác nét mực + vòng định vị compa kiến trúc
             addInkedPart(group, parts.base, fillMat, inkMat, [0, 0.07, 0]);
-            const baseRing = new THREE.LineLoop(rings.rBase, accMat);
+            const baseRing = new THREE.Line(rings.rBase, accMat);
             baseRing.position.y = 0.03;
             group.add(baseRing);
 
             if (type === 'p') {
                 addInkedPart(group, parts.pBody, fillMat, inkMat, [0, 0.39, 0]);
                 addInkedPart(group, parts.pHead, fillMat, inkMat, [0, 0.84, 0]);
-                const orbit = new THREE.LineLoop(rings.rSmall, accMat);
+                const orbit = new THREE.Line(rings.rSmall, accMat);
                 orbit.position.y = 0.84; orbit.rotation.set(0.55, 0, 0.35);
                 group.add(orbit);
             } else if (type === 'r') {
                 addInkedPart(group, parts.rTower, fillMat, inkMat, [0, 0.50, 0]);
                 addInkedPart(group, parts.rTop, fillMat, inkMat, [0, 0.96, 0]);
-                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                const orbit = new THREE.Line(rings.rMed, accMat);
                 orbit.position.y = 0.96;
                 group.add(orbit);
             } else if (type === 'n') {
@@ -6606,22 +6606,22 @@
                 addInkedPart(horse, parts.nEar, fillMat, inkMat, [0.07, 1.02, -0.02]);
                 horse.rotation.y = isW ? Math.PI : 0;
                 group.add(horse);
-                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                const orbit = new THREE.Line(rings.rMed, accMat);
                 orbit.position.y = 0.72; orbit.rotation.set(0.45, 0, -0.35);
                 group.add(orbit);
             } else if (type === 'b') {
                 addInkedPart(group, parts.bBody, fillMat, inkMat, [0, 0.51, 0]);
                 addInkedPart(group, parts.bMitre, fillMat, inkMat, [0, 1.12, 0], [0, 0, 0], [0.9, 1.45, 0.9]);
-                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                const orbit = new THREE.Line(rings.rMed, accMat);
                 orbit.position.y = 1.12; orbit.rotation.set(0.75, 0, 0.35);
                 group.add(orbit);
             } else if (type === 'q') {
                 addInkedPart(group, parts.qBody, fillMat, inkMat, [0, 0.58, 0]);
                 addInkedPart(group, parts.qCrown, fillMat, inkMat, [0, 1.16, 0]);
                 addInkedPart(group, parts.qGem, fillMat, inkMat, [0, 1.44, 0]);
-                const o1 = new THREE.LineLoop(rings.rLarge, accMat);
+                const o1 = new THREE.Line(rings.rLarge, accMat);
                 o1.position.y = 1.24; o1.rotation.set(0.55, 0, 0.4);
-                const o2 = new THREE.LineLoop(rings.rMed, inkMat);
+                const o2 = new THREE.Line(rings.rMed, inkMat);
                 o2.position.y = 1.24; o2.rotation.set(-0.55, 0, -0.4);
                 group.add(o1, o2);
             } else if (type === 'k') {
@@ -6629,11 +6629,11 @@
                 addInkedPart(group, parts.kCrown, fillMat, inkMat, [0, 1.26, 0]);
                 addInkedPart(group, parts.kCrossV, fillMat, inkMat, [0, 1.58, 0]);
                 addInkedPart(group, parts.kCrossH, fillMat, inkMat, [0, 1.62, 0]);
-                const o1 = new THREE.LineLoop(rings.rLarge, accMat);
+                const o1 = new THREE.Line(rings.rLarge, accMat);
                 o1.position.y = 1.38; o1.rotation.set(0.65, 0, 0.3);
-                const o2 = new THREE.LineLoop(rings.rLarge, inkMat);
+                const o2 = new THREE.Line(rings.rLarge, inkMat);
                 o2.position.y = 1.38; o2.rotation.set(-0.65, 0, -0.3);
-                const o3 = new THREE.LineLoop(rings.rMed, accMat);
+                const o3 = new THREE.Line(rings.rMed, accMat);
                 o3.position.y = 1.38;
                 group.add(o1, o2, o3);
             }
