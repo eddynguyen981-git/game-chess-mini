@@ -710,6 +710,7 @@
     } from 'three/tsl';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+    import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
     (function() {
         'use strict';
@@ -9007,6 +9008,7 @@
         // =========================================================================
         const colosseumFlameMeshes = [];
         const colosseumSpectators = [];
+        const colosseumMixers = [];
         function buildColosseumEnvironment() {
             colosseumFlameMeshes.length = 0;
 
@@ -9132,57 +9134,103 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 40 khán giả La Mã 3D cổ vũ (roman_spectator.glb — 274 KB) xếp 2 tầng khán đài quanh đấu trường
+            // 3 bậc ghế đá khán đài thật (Cavea) bao quanh đấu trường
+            const benchMat = new THREE.MeshStandardMaterial({ color: 0xd6bfa0, roughness: 0.82, metalness: 0.05 });
+            const cushionMat = new THREE.MeshStandardMaterial({ color: 0x8f2424, roughness: 0.78 });
+            const seatTiers = [
+                { rIn: 11.4, rOut: 13.4, y: 0.95, count: 10 },
+                { rIn: 13.6, rOut: 15.8, y: 2.35, count: 14 },
+                { rIn: 16.0, rOut: 18.4, y: 3.75, count: 16 }
+            ];
+            seatTiers.forEach((st) => {
+                // Bậc đá tròn liền khối
+                const stepRing = new THREE.Mesh(
+                    new THREE.CylinderGeometry(st.rOut, st.rOut + 0.3, 1.35, 40, 1, true),
+                    benchMat
+                );
+                stepRing.position.y = st.y - 0.65;
+                colosseumOnlyGroup.add(stepRing);
+
+                const topRing = new THREE.Mesh(
+                    new THREE.RingGeometry(st.rIn, st.rOut, 40),
+                    benchMat
+                );
+                topRing.rotation.x = -Math.PI / 2;
+                topRing.position.y = st.y;
+                topRing.receiveShadow = true;
+                colosseumOnlyGroup.add(topRing);
+
+                // Dải đệm đỏ hoàng gia chạy dọc hàng ghế
+                const cushRing = new THREE.Mesh(
+                    new THREE.RingGeometry(st.rIn + 0.35, st.rIn + 1.05, 40),
+                    cushionMat
+                );
+                cushRing.rotation.x = -Math.PI / 2;
+                cushRing.position.y = st.y + 0.02;
+                colosseumOnlyGroup.add(cushRing);
+            });
+
+            // Khán giả La Mã 3D có xương & động tác cổ vũ từ Hyper3D Rigging (roman_spectator_rigged.glb)
             colosseumSpectators.length = 0;
-            royal3dLoader.load('models/roman_spectator.glb', (gltf) => {
+            colosseumMixers.length = 0;
+            royal3dLoader.load('models/roman_spectator_rigged.glb', (gltf) => {
                 const spRoot = gltf.scene;
                 preUploadGLBTextures(spRoot);
                 const box = new THREE.Box3().setFromObject(spRoot);
                 const size = new THREE.Vector3();
-                const center = new THREE.Vector3();
                 box.getSize(size);
-                box.getCenter(center);
-                const targetH = 1.85;
+                const targetH = 1.95;
                 const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
 
-                const spTemplate = new THREE.Group();
-                spRoot.scale.setScalar(s);
-                spRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-                spRoot.traverse(ch => {
-                    if (ch.isMesh) {
-                        ch.castShadow = false;
-                        ch.receiveShadow = false;
-                        if (ch.material) {
-                            ch.material.metalness = 0.16;
-                            ch.material.roughness = 0.48;
-                            if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0x4d3a24);
-                                ch.material.emissiveIntensity = 0.22;
-                            }
-                        }
-                    }
-                });
-                spTemplate.add(spRoot);
-
-                const tiers = [
-                    { count: 18, radius: 14.2, y: 2.3 },
-                    { count: 22, radius: 17.6, y: 4.8 }
+                const clips = gltf.animations || [];
+                const crowdTiers = [
+                    { count: 8,  radius: 12.3, y: 0.96 },
+                    { count: 10, radius: 14.6, y: 2.36 },
+                    { count: 10, radius: 17.1, y: 3.76 }
                 ];
-                tiers.forEach((tier, tIdx) => {
+                let spCounter = 0;
+                crowdTiers.forEach((tier, tIdx) => {
                     for (let i = 0; i < tier.count; i++) {
-                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.14;
-                        const sp = spTemplate.clone(true);
+                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.22;
+                        const cloned = SkeletonUtils.clone(spRoot);
+                        cloned.scale.setScalar(s);
+                        cloned.traverse(ch => {
+                            if (ch.isMesh) {
+                                ch.castShadow = false;
+                                ch.receiveShadow = false;
+                                if (ch.material) {
+                                    ch.material.metalness = 0.14;
+                                    ch.material.roughness = 0.5;
+                                    if (ch.material.emissive) {
+                                        ch.material.emissive.setHex(0x4d3a24);
+                                        ch.material.emissiveIntensity = 0.22;
+                                    }
+                                }
+                            }
+                        });
                         const bx = Math.sin(ang) * tier.radius;
                         const bz = Math.cos(ang) * tier.radius;
-                        sp.position.set(bx, tier.y, bz);
-                        sp.lookAt(0, tier.y, 0);
-                        colosseumOnlyGroup.add(sp);
-                        colosseumSpectators.push({
-                            mesh: sp,
-                            baseY: tier.y,
-                            phase: ang * 2.5 + tIdx * 1.2,
-                            speed: 4.8 + (i % 4) * 0.55
-                        });
+                        cloned.position.set(bx, tier.y, bz);
+                        cloned.lookAt(0, tier.y, 0);
+                        colosseumOnlyGroup.add(cloned);
+
+                        if (clips.length > 0) {
+                            const mixer = new THREE.AnimationMixer(cloned);
+                            const clip = clips[spCounter % clips.length];
+                            const action = mixer.clipAction(clip);
+                            action.play();
+                            action.time = (spCounter * 0.37) % Math.max(0.5, clip.duration);
+                            action.timeScale = 0.88 + (spCounter % 5) * 0.07;
+                            colosseumMixers.push(mixer);
+                        } else {
+                            colosseumSpectators.push({
+                                mesh: cloned,
+                                baseY: tier.y,
+                                phase: ang * 2.5 + tIdx * 1.2,
+                                speed: 4.8 + (i % 4) * 0.55
+                            });
+                        }
+                        spCounter++;
                     }
                 });
                 prepareGroupForWave(colosseumOnlyGroup);
@@ -10799,6 +10847,9 @@
                     const f = 1.0 + Math.sin(elapsed * 8.5 + fm.phase) * 0.12 + Math.cos(elapsed * 14.0 + fm.phase) * 0.06;
                     fm.flame.scale.set(1.0 + (f - 1) * 0.45, f, 1.0 + (f - 1) * 0.45);
                     fm.flame.rotation.y = elapsed * 0.9 + fm.phase;
+                }
+                for (let i = 0; i < colosseumMixers.length; i++) {
+                    colosseumMixers[i].update(dt);
                 }
                 for (let i = 0; i < colosseumSpectators.length; i++) {
                     const sp = colosseumSpectators[i];
