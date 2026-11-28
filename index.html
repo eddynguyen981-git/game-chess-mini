@@ -1958,19 +1958,98 @@
             return tex;
         }
 
+        // Tạo họa tiết đặc trưng cho quân cờ từng chủ đề để bên Trắng nổi bật, không đơn điệu
+        function createThemedPieceTexture(baseHex, grainHex, motifHex, motifType) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Vân nền tự nhiên
+            for (let i = 0; i < 45; i++) {
+                ctx.strokeStyle = grainHex;
+                ctx.globalAlpha = 0.1 + Math.random() * 0.14;
+                ctx.lineWidth = 1 + Math.random() * 2.5;
+                ctx.beginPath();
+                const y = Math.random() * 256;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(85, y + (Math.random() - 0.5) * 14, 170, y + (Math.random() - 0.5) * 14, 256, y);
+                ctx.stroke();
+            }
+
+            // Họa tiết riêng theo chủ đề
+            ctx.strokeStyle = motifHex;
+            ctx.fillStyle = motifHex;
+            if (motifType === 'veins') {
+                // Đường vân vàng / magma / băng tinh chạy chéo
+                for (let i = 0; i < 16; i++) {
+                    ctx.globalAlpha = 0.25 + Math.random() * 0.3;
+                    ctx.lineWidth = 1.2 + Math.random() * 1.8;
+                    ctx.beginPath();
+                    let x = Math.random() * 256, y = Math.random() * 256;
+                    ctx.moveTo(x, y);
+                    for (let s = 0; s < 3; s++) {
+                        x += (Math.random() - 0.5) * 70;
+                        y += (Math.random() - 0.5) * 70;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+            } else if (motifType === 'petals') {
+                // Hoa văn cánh hoa anh đào / lá rừng khảm trên thân quân
+                for (let i = 0; i < 36; i++) {
+                    ctx.globalAlpha = 0.22 + Math.random() * 0.26;
+                    ctx.beginPath();
+                    ctx.ellipse(Math.random() * 256, Math.random() * 256, 5 + Math.random() * 5, 2.5 + Math.random() * 2, Math.random() * Math.PI, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (motifType === 'waves') {
+                // Vằn ngọc trai / sóng biển óng ánh
+                for (let y = 16; y < 256; y += 28) {
+                    ctx.globalAlpha = 0.22;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.bezierCurveTo(64, y - 10, 192, y + 10, 256, y);
+                    ctx.stroke();
+                }
+            } else if (motifType === 'frost') {
+                // Tinh thể băng lấp lánh
+                for (let i = 0; i < 24; i++) {
+                    const cx = Math.random() * 256, cy = Math.random() * 256, r = 4 + Math.random() * 6;
+                    ctx.globalAlpha = 0.3;
+                    ctx.lineWidth = 1.2;
+                    for (let k = 0; k < 3; k++) {
+                        const a = (k / 3) * Math.PI;
+                        ctx.beginPath();
+                        ctx.moveTo(cx - Math.cos(a) * r, cy - Math.sin(a) * r);
+                        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
         // =========================================================================
         // 5. VẬT LIỆU QUÂN CỜ 2 PHE (RỪNG <-> XUÂN <-> HÈ <-> GIÁNG SINH <-> LỬA)
         // =========================================================================
-        themeAssets.forestWhitePieceTex = createWoodTexture('#f1e2c5', '#cfb486', 0);
-        themeAssets.forestBlackPieceTex = createWoodTexture('#332018', '#170d09', 0.1);
-        themeAssets.xmasWhitePieceTex = createWoodTexture('#f8f4ec', '#dce3ed', 0);
-        themeAssets.xmasBlackPieceTex = createWoodTexture('#731520', '#3d080f', 0);
-        themeAssets.summerWhitePieceTex = createWoodTexture('#fff8e8', '#e5d4b3', 0);
-        themeAssets.summerBlackPieceTex = createWoodTexture('#c74b30', '#852816', 0);
-        themeAssets.springWhitePieceTex = createWoodTexture('#fff4f7', '#e8c5d1', 0);
-        themeAssets.springBlackPieceTex = createWoodTexture('#5e1e36', '#330d1c', 0);
-        themeAssets.fireWhitePieceTex = createWoodTexture('#fae3c6', '#d69e66', 0);
-        themeAssets.fireBlackPieceTex = createWoodTexture('#1f100f', '#0d0606', 0);
+        themeAssets.forestWhitePieceTex = createThemedPieceTexture('#f2e2c2', '#c8aa78', '#5fa856', 'petals');
+        themeAssets.forestBlackPieceTex = createThemedPieceTexture('#2e1c14', '#140b07', '#4ea864', 'veins');
+        themeAssets.xmasWhitePieceTex = createThemedPieceTexture('#edf6ff', '#bdd6eb', '#76d4ff', 'frost');
+        themeAssets.xmasBlackPieceTex = createThemedPieceTexture('#7a1320', '#42070e', '#ffd466', 'veins');
+        themeAssets.summerWhitePieceTex = createThemedPieceTexture('#fff7e6', '#e3cca0', '#2ec4d6', 'waves');
+        themeAssets.summerBlackPieceTex = createThemedPieceTexture('#c74228', '#802010', '#ffd166', 'waves');
+        themeAssets.springWhitePieceTex = createThemedPieceTexture('#fff2f6', '#e8bfd0', '#ff7aa8', 'petals');
+        themeAssets.springBlackPieceTex = createThemedPieceTexture('#591a33', '#2e0a18', '#ffb7d5', 'petals');
+        themeAssets.fireWhitePieceTex = createThemedPieceTexture('#fce3be', '#d99a52', '#ff6e1a', 'veins');
+        themeAssets.fireBlackPieceTex = createThemedPieceTexture('#1c0d0c', '#0a0404', '#ff4d00', 'veins');
 
         const lightWoodMat = new THREE.MeshStandardMaterial({
             map: themeAssets.forestWhitePieceTex,
@@ -3816,7 +3895,109 @@
             );
         }
 
-        function createPieceMesh(type, color) {
+        // Vật liệu trang trí 3D riêng cho từng chủ đề quân cờ
+        const pieceThemeDecoMats = {
+            forestW: new THREE.MeshStandardMaterial({ color: 0x4fb359, emissive: 0x1b4d22, emissiveIntensity: 0.2, roughness: 0.35, metalness: 0.25 }),
+            forestB: new THREE.MeshStandardMaterial({ color: 0x62d482, emissive: 0x185c30, emissiveIntensity: 0.28, roughness: 0.3, metalness: 0.35 }),
+            springW: new THREE.MeshStandardMaterial({ color: 0xff8ab8, emissive: 0x7a1c42, emissiveIntensity: 0.2, roughness: 0.35, metalness: 0.15 }),
+            springB: new THREE.MeshStandardMaterial({ color: 0xffd1e6, emissive: 0x6e2445, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0.25 }),
+            summerW: new THREE.MeshStandardMaterial({ color: 0x2ec4e6, emissive: 0x0b586e, emissiveIntensity: 0.25, roughness: 0.2, metalness: 0.45 }),
+            summerB: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x7a4b00, emissiveIntensity: 0.22, roughness: 0.25, metalness: 0.55 }),
+            christmasW: new THREE.MeshStandardMaterial({ color: 0x8be4ff, emissive: 0x2a88b5, emissiveIntensity: 0.4, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.9 }),
+            christmasB: new THREE.MeshStandardMaterial({ color: 0xffd55c, emissive: 0x8a5a00, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.7 }),
+            fireW: new THREE.MeshStandardMaterial({ color: 0xff8c24, emissive: 0xff4500, emissiveIntensity: 0.65, roughness: 0.22, metalness: 0.35 }),
+            fireB: new THREE.MeshStandardMaterial({ color: 0xff5100, emissive: 0xff2a00, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0.3 })
+        };
+
+        function addThemePieceOrnaments(group, type, color, theme) {
+            const isW = (color === 'w');
+            const decoMat = pieceThemeDecoMats[theme + (isW ? 'W' : 'B')] || pieceThemeDecoMats.forestW;
+            const isRoyal = (type === 'k' || type === 'q' || type === 'b');
+            const collarY = type === 'p' ? 0.24 : 0.26;
+            const topY = type === 'k' ? 1.56 : (type === 'q' ? 1.46 : (type === 'b' ? 1.38 : (type === 'r' ? 1.05 : 0.92)));
+
+            if (theme === 'forest') {
+                // Vòng lá ngọc bích / lá vàng ôm quanh đế quân cờ
+                const leafCount = isRoyal ? 6 : 4;
+                for (let i = 0; i < leafCount; i++) {
+                    const a = (i / leafCount) * Math.PI * 2;
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.18, 4), decoMat);
+                    leaf.scale.set(1, 1, 0.35);
+                    leaf.position.set(Math.cos(a) * 0.31, collarY + 0.05, Math.sin(a) * 0.31);
+                    leaf.rotation.z = -Math.cos(a) * 0.7;
+                    leaf.rotation.x = Math.sin(a) * 0.7;
+                    group.add(leaf);
+                }
+            } else if (theme === 'spring') {
+                // Vòng 5 cánh hoa anh đào nở quanh cổ đế + nhụy hoa trên quân hoàng gia
+                for (let i = 0; i < 5; i++) {
+                    const a = (i / 5) * Math.PI * 2;
+                    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), decoMat);
+                    petal.scale.set(1.25, 0.38, 0.85);
+                    petal.position.set(Math.cos(a) * 0.32, collarY + 0.02, Math.sin(a) * 0.32);
+                    petal.rotation.y = -a;
+                    group.add(petal);
+                }
+                if (isRoyal) {
+                    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.024, 6, 16), decoMat);
+                    halo.rotation.x = Math.PI / 2;
+                    halo.position.y = topY - 0.16;
+                    group.add(halo);
+                }
+            } else if (theme === 'summer') {
+                // Chuỗi hạt ngọc trai xanh biển / vỏ sò quanh đế + vầng sóng trên đỉnh
+                const beadCount = isRoyal ? 8 : 6;
+                for (let i = 0; i < beadCount; i++) {
+                    const a = (i / beadCount) * Math.PI * 2;
+                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), decoMat);
+                    pearl.position.set(Math.cos(a) * 0.32, collarY + 0.02, Math.sin(a) * 0.32);
+                    group.add(pearl);
+                }
+                if (isRoyal) {
+                    const waveRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.028, 6, 16), decoMat);
+                    waveRing.rotation.x = Math.PI / 2;
+                    waveRing.position.y = topY - 0.18;
+                    group.add(waveRing);
+                }
+            } else if (theme === 'christmas') {
+                // Tinh thể băng sắc nét (Trắng) / Gai vương miện vàng Noel (Đen) quanh đế
+                const spikeCount = isRoyal ? 6 : 4;
+                for (let i = 0; i < spikeCount; i++) {
+                    const a = (i / spikeCount) * Math.PI * 2;
+                    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), decoMat);
+                    crystal.scale.set(0.75, 1.55, 0.75);
+                    crystal.position.set(Math.cos(a) * 0.31, collarY + 0.08, Math.sin(a) * 0.31);
+                    crystal.rotation.z = -Math.cos(a) * 0.35;
+                    crystal.rotation.x = Math.sin(a) * 0.35;
+                    group.add(crystal);
+                }
+                if (isRoyal) {
+                    const starRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.025, 6, 6), decoMat);
+                    starRing.rotation.x = Math.PI / 2;
+                    starRing.position.y = topY - 0.15;
+                    group.add(starRing);
+                }
+            } else if (theme === 'fire') {
+                // Vòng gai lửa phát sáng quanh đế + vầng hào quang mặt trời trên quân hoàng gia
+                const flameCount = isRoyal ? 6 : 4;
+                for (let i = 0; i < flameCount; i++) {
+                    const a = (i / flameCount) * Math.PI * 2;
+                    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.22, 4), decoMat);
+                    spike.position.set(Math.cos(a) * 0.31, collarY + 0.11, Math.sin(a) * 0.31);
+                    spike.rotation.z = -Math.cos(a) * 0.32;
+                    spike.rotation.x = Math.sin(a) * 0.32;
+                    group.add(spike);
+                }
+                if (isRoyal) {
+                    const emberHalo = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.028, 6, 16), decoMat);
+                    emberHalo.rotation.x = Math.PI / 2;
+                    emberHalo.position.y = topY - 0.14;
+                    group.add(emberHalo);
+                }
+            }
+        }
+
+        function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
             const mainMat = color === 'w' ? lightWoodMat : darkWoodMat;
             const accentMat = color === 'w' ? lightAccentMat : darkAccentMat;
@@ -3931,6 +4112,9 @@
                 crossH.position.y = 1.72;
                 group.add(body, collar, crown, crossV, crossH);
             }
+
+            // Gắn chi tiết trang trí 3D đặc trưng của chủ đề hiện tại
+            addThemePieceOrnaments(group, type, color, theme);
 
             group.traverse(child => {
                 if (child.isMesh) {
@@ -4809,6 +4993,7 @@
             currentThemeIdx = targetIdx;
             transitionState.toVisual = getThemeTargetVisual(nextMode, targetIdx);
             transitionState.elapsed = 0;
+            transitionState.piecesRebuilt = false;
             transitionState.active = true;
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
@@ -4883,6 +5068,10 @@
 
             transitionState.elapsed += dt;
             const rawP = Math.min(transitionState.elapsed / transitionState.duration, 1.0);
+            if (!transitionState.piecesRebuilt && rawP >= 0.22) {
+                transitionState.piecesRebuilt = true;
+                syncPiecesFromEngine();
+            }
             const easeP = rawP < 0.5
                 ? 4 * rawP * rawP * rawP
                 : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
