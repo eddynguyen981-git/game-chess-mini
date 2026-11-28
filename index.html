@@ -6904,18 +6904,16 @@
                             let sharedMat = ROYAL3D_MAT_CACHE[matKey];
                             if (!sharedMat) {
                                 sharedMat = ch.material.clone();
-                                const tintHex = isWhite ? pal.wTint : pal.bTint;
-                                const emitHex = isWhite ? pal.wEmit : pal.bEmit;
                                 if (sharedMat.color) {
-                                    sharedMat.color.setHex(tintHex);
-                                    sharedMat.color.multiplyScalar(isWhite ? (isKing ? 1.24 : 0.92) : (isKing ? 1.05 : 0.78));
+                                    // Giữ nguyên 100% màu sơn thủ công gốc từ Hyper3D cho Phe Trắng; phủ tông obsidian trầm sang trọng cho Phe Đen
+                                    sharedMat.color.setHex(isWhite ? 0xffffff : 0x5c6173);
                                 }
                                 if (sharedMat.emissive) {
-                                    sharedMat.emissive.setHex(emitHex);
-                                    sharedMat.emissiveIntensity = isWhite ? (isKing ? 0.24 : 0.14) : (isKing ? 0.22 : 0.15);
+                                    sharedMat.emissive.setHex(isWhite ? pal.wEmit : pal.bEmit);
+                                    sharedMat.emissiveIntensity = isWhite ? 0.08 : 0.12;
                                 }
-                                if (typeof sharedMat.metalness === 'number') sharedMat.metalness = isWhite ? 0.18 : 0.28;
-                                if (typeof sharedMat.roughness === 'number') sharedMat.roughness = isWhite ? 0.44 : 0.38;
+                                if (typeof sharedMat.metalness === 'number') sharedMat.metalness = Math.min(sharedMat.metalness, 0.28);
+                                if (typeof sharedMat.roughness === 'number') sharedMat.roughness = Math.max(sharedMat.roughness, 0.36);
                                 ROYAL3D_MAT_CACHE[matKey] = sharedMat;
                             }
                             ch.material = sharedMat;
