@@ -1890,6 +1890,11 @@
             { name: 'Chiều Màu Pastel', icon: '🎨', sky: 0xa69ee0, fogDensity: 0.014, sunColor: 0xffc6a8, sunIntensity: 1.46, sunPos: [-18, 12, 14], hemiSky: 0xf7d8e8, hemiGround: 0x6d68b0, hemiIntensity: 0.88, lanternIntensity: 0.95, postLanternIntensity: 1.4, mushroomGlow: 0.85, sunbeamOpacity: 0.045, particleColor: 0xffe8c8 },
             { name: 'Đêm Tranh Thạch', icon: '✨', sky: 0x262952, fogDensity: 0.018, sunColor: 0xc4c8ff, sunIntensity: 0.78, sunPos: [10, 18, -14], hemiSky: 0x5c64a8, hemiGround: 0x222042, hemiIntensity: 0.65, lanternIntensity: 1.75, postLanternIntensity: 2.15, mushroomGlow: 1.4, sunbeamOpacity: 0.0, particleColor: 0xfff0d8 }
         ];
+        const COLOSSEUM_THEMES = [
+            { name: 'Nắng Đấu Trường', icon: '🏛️', sky: 0xdcb882, fogDensity: 0.0055, sunColor: 0xfff2d1, sunIntensity: 1.72, sunPos: [16, 25, 14], hemiSky: 0xffeacc, hemiGround: 0x6e5334, hemiIntensity: 1.05, lanternIntensity: 0.3, postLanternIntensity: 0.0, mushroomGlow: 0.0, sunbeamOpacity: 0.07, particleColor: 0xffe4a3 },
+            { name: 'Hoàng Hôn La Mã', icon: '🌅', sky: 0xb86d42, fogDensity: 0.0075, sunColor: 0xffa654, sunIntensity: 1.55, sunPos: [-20, 11, 14], hemiSky: 0xffc694, hemiGround: 0x4d2a18, hemiIntensity: 0.85, lanternIntensity: 0.9, postLanternIntensity: 0.0, mushroomGlow: 0.0, sunbeamOpacity: 0.06, particleColor: 0xffc470 },
+            { name: 'Đêm Lửa Trại', icon: '🔥', sky: 0x161829, fogDensity: 0.009, sunColor: 0x9eb8ff, sunIntensity: 0.75, sunPos: [10, 18, -14], hemiSky: 0x454c78, hemiGround: 0x241812, hemiIntensity: 0.62, lanternIntensity: 1.6, postLanternIntensity: 0.0, mushroomGlow: 0.0, sunbeamOpacity: 0.0, particleColor: 0xffa84d }
+        ];
 
         const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia', 'papercraft', 'jelly', 'colosseum'];
         let worldTheme = 'forest';
@@ -8648,7 +8653,7 @@
             if (mode === 'persia') return PERSIA_THEMES;
             if (mode === 'papercraft') return PAPERCRAFT_THEMES;
             if (mode === 'jelly') return JELLY_THEMES;
-            if (mode === 'colosseum') return PERSIA_THEMES;
+            if (mode === 'colosseum') return COLOSSEUM_THEMES;
             return THEMES;
         }
 
@@ -9001,6 +9006,7 @@
         // 11B. THẾ GIỚI 3D: ĐẤU TRƯỜNG LA MÃ NGUYÊN KHỐI (HYPER3D 1K GLB — 60 FPS)
         // =========================================================================
         const colosseumFlameMeshes = [];
+        const colosseumSpectators = [];
         function buildColosseumEnvironment() {
             colosseumFlameMeshes.length = 0;
 
@@ -9043,9 +9049,12 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // Giữ 4 đài lửa đồng La Mã (350 KB) đặt ở 4 góc bàn cờ kèm lửa bập bùng
+            // Giữ 4 đài lửa đồng La Mã (350 KB) đặt ở 4 góc bàn cờ kèm ngọn lửa điêu khắc 3D (roman_flame.glb)
+            const brazierCorners = [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]];
+            const brazierTopY = 2.55;
             royal3dLoader.load('models/roman_brazier.glb', (gltf) => {
                 const brRoot = gltf.scene;
+                preUploadGLBTextures(brRoot);
                 const box = new THREE.Box3().setFromObject(brRoot);
                 const size = new THREE.Vector3();
                 const center = new THREE.Vector3();
@@ -9073,22 +9082,108 @@
                 });
                 brTemplate.add(brRoot);
 
-                const flameGeo = new THREE.ConeGeometry(0.36, 0.95, 7);
-                const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.9 });
-                const coreGeo = new THREE.ConeGeometry(0.2, 0.62, 6);
-                const coreMat = new THREE.MeshBasicMaterial({ color: 0xffe46b, transparent: true, opacity: 0.95 });
-
-                const corners = [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]];
-                corners.forEach(([cx, cz], idx) => {
+                brazierCorners.forEach(([cx, cz]) => {
                     const br = brTemplate.clone(true);
                     br.position.set(cx, 0.02, cz);
-                    const flame = new THREE.Mesh(flameGeo, flameMat);
-                    flame.position.set(0, targetH + 0.28, 0);
-                    const core = new THREE.Mesh(coreGeo, coreMat);
-                    core.position.set(0, targetH + 0.18, 0);
-                    br.add(flame, core);
-                    colosseumFlameMeshes.push({ flame, core, phase: idx * 1.7 });
                     colosseumOnlyGroup.add(br);
+                });
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
+
+            // Ngọn lửa 3D điêu khắc từ Hyper3D (roman_flame.glb — 242 KB) đặt trên 4 đài lửa
+            royal3dLoader.load('models/roman_flame.glb', (gltf) => {
+                const flRoot = gltf.scene;
+                preUploadGLBTextures(flRoot);
+                const box = new THREE.Box3().setFromObject(flRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 1.28;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const flTemplate = new THREE.Group();
+                flRoot.scale.setScalar(s);
+                flRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                flRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = false;
+                        if (ch.material) {
+                            ch.material.metalness = 0.0;
+                            ch.material.roughness = 0.35;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0xff7a14);
+                                ch.material.emissiveIntensity = 0.72;
+                            }
+                        }
+                    }
+                });
+                flTemplate.add(flRoot);
+
+                brazierCorners.forEach(([cx, cz], idx) => {
+                    const fl = flTemplate.clone(true);
+                    fl.position.set(cx, brazierTopY, cz);
+                    colosseumOnlyGroup.add(fl);
+                    colosseumFlameMeshes.push({ flame: fl, phase: idx * 1.7 });
+                });
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
+
+            // 40 khán giả La Mã 3D cổ vũ (roman_spectator.glb — 274 KB) xếp 2 tầng khán đài quanh đấu trường
+            colosseumSpectators.length = 0;
+            royal3dLoader.load('models/roman_spectator.glb', (gltf) => {
+                const spRoot = gltf.scene;
+                preUploadGLBTextures(spRoot);
+                const box = new THREE.Box3().setFromObject(spRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 1.85;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const spTemplate = new THREE.Group();
+                spRoot.scale.setScalar(s);
+                spRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                spRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = false;
+                        if (ch.material) {
+                            ch.material.metalness = 0.16;
+                            ch.material.roughness = 0.48;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0x4d3a24);
+                                ch.material.emissiveIntensity = 0.22;
+                            }
+                        }
+                    }
+                });
+                spTemplate.add(spRoot);
+
+                const tiers = [
+                    { count: 18, radius: 14.2, y: 2.3 },
+                    { count: 22, radius: 17.6, y: 4.8 }
+                ];
+                tiers.forEach((tier, tIdx) => {
+                    for (let i = 0; i < tier.count; i++) {
+                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.14;
+                        const sp = spTemplate.clone(true);
+                        const bx = Math.sin(ang) * tier.radius;
+                        const bz = Math.cos(ang) * tier.radius;
+                        sp.position.set(bx, tier.y, bz);
+                        sp.lookAt(0, tier.y, 0);
+                        colosseumOnlyGroup.add(sp);
+                        colosseumSpectators.push({
+                            mesh: sp,
+                            baseY: tier.y,
+                            phase: ang * 2.5 + tIdx * 1.2,
+                            speed: 4.8 + (i % 4) * 0.55
+                        });
+                    }
                 });
                 prepareGroupForWave(colosseumOnlyGroup);
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
@@ -10691,13 +10786,24 @@
             // Cập nhật chế độ trưng bày Knolling nếu đang bật
             updateKnolling(dt, elapsed);
 
-            // Lửa bập bùng trên 4 đài lửa Đấu Trường La Mã
-            if (colosseumOnlyGroup.visible && colosseumFlameMeshes.length > 0) {
+            // Ẩn 4 cây đèn gỗ khi ở Đấu Trường La Mã (chỉ giữ 4 đài lửa đồng)
+            const hideLampPosts = (worldTheme === 'colosseum');
+            for (let i = 0; i < lanternLights.length; i++) {
+                if (lanternLights[i].parent) lanternLights[i].parent.visible = !hideLampPosts;
+            }
+
+            // Ngọn lửa 3D điêu khắc bập bùng & khán giả La Mã cổ vũ theo làn sóng
+            if (colosseumOnlyGroup.visible) {
                 for (let i = 0; i < colosseumFlameMeshes.length; i++) {
                     const fm = colosseumFlameMeshes[i];
-                    const f = 1.0 + Math.sin(elapsed * 9.5 + fm.phase) * 0.14 + Math.cos(elapsed * 15.0 + fm.phase) * 0.08;
-                    fm.flame.scale.set(1.0 + (f - 1) * 0.4, f, 1.0 + (f - 1) * 0.4);
-                    fm.core.scale.set(1.0, 0.92 + Math.sin(elapsed * 13.0 + fm.phase) * 0.16, 1.0);
+                    const f = 1.0 + Math.sin(elapsed * 8.5 + fm.phase) * 0.12 + Math.cos(elapsed * 14.0 + fm.phase) * 0.06;
+                    fm.flame.scale.set(1.0 + (f - 1) * 0.45, f, 1.0 + (f - 1) * 0.45);
+                    fm.flame.rotation.y = elapsed * 0.9 + fm.phase;
+                }
+                for (let i = 0; i < colosseumSpectators.length; i++) {
+                    const sp = colosseumSpectators[i];
+                    const cheer = Math.max(0, Math.sin(elapsed * sp.speed + sp.phase));
+                    sp.mesh.position.y = sp.baseY + cheer * cheer * 0.28;
                 }
             }
 
