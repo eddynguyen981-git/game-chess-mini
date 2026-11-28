@@ -1811,9 +1811,8 @@
             uEdgeColor: uniform(new THREE.Color(0x6ce8ff))
         };
 
-        // Gắn TSL Node Blending trực tiếp vào MeshStandardMaterial để chạy native trên WebGPU & WebGL2
+        // Gắn TSL Wave Glow vào MeshStandardMaterial và dùng mat.map native để WebGPU bind đúng từng texture riêng biệt
         function attachMorphShader(mat, texturesByWorld) {
-            // Đảm bảo toàn bộ CanvasTexture của các chủ đề dùng đúng SRGBColorSpace trên WebGPU (r172+)
             Object.values(texturesByWorld).forEach(t => {
                 if (t && t.colorSpace !== THREE.SRGBColorSpace) {
                     t.colorSpace = THREE.SRGBColorSpace;
@@ -1821,11 +1820,7 @@
                 }
             });
             mat.userData.morphTextures = texturesByWorld;
-            const texNodeA = texture(texturesByWorld.forest);
-            const texNodeB = texture(texturesByWorld.forest);
-            mat.userData.texNodeA = texNodeA;
-            mat.userData.texNodeB = texNodeB;
-            mat.map = null;
+            mat.map = texturesByWorld.forest;
             morphMaterials.push(mat);
 
             const wp = positionWorld;
@@ -1833,20 +1828,11 @@
                 .mul(cos(wp.z.mul(0.42).sub(morphUniforms.uTime.mul(1.8)))).mul(1.15)
                 .add(sin(wp.x.sub(wp.z).mul(0.88)).mul(0.45));
             const dist = length(vec2(wp.x, wp.z)).add(organicNoise);
-            const radialFactor = float(1.0).sub(
-                smoothstep(
-                    morphUniforms.uWaveRadius.sub(morphUniforms.uWaveWidth),
-                    morphUniforms.uWaveRadius.add(morphUniforms.uWaveWidth.mul(0.35)),
-                    dist
-                )
-            );
-            const mBlend = clamp(mix(morphUniforms.uMorph, radialFactor, morphUniforms.uWaveMix), 0.0, 1.0);
             const bandDist = dist.sub(morphUniforms.uWaveRadius).div(max(0.35, morphUniforms.uWaveWidth.mul(0.42)));
             const band = exp(bandDist.mul(bandDist).negate());
             const shimmer = float(0.78).add(sin(wp.x.mul(3.2).add(wp.z.mul(3.2)).add(morphUniforms.uTime.mul(12.0))).mul(0.22));
             const edgeGlow = band.mul(morphUniforms.uWaveActive).mul(shimmer);
 
-            mat.colorNode = mix(texNodeA.rgb, texNodeB.rgb, mBlend);
             mat.emissiveNode = morphUniforms.uEdgeColor.mul(edgeGlow).mul(1.35);
             mat.needsUpdate = true;
         }
@@ -1855,8 +1841,11 @@
             morphMaterials.forEach(mat => {
                 const texs = mat.userData.morphTextures;
                 if (!texs) return;
-                mat.userData.texNodeA.value = texs[fromWorld] || texs.forest;
-                mat.userData.texNodeB.value = texs[toWorld] || texs.forest;
+                const nextTex = texs[toWorld] || texs.forest;
+                if (mat.map !== nextTex) {
+                    mat.map = nextTex;
+                    mat.needsUpdate = true;
+                }
             });
         }
 
@@ -1865,8 +1854,10 @@
                 const texs = mat.userData.morphTextures;
                 if (!texs) return;
                 const targetTex = texs[world] || texs.forest;
-                mat.userData.texNodeA.value = targetTex;
-                mat.userData.texNodeB.value = targetTex;
+                if (mat.map !== targetTex) {
+                    mat.map = targetTex;
+                    mat.needsUpdate = true;
+                }
             });
             morphUniforms.uMorph.value = 0.0;
             morphUniforms.uWaveMix.value = 0.0;
