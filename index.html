@@ -489,6 +489,10 @@
                         <span class="flex items-center gap-2"><span>♟️</span><span>Gỗ Cổ Điển</span></span>
                         <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
                     </button>
+                    <button type="button" data-piece-style="solider" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-emerald-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🪖</span><span>Solider</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
                 </div>
                 <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Giấy Cắt 3D hoặc Gỗ Cổ Điển">
                     <span id="piece-style-icon">✂️</span>
@@ -5711,12 +5715,189 @@
             }
         }
 
+        let SOLIDER_CACHE = null;
+        function getSoliderAssets() {
+            if (SOLIDER_CACHE) return SOLIDER_CACHE;
+            SOLIDER_CACHE = {
+                mats: {
+                    wMain: new THREE.MeshStandardMaterial({ color: 0xd8c59e, roughness: 0.62, metalness: 0.12 }), // Desert Tan
+                    wSub: new THREE.MeshStandardMaterial({ color: 0x9c8860, roughness: 0.72, metalness: 0.15 }),  // Coyote Khaki
+                    wAcc: new THREE.MeshStandardMaterial({ color: 0xe3b94c, roughness: 0.35, metalness: 0.35 }),  // Brass Gold
+                    bMain: new THREE.MeshStandardMaterial({ color: 0x2b323b, roughness: 0.58, metalness: 0.18 }), // Night-Ops Charcoal
+                    bSub: new THREE.MeshStandardMaterial({ color: 0x3b4a38, roughness: 0.68, metalness: 0.15 }),  // Tactical Olive
+                    bAcc: new THREE.MeshStandardMaterial({ color: 0x3ed4a8, emissive: 0x165e49, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.25 }), // NVG Emerald
+                    gun: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.45, metalness: 0.32 }),
+                    visor: new THREE.MeshStandardMaterial({ color: 0x111822, roughness: 0.2, metalness: 0.4 })
+                },
+                geo: {
+                    base: new THREE.CylinderGeometry(0.36, 0.41, 0.14, 8),
+                    baseRing: new THREE.CylinderGeometry(0.31, 0.35, 0.06, 8),
+                    torso: new THREE.BoxGeometry(0.34, 0.44, 0.24),
+                    vest: new THREE.BoxGeometry(0.38, 0.34, 0.28),
+                    head: new THREE.SphereGeometry(0.14, 12, 10),
+                    helmet: new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+                    rifle: new THREE.BoxGeometry(0.05, 0.07, 0.56),
+                    tankHull: new THREE.BoxGeometry(0.54, 0.24, 0.68),
+                    tankTread: new THREE.BoxGeometry(0.14, 0.20, 0.72),
+                    tankTurret: new THREE.BoxGeometry(0.38, 0.20, 0.42),
+                    tankBarrel: new THREE.CylinderGeometry(0.036, 0.044, 0.66, 8),
+                    heliBody: new THREE.BoxGeometry(0.28, 0.26, 0.58),
+                    heliTail: new THREE.BoxGeometry(0.09, 0.11, 0.42),
+                    heliWing: new THREE.BoxGeometry(0.62, 0.05, 0.14),
+                    heliRotor: new THREE.BoxGeometry(0.76, 0.025, 0.06),
+                    heliStand: new THREE.CylinderGeometry(0.07, 0.14, 0.42, 8),
+                    sniperBody: new THREE.CylinderGeometry(0.15, 0.24, 0.72, 8),
+                    sniperRifle: new THREE.CylinderGeometry(0.024, 0.03, 0.88, 8),
+                    cmdBody: new THREE.CylinderGeometry(0.19, 0.28, 0.86, 8),
+                    pauldron: new THREE.BoxGeometry(0.14, 0.14, 0.24),
+                    antenna: new THREE.CylinderGeometry(0.014, 0.018, 0.42, 6),
+                    genBody: new THREE.CylinderGeometry(0.21, 0.30, 0.94, 8),
+                    capTop: new THREE.CylinderGeometry(0.22, 0.16, 0.12, 10),
+                    capBrim: new THREE.BoxGeometry(0.24, 0.03, 0.18),
+                    star: new THREE.OctahedronGeometry(0.095, 0)
+                }
+            };
+            return SOLIDER_CACHE;
+        }
+
+        function buildSoliderPieceBody(group, type, color) {
+            const { mats, geo } = getSoliderAssets();
+            const isW = color === 'w';
+            const mainMat = isW ? mats.wMain : mats.bMain;
+            const subMat = isW ? mats.wSub : mats.bSub;
+            const accMat = isW ? mats.wAcc : mats.bAcc;
+            const faceDir = isW ? Math.PI : 0; // Trắng nhìn về -Z, Đen nhìn về +Z
+
+            // Đế bát giác quân sự chung
+            const base = new THREE.Mesh(geo.base, subMat);
+            base.position.y = 0.07;
+            const ring = new THREE.Mesh(geo.baseRing, accMat);
+            ring.position.y = 0.17;
+            group.add(base, ring);
+
+            const unit = new THREE.Group();
+            unit.rotation.y = faceDir;
+
+            if (type === 'p') {
+                // TỐT: Bộ binh Mỹ (Infantry Rifleman)
+                const torso = new THREE.Mesh(geo.torso, mainMat);
+                torso.position.y = 0.42;
+                const vest = new THREE.Mesh(geo.vest, subMat);
+                vest.position.y = 0.44;
+                const head = new THREE.Mesh(geo.head, mainMat);
+                head.position.y = 0.76;
+                const helmet = new THREE.Mesh(geo.helmet, subMat);
+                helmet.position.y = 0.78;
+                const rifle = new THREE.Mesh(geo.rifle, mats.gun);
+                rifle.position.set(0.14, 0.46, 0.18);
+                rifle.rotation.set(0.25, -0.35, 0.1);
+                unit.add(torso, vest, head, helmet, rifle);
+            } else if (type === 'r') {
+                // XE: Xe tăng chiến đấu chủ lực M1 Abrams
+                const hull = new THREE.Mesh(geo.tankHull, mainMat);
+                hull.position.y = 0.34;
+                const treadL = new THREE.Mesh(geo.tankTread, mats.gun);
+                treadL.position.set(-0.26, 0.30, 0);
+                const treadR = new THREE.Mesh(geo.tankTread, mats.gun);
+                treadR.position.set(0.26, 0.30, 0);
+                const turret = new THREE.Mesh(geo.tankTurret, subMat);
+                turret.position.set(0, 0.56, -0.04);
+                const barrel = new THREE.Mesh(geo.tankBarrel, mats.gun);
+                barrel.rotation.x = Math.PI / 2;
+                barrel.position.set(0, 0.58, 0.42);
+                const badge = new THREE.Mesh(geo.star, accMat);
+                badge.scale.set(0.65, 0.3, 0.65);
+                badge.position.set(0, 0.68, -0.04);
+                unit.add(hull, treadL, treadR, turret, barrel, badge);
+            } else if (type === 'n') {
+                // MÃ: Trực thăng tấn công AH-64 Apache
+                const stand = new THREE.Mesh(geo.heliStand, subMat);
+                stand.position.y = 0.40;
+                const body = new THREE.Mesh(geo.heliBody, mainMat);
+                body.position.set(0, 0.72, 0.04);
+                const tail = new THREE.Mesh(geo.heliTail, subMat);
+                tail.position.set(0, 0.76, -0.36);
+                const wing = new THREE.Mesh(geo.heliWing, subMat);
+                wing.position.set(0, 0.68, 0.04);
+                const rotor1 = new THREE.Mesh(geo.heliRotor, mats.gun);
+                rotor1.position.set(0, 0.92, 0.04);
+                const rotor2 = new THREE.Mesh(geo.heliRotor, mats.gun);
+                rotor2.position.set(0, 0.92, 0.04);
+                rotor2.rotation.y = Math.PI / 2;
+                const cockpit = new THREE.Mesh(geo.pauldron, mats.visor);
+                cockpit.scale.set(1.5, 0.9, 1.0);
+                cockpit.position.set(0, 0.74, 0.26);
+                unit.add(stand, body, tail, wing, rotor1, rotor2, cockpit);
+            } else if (type === 'b') {
+                // TƯỢNG: Lính bắn tỉa Trinh sát (Recon Sniper)
+                const body = new THREE.Mesh(geo.sniperBody, mainMat);
+                body.position.y = 0.56;
+                const head = new THREE.Mesh(geo.head, mainMat);
+                head.position.y = 1.04;
+                const helmet = new THREE.Mesh(geo.helmet, subMat);
+                helmet.position.y = 1.07;
+                const visor = new THREE.Mesh(geo.capBrim, accMat);
+                visor.scale.set(0.8, 1.4, 0.5);
+                visor.position.set(0, 1.05, 0.14);
+                const rifle = new THREE.Mesh(geo.sniperRifle, mats.gun);
+                rifle.position.set(0.18, 0.82, 0.12);
+                rifle.rotation.z = -0.18;
+                unit.add(body, head, helmet, visor, rifle);
+            } else if (type === 'q') {
+                // HẬU: Chỉ huy Đặc nhiệm (Spec-Ops Commander)
+                const body = new THREE.Mesh(geo.cmdBody, mainMat);
+                body.position.y = 0.63;
+                const pL = new THREE.Mesh(geo.pauldron, subMat);
+                pL.position.set(-0.24, 0.92, 0);
+                const pR = new THREE.Mesh(geo.pauldron, subMat);
+                pR.position.set(0.24, 0.92, 0);
+                const head = new THREE.Mesh(geo.head, mainMat);
+                head.position.y = 1.18;
+                const helmet = new THREE.Mesh(geo.helmet, subMat);
+                helmet.position.y = 1.21;
+                const visor = new THREE.Mesh(geo.capBrim, accMat);
+                visor.scale.set(0.9, 1.8, 0.55);
+                visor.position.set(0, 1.19, 0.14);
+                const antL = new THREE.Mesh(geo.antenna, mats.gun);
+                antL.position.set(-0.14, 1.38, -0.12);
+                const antR = new THREE.Mesh(geo.antenna, mats.gun);
+                antR.position.set(0.14, 1.38, -0.12);
+                const crest = new THREE.Mesh(geo.star, accMat);
+                crest.position.set(0, 1.44, 0);
+                unit.add(body, pL, pR, head, helmet, visor, antL, antR, crest);
+            } else if (type === 'k') {
+                // VUA: Đại tướng 4 Sao (US Army General)
+                const body = new THREE.Mesh(geo.genBody, mainMat);
+                body.position.y = 0.67;
+                const pL = new THREE.Mesh(geo.pauldron, accMat);
+                pL.position.set(-0.26, 1.02, 0);
+                const pR = new THREE.Mesh(geo.pauldron, accMat);
+                pR.position.set(0.26, 1.02, 0);
+                const head = new THREE.Mesh(geo.head, mainMat);
+                head.position.y = 1.28;
+                const cap = new THREE.Mesh(geo.capTop, subMat);
+                cap.position.y = 1.44;
+                const brim = new THREE.Mesh(geo.capBrim, mats.gun);
+                brim.position.set(0, 1.39, 0.14);
+                const star = new THREE.Mesh(geo.star, accMat);
+                star.scale.setScalar(1.35);
+                star.position.set(0, 1.64, 0);
+                unit.add(body, pL, pR, head, cap, brim, star);
+            }
+
+            group.add(unit);
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
 
-            if (pieceStyle === 'classic') {
-                buildClassicPieceBody(group, type, color);
-                addThemePieceOrnaments(group, type, color, theme);
+            if (pieceStyle === 'classic' || pieceStyle === 'solider') {
+                if (pieceStyle === 'solider') {
+                    buildSoliderPieceBody(group, type, color);
+                } else {
+                    buildClassicPieceBody(group, type, color);
+                    addThemePieceOrnaments(group, type, color, theme);
+                }
                 group.traverse(child => {
                     if (child.isMesh) {
                         child.castShadow = true;
@@ -8593,7 +8774,8 @@
         const pieceStyleChevron = document.getElementById('piece-style-chevron');
         const PIECE_STYLE_META = {
             papercraft: { icon: '✂️', label: 'Giấy Cắt 3D', toast: 'Mẫu quân cờ: Giấy Cắt 3D Thủ Công' },
-            classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' }
+            classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' },
+            solider: { icon: '🪖', label: 'Solider', toast: 'Mẫu quân cờ: Solider (Quân Đội Mỹ Hiện Đại)' }
         };
 
         function setPieceStyleDropdownOpen(open) {
