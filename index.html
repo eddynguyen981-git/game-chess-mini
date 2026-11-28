@@ -6721,23 +6721,51 @@
             );
         }
 
+        const ROYAL3D_THEME_PALETTES = {
+            forest:     { wTint: 0xf4fff6, wEmit: 0x3a5c47, bTint: 0x5c7a67, bEmit: 0x1a3326 },
+            spring:     { wTint: 0xfff0f7, wEmit: 0x6b3f57, bTint: 0x8a5272, bEmit: 0x3b1c2e },
+            summer:     { wTint: 0xfffbe6, wEmit: 0x595232, bTint: 0x45738c, bEmit: 0x16364a },
+            christmas:  { wTint: 0xf2faff, wEmit: 0x486278, bTint: 0x993d47, bEmit: 0x45151a },
+            metal:      { wTint: 0xf5f8fc, wEmit: 0x505c6e, bTint: 0x5a687d, bEmit: 0x202938 },
+            wood:       { wTint: 0xf8ffe8, wEmit: 0x525e36, bTint: 0x736345, bEmit: 0x2e2616 },
+            water:      { wTint: 0xebfbff, wEmit: 0x366578, bTint: 0x3d6d8f, bEmit: 0x14334d },
+            fire:       { wTint: 0xfff0db, wEmit: 0x7d451e, bTint: 0x8c402b, bEmit: 0x5c1a0a },
+            earth:      { wTint: 0xfff6e0, wEmit: 0x695432, bTint: 0x85603d, bEmit: 0x382411 },
+            persia:     { wTint: 0xfff7db, wEmit: 0x735b28, bTint: 0x3d6678, bEmit: 0x1f3c4a },
+            papercraft: { wTint: 0xfffaf0, wEmit: 0x665947, bTint: 0x876a52, bEmit: 0x36261a },
+            jelly:      { wTint: 0xfff2ff, wEmit: 0x6b4770, bTint: 0x7a5796, bEmit: 0x351e4a }
+        };
+
         function buildRoyal3DPieceBody(group, type, color, theme) {
             if (ROYAL3D_FILES[type]) {
                 ensureRoyal3DModelLoaded(type);
                 const cached = ROYAL3D_CACHE[type];
                 if (cached) {
+                    const pal = ROYAL3D_THEME_PALETTES[theme] || ROYAL3D_THEME_PALETTES.forest;
                     const clone = cached.clone(true);
                     clone.traverse(ch => {
                         if (ch.isMesh && ch.material) {
                             ch.material = ch.material.clone();
-                            if (color === 'b') {
-                                // Phe Đen: tông đá obsidian trầm & ánh vàng đồng hoàng gia
-                                if (ch.material.color) ch.material.color.multiplyScalar(0.32);
-                                if (typeof ch.material.metalness === 'number') ch.material.metalness = Math.min(0.85, (ch.material.metalness || 0.15) + 0.22);
-                                if (typeof ch.material.roughness === 'number') ch.material.roughness = Math.max(0.22, (ch.material.roughness || 0.5) - 0.12);
-                            } else {
-                                // Phe Trắng: cẩm thạch ngà sáng rõ nét
-                                if (ch.material.color) ch.material.color.multiplyScalar(1.06);
+                            const isWhite = (color === 'w');
+                            const tintHex = isWhite ? pal.wTint : pal.bTint;
+                            const emitHex = isWhite ? pal.wEmit : pal.bEmit;
+
+                            // Tăng độ sáng & phủ tông màu theo từng chủ đề (giữ nguyên vân điêu khắc GLB)
+                            if (ch.material.color) {
+                                ch.material.color.setHex(tintHex);
+                                if (isWhite) ch.material.color.multiplyScalar(1.38);
+                                else ch.material.color.multiplyScalar(0.92);
+                            }
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(emitHex);
+                                ch.material.emissiveIntensity = isWhite ? 0.34 : 0.28;
+                            }
+                            // Giảm metalness quá cao từ GLB để không bị tối khi không có HDR envMap
+                            if (typeof ch.material.metalness === 'number') {
+                                ch.material.metalness = isWhite ? 0.16 : 0.28;
+                            }
+                            if (typeof ch.material.roughness === 'number') {
+                                ch.material.roughness = isWhite ? 0.42 : 0.36;
                             }
                             ch.castShadow = true;
                             ch.receiveShadow = true;
