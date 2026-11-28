@@ -5078,11 +5078,149 @@
         }
 
         // =========================================================================
-        // 10B. 6 HIỆU ỨNG HẠ GỤC QUÂN CỜ KHÁC NHAU (SHATTER, VORTEX, BEAM, LAUNCH, IMPLODE, SHOCKRING)
+        // 10B. HỆ THỐNG AAA VFX (THEO CHUẨN THREEJS-AAA-VFX-BUILDER)
+        // 6 HÌNH THÁI 3D ĐA DẠNG + SHADER XÓI MÒN NAN-SAFE + ÁNH SÁNG TÁC ĐỘNG + RUNG CAMERA
         // =========================================================================
         const defeatFXList = [];
-        const DEFEAT_EFFECT_TYPES = ['shatter', 'vortex', 'beam', 'launch', 'implode', 'shockring'];
+        const DEFEAT_EFFECT_TYPES = ['shatter', 'vortex', 'beam', 'slash_launch', 'implode', 'lightning'];
         let lastDefeatIdx = -1;
+
+        // 1. Pooled Impact PointLight (cường độ = 0 khi nghỉ) & Camera Micro-Shake
+        const vfxImpactLight = new THREE.PointLight(0xffcf7a, 0, 14);
+        vfxImpactLight.position.set(0, 2, 0);
+        scene.add(vfxImpactLight);
+        const vfxImpactState = { intensity: 0, decay: 3.8 };
+        const camShake = { intensity: 0, decay: 6.5 };
+
+        function triggerImpactFeel(pos, colorHex, lightPower = 4.2, shakePower = 0.22) {
+            vfxImpactLight.position.set(pos.x, pos.y + 1.35, pos.z);
+            vfxImpactLight.color.setHex(colorHex);
+            vfxImpactState.intensity = Math.max(vfxImpactState.intensity, lightPower);
+            camShake.intensity = Math.max(camShake.intensity, shakePower);
+        }
+
+        // 2. Shared Procedural VFX Textures (bake 1 lần duy nhất)
+        const vfxStarGlintTex = (() => {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.2, 'rgba(255,255,255,0.85)');
+            g.addColorStop(0.55, 'rgba(255,255,255,0.18)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 64, 64);
+            // Tia sao 4 cánh sắc nét
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath();
+            ctx.moveTo(32, 2); ctx.lineTo(35, 29); ctx.lineTo(62, 32); ctx.lineTo(35, 35);
+            ctx.lineTo(32, 62); ctx.lineTo(29, 35); ctx.lineTo(2, 32); ctx.lineTo(29, 29);
+            ctx.closePath();
+            ctx.fill();
+            return new THREE.CanvasTexture(c);
+        })();
+
+        const vfxScorchTex = (() => {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+            g.addColorStop(0, 'rgba(15,8,5,0.85)');
+            g.addColorStop(0.45, 'rgba(255,140,40,0.45)');
+            g.addColorStop(0.75, 'rgba(255,200,110,0.12)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = 'rgba(255,220,160,0.55)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(64 + Math.cos(a) * 10, 64 + Math.sin(a) * 10);
+                ctx.lineTo(64 + Math.cos(a + 0.12) * 46, 64 + Math.sin(a + 0.12) * 46);
+                ctx.stroke();
+            }
+            return new THREE.CanvasTexture(c);
+        })();
+
+        // 3. NaN-safe GLSL Erosion Shader cho cột sáng & vòng xoáy năng lượng
+        function createErosionVfxMat(colorHex, coreHex) {
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uProgress: { value: 0 },
+                    uColor: { value: new THREE.Color(colorHex) },
+                    uCore: { value: new THREE.Color(coreHex) }
+                },
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uTime;
+                    uniform float uProgress;
+                    uniform vec3 uColor;
+                    uniform vec3 uCore;
+                    varying vec2 vUv;
+                    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                    float noise(vec2 p) {
+                        vec2 i = floor(p), f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+                    }
+                    void main() {
+                        float n = noise(vec2(vUv.x * 7.0, vUv.y * 5.0 - uTime * 4.5));
+                        float edgeFade = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159);
+                        float erode = smoothstep(uProgress * 0.92, uProgress * 0.92 + 0.25, n * edgeFade + 0.18);
+                        float coreBand = pow(max(0.0001, sin(clamp(vUv.x, 0.0, 1.0) * 3.14159)), 2.2);
+                        vec3 col = mix(uColor, uCore, clamp(coreBand * 0.75 + n * 0.25, 0.0, 1.0));
+                        float alpha = erode * (1.0 - uProgress) * 0.95;
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `
+            });
+        }
+
+        // 4. Tạo tia sét phân dạng (Fractal Lightning) 3D
+        function createFractalLightningGeo(start, end, segments, jitter) {
+            const pts = [start.clone()];
+            for (let i = 1; i < segments; i++) {
+                const t = i / segments;
+                const p = new THREE.Vector3().lerpVectors(start, end, t);
+                const amp = Math.sin(t * Math.PI) * jitter;
+                p.x += (Math.random() - 0.5) * amp;
+                p.z += (Math.random() - 0.5) * amp;
+                pts.push(p);
+            }
+            pts.push(end.clone());
+            return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segments * 2, 0.055, 5, false);
+        }
+
+        // 5. Dấu ấn dư chấn (Cooling Aftermath Decal) trên ô cờ sau khi hạ gục
+        function spawnAftermathScorch(pos, colorHex) {
+            const mat = new THREE.MeshBasicMaterial({
+                map: vfxScorchTex,
+                color: colorHex,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false
+            });
+            const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), mat);
+            decal.rotation.x = -Math.PI / 2;
+            decal.rotation.z = Math.random() * Math.PI * 2;
+            decal.position.set(pos.x, BOARD_TOP_Y + 0.018, pos.z);
+            scene.add(decal);
+            defeatFXList.push({ kind: 'aftermath', elapsed: 0, duration: 2.2, pos: pos.clone(), items: [decal], piece: null });
+        }
 
         function spawnDefeatEffect(capturedMesh, pos) {
             piecesGroup.remove(capturedMesh);
@@ -5093,88 +5231,111 @@
             const palette = getWorldHUDMeta(worldTheme).particlePalette;
             const mainHex = palette[0] || 0xffb703;
             const subHex = palette[1] || 0xffffff;
+            const hotCoreHex = 0xfff8e7;
 
-            const fx = { kind, elapsed: 0, duration: 0.78, pos: pos.clone(), items: [], piece: null };
+            // Ánh sáng tác động + rung nhẹ camera + dấu ấn dư chấn (5-beat choreography)
+            triggerImpactFeel(pos, mainHex, 4.4, 0.24);
+            spawnAftermathScorch(pos, mainHex);
+
+            const fx = { kind, elapsed: 0, duration: 0.88, pos: pos.clone(), items: [], shaderMats: [], piece: null };
 
             if (kind === 'shatter') {
-                // 1. Vỡ vụn thành 22 mảnh 3D văng tung tóe có trọng lực
-                for (let i = 0; i < 22; i++) {
+                // 1. Nứt gãy tinh thể 3D + 24 mảnh vỡ + tia lóe sao
+                for (let i = 0; i < 24; i++) {
                     const mat = new THREE.MeshStandardMaterial({
-                        color: i % 2 === 0 ? mainHex : subHex,
+                        color: i % 3 === 0 ? hotCoreHex : (i % 2 === 0 ? mainHex : subHex),
                         emissive: mainHex,
-                        emissiveIntensity: 0.45,
+                        emissiveIntensity: 0.65,
                         transparent: true,
                         opacity: 1
                     });
-                    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.08 + Math.random() * 0.09, 0), mat);
-                    shard.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.6, pos.z);
+                    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.075 + Math.random() * 0.095, 0), mat);
+                    shard.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.65, pos.z);
                     const ang = Math.random() * Math.PI * 2;
-                    const spd = 2.2 + Math.random() * 3.4;
+                    const spd = 2.4 + Math.random() * 3.8;
                     shard.userData = {
-                        vx: Math.cos(ang) * spd,
-                        vy: 3.0 + Math.random() * 4.2,
-                        vz: Math.sin(ang) * spd,
-                        rx: (Math.random() - 0.5) * 14,
-                        ry: (Math.random() - 0.5) * 14
+                        vx: Math.cos(ang) * spd, vy: 3.4 + Math.random() * 4.5, vz: Math.sin(ang) * spd,
+                        rx: (Math.random() - 0.5) * 16, ry: (Math.random() - 0.5) * 16
                     };
                     scene.add(shard);
                     fx.items.push(shard);
                 }
             } else if (kind === 'vortex') {
-                // 2. Lốc xoáy hút quân cờ xoay tít bay lên trời
+                // 2. Lốc xoáy xói mòn GLSL hút quân cờ xoay tít lên trời
                 capturedMesh.position.copy(pos);
                 scene.add(capturedMesh);
                 fx.piece = capturedMesh;
-                for (let i = 0; i < 16; i++) {
-                    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.95 });
-                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), mat);
-                    orb.userData = { ang: (i / 16) * Math.PI * 2, rad: 0.55 + Math.random() * 0.45, hOff: Math.random() * 0.6 };
-                    scene.add(orb);
-                    fx.items.push(orb);
-                }
+                const funnelMat = createErosionVfxMat(mainHex, hotCoreHex);
+                fx.shaderMats.push(funnelMat);
+                const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.28, 4.2, 18, 1, true), funnelMat);
+                funnel.position.set(pos.x, pos.y + 2.1, pos.z);
+                scene.add(funnel);
+                fx.items.push(funnel);
             } else if (kind === 'beam') {
-                // 3. Cột tia sáng chiếu thẳng từ trời xuống làm tan biến quân cờ
-                const beamMat = new THREE.MeshBasicMaterial({ color: mainHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
-                const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 11, 14, 1, true), beamMat);
-                beam.position.set(pos.x, pos.y + 5.5, pos.z);
-                scene.add(beam);
-                fx.items.push(beam);
-                const haloMat = new THREE.MeshBasicMaterial({ color: subHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
-                const halo = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.52, 22), haloMat);
-                halo.rotation.x = -Math.PI / 2;
-                halo.position.set(pos.x, pos.y + 0.08, pos.z);
-                scene.add(halo);
-                fx.items.push(halo);
-            } else if (kind === 'launch') {
-                // 4. Hất văng quân cờ lộn nhào 360 độ bay ra ngoài rồi tan biến
+                // 3. Cột Thiên Lôi 2 lớp (Lõi trắng rực + Vỏ Plasma xói mòn GLSL)
+                const coreMat = new THREE.MeshBasicMaterial({ color: hotCoreHex, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+                const coreBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 13, 12, 1, true), coreMat);
+                coreBeam.position.set(pos.x, pos.y + 6.5, pos.z);
+                scene.add(coreBeam);
+                fx.items.push(coreBeam);
+
+                const outerMat = createErosionVfxMat(mainHex, subHex);
+                fx.shaderMats.push(outerMat);
+                const outerBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 13, 16, 1, true), outerMat);
+                outerBeam.position.set(pos.x, pos.y + 6.5, pos.z);
+                scene.add(outerBeam);
+                fx.items.push(outerBeam);
+            } else if (kind === 'slash_launch') {
+                // 4. Lưỡi chém trăng khuyết 3D cắt ngang + Hất văng lộn nhào 360 độ
                 capturedMesh.position.copy(pos);
                 const ang = Math.random() * Math.PI * 2;
-                capturedMesh.userData.launchVel = new THREE.Vector3(Math.cos(ang) * 4.2, 7.2, Math.sin(ang) * 4.2);
+                capturedMesh.userData.launchVel = new THREE.Vector3(Math.cos(ang) * 4.5, 7.6, Math.sin(ang) * 4.5);
                 scene.add(capturedMesh);
                 fx.piece = capturedMesh;
+
+                const slashMat = createErosionVfxMat(mainHex, hotCoreHex);
+                fx.shaderMats.push(slashMat);
+                const slashArc = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.35, 24, 1, 0, Math.PI * 1.15), slashMat);
+                slashArc.position.set(pos.x, pos.y + 0.72, pos.z);
+                slashArc.rotation.set(-Math.PI / 2 + 0.35, ang, 0.25);
+                scene.add(slashArc);
+                fx.items.push(slashArc);
             } else if (kind === 'implode') {
-                // 5. Hố đen hút 18 hạt từ ngoài vào tâm nén quân cờ lại rồi nổ bùng
+                // 5. Hố đen hút sập (Lõi tối tương phản + 20 tia hút vào rồi nổ bùng)
                 capturedMesh.position.copy(pos);
                 scene.add(capturedMesh);
                 fx.piece = capturedMesh;
-                for (let i = 0; i < 18; i++) {
-                    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.95 });
-                    const dot = new THREE.Mesh(new THREE.DodecahedronGeometry(0.06, 0), mat);
-                    const a = (i / 18) * Math.PI * 2;
-                    dot.userData = { startOff: new THREE.Vector3(Math.cos(a) * 1.35, 0.25 + Math.random() * 1.1, Math.sin(a) * 1.35) };
-                    scene.add(dot);
-                    fx.items.push(dot);
+                const voidCore = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.32, 14, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x090510, transparent: true, opacity: 0.92 })
+                );
+                voidCore.position.set(pos.x, pos.y + 0.65, pos.z);
+                scene.add(voidCore);
+                fx.items.push(voidCore);
+                for (let i = 0; i < 20; i++) {
+                    const mat = new THREE.SpriteMaterial({ map: vfxStarGlintTex, color: i % 2 === 0 ? mainHex : hotCoreHex, transparent: true, blending: THREE.AdditiveBlending });
+                    const sp = new THREE.Sprite(mat);
+                    sp.scale.setScalar(0.35);
+                    const a = (i / 20) * Math.PI * 2;
+                    sp.userData = { startOff: new THREE.Vector3(Math.cos(a) * 1.6, 0.25 + Math.random() * 1.2, Math.sin(a) * 1.6) };
+                    scene.add(sp);
+                    fx.items.push(sp);
                 }
-            } else if (kind === 'shockring') {
-                // 6. 3 vòng sóng chấn động lan rộng trên bàn cờ kèm tia sáng bay thẳng lên
-                for (let r = 0; r < 3; r++) {
-                    const rMat = new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
-                    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.34, 24), rMat);
-                    ring.rotation.x = -Math.PI / 2;
-                    ring.position.set(pos.x, pos.y + 0.06 + r * 0.08, pos.z);
-                    ring.userData = { delay: r * 0.12 };
-                    scene.add(ring);
-                    fx.items.push(ring);
+            } else if (kind === 'lightning') {
+                // 6. Tia Sét Phân Dạng 3D giáng thẳng từ trời xuống + nhánh sét mặt đất
+                const skyTop = new THREE.Vector3(pos.x + (Math.random() - 0.5) * 1.8, pos.y + 11.5, pos.z + (Math.random() - 0.5) * 1.8);
+                const boltMat = new THREE.MeshBasicMaterial({ color: hotCoreHex, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
+                const mainBolt = new THREE.Mesh(createFractalLightningGeo(skyTop, new THREE.Vector3(pos.x, pos.y + 0.1, pos.z), 10, 1.35), boltMat);
+                scene.add(mainBolt);
+                fx.items.push(mainBolt);
+
+                for (let b = 0; b < 3; b++) {
+                    const ba = (b / 3) * Math.PI * 2 + Math.random();
+                    const endPt = new THREE.Vector3(pos.x + Math.cos(ba) * 1.9, pos.y + 0.12, pos.z + Math.sin(ba) * 1.9);
+                    const arcMat = new THREE.MeshBasicMaterial({ color: mainHex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+                    const arc = new THREE.Mesh(createFractalLightningGeo(new THREE.Vector3(pos.x, pos.y + 0.25, pos.z), endPt, 5, 0.45), arcMat);
+                    scene.add(arc);
+                    fx.items.push(arc);
                 }
             }
 
@@ -6425,6 +6586,18 @@
             camera.position.x = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
             camera.position.y = camState.radius * Math.cos(camState.phi) + 0.6;
             camera.position.z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+            if (camShake.intensity > 0.002) {
+                camera.position.x += (Math.random() - 0.5) * camShake.intensity;
+                camera.position.y += (Math.random() - 0.5) * camShake.intensity * 0.7;
+                camera.position.z += (Math.random() - 0.5) * camShake.intensity;
+                camShake.intensity = Math.max(0, camShake.intensity - dt * camShake.decay * camShake.intensity - dt * 0.15);
+            }
+            if (vfxImpactState.intensity > 0.01) {
+                vfxImpactState.intensity = Math.max(0, vfxImpactState.intensity - dt * vfxImpactState.decay * vfxImpactState.intensity - dt * 2.5);
+                vfxImpactLight.intensity = vfxImpactState.intensity;
+            } else {
+                vfxImpactLight.intensity = 0;
+            }
             camera.lookAt(0, 0.55, 0);
 
             // Hoạt ảnh di chuyển vòng cung cho quân cờ
@@ -6459,21 +6632,31 @@
                 }
             }
 
-            // Hoạt ảnh 6 hiệu ứng hạ gục quân cờ khác nhau
+            // Hoạt ảnh 6 hiệu ứng hạ gục AAA VFX + dấu ấn dư chấn
             for (let i = defeatFXList.length - 1; i >= 0; i--) {
                 const fx = defeatFXList[i];
                 fx.elapsed += dt;
                 const p = Math.min(fx.elapsed / fx.duration, 1.0);
 
-                if (fx.kind === 'shatter') {
+                if (fx.shaderMats) {
+                    fx.shaderMats.forEach(sm => {
+                        sm.uniforms.uTime.value = elapsed;
+                        sm.uniforms.uProgress.value = p;
+                    });
+                }
+
+                if (fx.kind === 'aftermath') {
+                    const dec = fx.items[0];
+                    if (dec) dec.material.opacity = (1 - p) * 0.72;
+                } else if (fx.kind === 'shatter') {
                     fx.items.forEach(sh => {
                         sh.position.x += sh.userData.vx * dt;
                         sh.position.y += sh.userData.vy * dt;
                         sh.position.z += sh.userData.vz * dt;
-                        sh.userData.vy -= 11.5 * dt;
+                        sh.userData.vy -= 12.0 * dt;
                         if (sh.position.y < BOARD_TOP_Y + 0.05) {
                             sh.position.y = BOARD_TOP_Y + 0.05;
-                            sh.userData.vy *= -0.4;
+                            sh.userData.vy *= -0.42;
                         }
                         sh.rotation.x += sh.userData.rx * dt;
                         sh.rotation.y += sh.userData.ry * dt;
@@ -6482,56 +6665,64 @@
                     });
                 } else if (fx.kind === 'vortex') {
                     if (fx.piece) {
-                        fx.piece.position.y = fx.pos.y + p * 3.8;
-                        fx.piece.rotation.y += dt * 16;
+                        fx.piece.position.y = fx.pos.y + p * 4.0;
+                        fx.piece.rotation.y += dt * 18;
                         fx.piece.scale.setScalar(Math.max(0.01, 1 - p));
                     }
-                    fx.items.forEach(orb => {
-                        const a = orb.userData.ang + p * 11;
-                        const rad = orb.userData.rad * (1 - p * 0.85);
-                        orb.position.set(fx.pos.x + Math.cos(a) * rad, fx.pos.y + p * 4.2 + orb.userData.hOff, fx.pos.z + Math.sin(a) * rad);
-                        orb.material.opacity = 1 - p;
-                    });
+                    if (fx.items[0]) {
+                        fx.items[0].rotation.y += dt * 7.5;
+                        fx.items[0].scale.set(1 + p * 0.65, 1 + p * 0.35, 1 + p * 0.65);
+                    }
                 } else if (fx.kind === 'beam') {
-                    const [beam, halo] = fx.items;
-                    if (beam) {
-                        beam.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
-                        beam.material.opacity = (1 - p) * 0.85;
+                    const [coreBeam, outerBeam] = fx.items;
+                    if (coreBeam) {
+                        coreBeam.scale.set(Math.max(0.01, 1.2 - p * 1.15), 1, Math.max(0.01, 1.2 - p * 1.15));
+                        coreBeam.material.opacity = (1 - p) * 0.95;
                     }
-                    if (halo) {
-                        halo.scale.setScalar(1 + p * 3.2);
-                        halo.position.y = fx.pos.y + 0.08 + p * 2.2;
-                        halo.material.opacity = 1 - p;
+                    if (outerBeam) {
+                        outerBeam.scale.set(1 + p * 1.1, 1, 1 + p * 1.1);
+                        outerBeam.rotation.y += dt * 4.5;
                     }
-                } else if (fx.kind === 'launch') {
+                } else if (fx.kind === 'slash_launch') {
                     if (fx.piece) {
                         const v = fx.piece.userData.launchVel;
                         fx.piece.position.x += v.x * dt;
                         fx.piece.position.y += v.y * dt;
                         fx.piece.position.z += v.z * dt;
                         v.y -= 13.5 * dt;
-                        fx.piece.rotation.x += dt * 12;
-                        fx.piece.rotation.z += dt * 10;
-                        fx.piece.scale.setScalar(Math.max(0.01, 1 - p * 0.9));
+                        fx.piece.rotation.x += dt * 13;
+                        fx.piece.rotation.z += dt * 11;
+                        fx.piece.scale.setScalar(Math.max(0.01, 1 - p * 0.92));
+                    }
+                    if (fx.items[0]) {
+                        fx.items[0].rotation.z += dt * 10;
+                        fx.items[0].scale.setScalar(0.8 + p * 1.5);
                     }
                 } else if (fx.kind === 'implode') {
                     if (fx.piece) {
-                        const s = p < 0.65 ? (1 - p * 1.2) : Math.max(0.01, (1 - p) * 2.2);
+                        const s = p < 0.6 ? (1 - p * 1.3) : Math.max(0.01, (1 - p) * 2.2);
                         fx.piece.scale.setScalar(Math.max(0.01, s));
-                        fx.piece.rotation.y += dt * 12;
+                        fx.piece.rotation.y += dt * 14;
                     }
-                    fx.items.forEach(dot => {
-                        const tIn = Math.min(p / 0.65, 1.0);
-                        const mult = p < 0.65 ? (1 - tIn) : ((p - 0.65) / 0.35) * 1.9;
-                        dot.position.copy(fx.pos).addScaledVector(dot.userData.startOff, mult);
-                        dot.position.y = Math.max(BOARD_TOP_Y + 0.08, dot.position.y);
-                        dot.material.opacity = 1 - p;
-                    });
-                } else if (fx.kind === 'shockring') {
-                    fx.items.forEach(ring => {
-                        const lp = THREE.MathUtils.clamp((p - ring.userData.delay) / (1 - ring.userData.delay), 0, 1);
-                        ring.scale.setScalar(0.5 + lp * 3.6);
-                        ring.material.opacity = (1 - lp) * 0.9;
+                    const voidCore = fx.items[0];
+                    if (voidCore) {
+                        const vs = p < 0.6 ? (0.4 + p * 1.4) : Math.max(0.01, (1 - p) * 2.8);
+                        voidCore.scale.setScalar(vs);
+                        voidCore.material.opacity = (1 - p) * 0.92;
+                    }
+                    for (let k = 1; k < fx.items.length; k++) {
+                        const sp = fx.items[k];
+                        const tIn = Math.min(p / 0.6, 1.0);
+                        const mult = p < 0.6 ? (1 - tIn) : ((p - 0.6) / 0.4) * 2.2;
+                        sp.position.copy(fx.pos).addScaledVector(sp.userData.startOff, mult);
+                        sp.position.y = Math.max(BOARD_TOP_Y + 0.1, sp.position.y);
+                        sp.material.opacity = 1 - p;
+                    }
+                } else if (fx.kind === 'lightning') {
+                    const flicker = p < 0.35 ? (0.65 + 0.35 * Math.sin(elapsed * 65)) : (1 - p) * 1.3;
+                    fx.items.forEach(bolt => {
+                        bolt.material.opacity = Math.max(0, Math.min(1, flicker));
+                        bolt.scale.set(1 + p * 0.5, 1, 1 + p * 0.5);
                     });
                 }
 
