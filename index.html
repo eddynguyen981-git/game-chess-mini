@@ -1113,25 +1113,35 @@
                 return score;
             }
 
-            getBestAIMove(depth = 2) {
-                const moves = this.getAllLegalMoves('b');
+            getBestAIMove(depth = 2, color = 'b') {
+                const moves = this.getAllLegalMoves(color);
                 if (moves.length === 0) return null;
 
                 // Ưu tiên xét nước ăn quân & phong cấp trước để cắt tỉa Alpha-Beta nhanh hơn
                 moves.sort((a, b) => (b.capture ? 10 : 0) + (b.promotion ? 8 : 0) - ((a.capture ? 10 : 0) + (a.promotion ? 8 : 0)));
 
-                let bestScore = -Infinity;
+                const isMax = (color === 'b');
+                let bestScore = isMax ? -Infinity : Infinity;
                 let bestMoves = [];
 
                 for (const m of moves) {
                     const snap = this.applyMoveRaw(m, 'q');
-                    const score = this.minimax(depth - 1, -Infinity, Infinity, false);
+                    const score = this.minimax(depth - 1, -Infinity, Infinity, !isMax);
                     this.revertMoveRaw(snap);
-                    if (score > bestScore + 0.01) {
-                        bestScore = score;
-                        bestMoves = [m];
-                    } else if (Math.abs(score - bestScore) <= 6) {
-                        bestMoves.push(m);
+                    if (isMax) {
+                        if (score > bestScore + 0.01) {
+                            bestScore = score;
+                            bestMoves = [m];
+                        } else if (Math.abs(score - bestScore) <= 6) {
+                            bestMoves.push(m);
+                        }
+                    } else {
+                        if (score < bestScore - 0.01) {
+                            bestScore = score;
+                            bestMoves = [m];
+                        } else if (Math.abs(score - bestScore) <= 6) {
+                            bestMoves.push(m);
+                        }
                     }
                 }
                 return bestMoves[Math.floor(Math.random() * bestMoves.length)];
@@ -5072,29 +5082,33 @@
                 SoundFX.playMove();
             }
 
-            // Nếu đang ở chế độ Đấu Máy và tới lượt Đen
-            if (gameMode === 'ai' && engine.turn === 'b' && engine.status === 'playing') {
+            // Nếu đang ở chế độ Đấu Máy (tới lượt Đen) hoặc Máy vs Máy
+            if ((gameMode === 'aivai' || (gameMode === 'ai' && engine.turn === 'b')) && engine.status === 'playing') {
                 triggerAIMove();
             }
         }
 
+        let aiTimerId = null;
         function triggerAIMove() {
+            if (aiTimerId) clearTimeout(aiTimerId);
             isAIThinking = true;
             updateUI();
-            setTimeout(() => {
-                if (engine.status !== 'playing' || engine.turn !== 'b' || gameMode !== 'ai') {
+            const delay = gameMode === 'aivai' ? 540 : 460;
+            aiTimerId = setTimeout(() => {
+                aiTimerId = null;
+                if (engine.status !== 'playing' || gameMode === 'pvp' || (gameMode === 'ai' && engine.turn !== 'b')) {
                     isAIThinking = false;
                     updateUI();
                     return;
                 }
-                const best = engine.getBestAIMove(2);
+                const best = engine.getBestAIMove(2, engine.turn);
                 isAIThinking = false;
                 if (best) {
                     executeMove(best, 'q');
                 } else {
                     updateUI();
                 }
-            }, 460);
+            }, delay);
         }
 
         function updateUI() {
@@ -5173,10 +5187,10 @@
 
             if (engine.turn === 'w') {
                 turnDot.className = 'w-3.5 h-3.5 rounded-full bg-amber-100 border-2 border-amber-400 shadow-sm shrink-0';
-                turnText.textContent = `Lượt: ${sideMeta.white}`;
+                turnText.textContent = gameMode === 'aivai' ? `Lượt: AI ${sideMeta.white}` : `Lượt: ${sideMeta.white}`;
             } else {
                 turnDot.className = sideMeta.blackDot;
-                turnText.textContent = gameMode === 'ai' ? `Lượt: ${sideMeta.ai}` : `Lượt: ${sideMeta.black}`;
+                turnText.textContent = (gameMode === 'ai' || gameMode === 'aivai') ? `Lượt: ${sideMeta.ai}` : `Lượt: ${sideMeta.black}`;
             }
 
             if (isAIThinking) {
@@ -5905,7 +5919,7 @@
 
         function handleBoardClick(clientX, clientY) {
             if (isAIThinking || engine.status !== 'playing' || pendingPromotion) return;
-            if (gameMode === 'ai' && engine.turn === 'b') return;
+            if (gameMode === 'aivai' || (gameMode === 'ai' && engine.turn === 'b')) return;
 
             const rect = renderer.domElement.getBoundingClientRect();
             pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -6046,14 +6060,26 @@
         // 13. CÁC NÚT ĐIỀU KHIỂN GIAO DIỆN
         // =========================================================================
         document.getElementById('btn-mode').addEventListener('click', () => {
-            gameMode = gameMode === 'ai' ? 'pvp' : 'ai';
+            if (aiTimerId) { clearTimeout(aiTimerId); aiTimerId = null; isAIThinking = false; }
+            const order = ['ai', 'aivai', 'pvp'];
+            gameMode = order[(order.indexOf(gameMode) + 1) % order.length];
             const btn = document.getElementById('btn-mode');
-            btn.classList.toggle('active', gameMode === 'ai');
-            document.getElementById('mode-icon').textContent = gameMode === 'ai' ? '🤖' : '👥';
-            document.getElementById('mode-label').textContent = gameMode === 'ai' ? 'Đấu Máy' : '2 Người';
-            showToast(gameMode === 'ai' ? 'Chế độ: Đấu với Máy (AI)' : 'Chế độ: 2 Người chơi');
+            btn.classList.toggle('active', gameMode !== 'pvp');
+            if (gameMode === 'ai') {
+                document.getElementById('mode-icon').textContent = '🤖';
+                document.getElementById('mode-label').textContent = 'Đấu Máy';
+                showToast('Chế độ: Đấu với Máy (AI)');
+            } else if (gameMode === 'aivai') {
+                document.getElementById('mode-icon').textContent = '⚡';
+                document.getElementById('mode-label').textContent = 'Máy vs Máy';
+                showToast('⚡ Chế độ: Máy tự đấu với Máy (AI vs AI)');
+            } else {
+                document.getElementById('mode-icon').textContent = '👥';
+                document.getElementById('mode-label').textContent = '2 Người';
+                showToast('Chế độ: 2 Người chơi');
+            }
             updateUI();
-            if (gameMode === 'ai' && engine.turn === 'b' && engine.status === 'playing' && !isAIThinking) {
+            if ((gameMode === 'aivai' || (gameMode === 'ai' && engine.turn === 'b')) && engine.status === 'playing' && !isAIThinking) {
                 triggerAIMove();
             }
         });
@@ -6072,6 +6098,7 @@
         });
 
         function restartGame() {
+            if (aiTimerId) { clearTimeout(aiTimerId); aiTimerId = null; }
             isAIThinking = false;
             pendingPromotion = null;
             selectedSquare = null;
@@ -6084,6 +6111,9 @@
             document.getElementById('promo-modal').classList.remove('flex');
             SoundFX.playSelect();
             showToast('Bắt đầu ván cờ mới!');
+            if (gameMode === 'aivai') {
+                triggerAIMove();
+            }
         }
 
         document.getElementById('btn-reset').addEventListener('click', restartGame);
