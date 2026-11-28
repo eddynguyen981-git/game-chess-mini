@@ -1523,13 +1523,53 @@
         scene.background = new THREE.Color(0x89b8a0);
         scene.fog = new THREE.FogExp2(0x89b8a0, 0.016);
 
+        // Phân hạng thiết bị đa nền tảng (iOS/iPadOS/Android/PC -> low | mid | high)
+        function detectDeviceProfile() {
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+            const isMobile = isIOS || isAndroid || /Mobile|Tablet/i.test(ua);
+            const ramGB = navigator.deviceMemory || (isIOS ? 4 : (isMobile ? 4 : 8));
+            const cores = navigator.hardwareConcurrency || 4;
+            let gpuName = '';
+            try {
+                const probeCanvas = document.createElement('canvas');
+                const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+                if (gl) {
+                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (ext) gpuName = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+                }
+            } catch (_) {}
+
+            let tier = 'high';
+            if (isMobile) {
+                const isLowGPU = /Adreno\s*\(TM\)\s*(3|4|5|61)|Mali-G5|Mali-T|PowerVR|IMG/i.test(gpuName);
+                const isHighGPU = /Adreno\s*\(TM\)\s*(7[3-9]|8)|Mali-G715|Mali-G720|Immortalis|Apple\s*M|A1[5-9]/i.test(gpuName);
+                if (isLowGPU || ramGB <= 3 || cores <= 4) tier = 'low';
+                else if (isHighGPU && ramGB >= 6) tier = 'high';
+                else tier = 'mid';
+            } else {
+                const isMidPC = /GTX\s*1050|GTX\s*950|MX\d{3}|Intel.*UHD|Intel.*HD|Intel.*Iris|Radeon\s*Vega|SwiftShader/i.test(gpuName);
+                if (isMidPC || ramGB <= 4) tier = 'mid';
+                else tier = 'high';
+            }
+            return { isMobile, isIOS, isAndroid, gpuName, ramGB, cores, tier };
+        }
+        const deviceProfile = detectDeviceProfile();
+
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
-        const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGPURenderer({
+            antialias: deviceProfile.tier !== 'low',
+            powerPreference: 'high-performance'
+        });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-        renderer.shadowMap.enabled = true;
+        const targetPixelRatio = deviceProfile.tier === 'low'
+            ? 1
+            : (deviceProfile.tier === 'mid' ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setPixelRatio(targetPixelRatio);
+        renderer.shadowMap.enabled = !deviceProfile.isMobile;
         renderer.shadowMap.autoUpdate = false;
-        renderer.shadowMap.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = !deviceProfile.isMobile;
         renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
@@ -1537,7 +1577,7 @@
 
         // Tối ưu phần cứng: chỉ cập nhật ShadowMap khi có chuyển động thực sự & tạm dừng khi ẩn tab
         function requestShadowUpdate() {
-            renderer.shadowMap.needsUpdate = true;
+            if (!deviceProfile.isMobile) renderer.shadowMap.needsUpdate = true;
         }
         const _scratchColor = new THREE.Color();
         let isPageHidden = false;
@@ -1554,7 +1594,7 @@
 
         const sunLight = new THREE.DirectionalLight(0xfff0c8, 1.4);
         sunLight.position.set(14, 22, 12);
-        sunLight.castShadow = true;
+        sunLight.castShadow = !deviceProfile.isMobile;
         sunLight.shadow.mapSize.width = 1024;
         sunLight.shadow.mapSize.height = 1024;
         sunLight.shadow.camera.near = 2;
@@ -2630,7 +2670,8 @@
 
         function buildForestEnvironment() {
             // 1. Mặt đất gợn sóng nhẹ & lõm nhẹ dọc lòng suối
-            const groundGeo = new THREE.PlaneGeometry(110, 110, 64, 64);
+            const groundSegs = deviceProfile.isMobile ? 28 : 64;
+            const groundGeo = new THREE.PlaneGeometry(110, 110, groundSegs, groundSegs);
             groundGeo.rotateX(-Math.PI / 2);
             const pos = groundGeo.attributes.position;
             for (let i = 0; i < pos.count; i++) {
@@ -5000,7 +5041,7 @@
         }
 
         function buildForestParticles() {
-            const count = 170;
+            const count = deviceProfile.isMobile ? 45 : 170;
             const positions = new Float32Array(count * 3);
             particleData = [];
             for (let i = 0; i < count; i++) {
@@ -6689,7 +6730,7 @@
         // =========================================================================
         // 6G. BỘ CỜ TƯỢNG 3D ĐIÊU KHẮC & HỆ THỐNG NẠP WEBP/GLB CHỐNG KHỰNG HÌNH
         // =========================================================================
-        const MAX_ANISOTROPY = Math.min(
+        const MAX_ANISOTROPY = deviceProfile.isMobile ? 1 : Math.min(
             (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function')
                 ? renderer.capabilities.getMaxAnisotropy() : 4,
             4
@@ -10845,10 +10886,11 @@
             if (isPageHidden) return;
 
             const nowMs = performance.now();
-            const isBusy = activeAnimations.length > 0 || transitionState.active || defeatFXList.length > 0 ||
-                pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
+            const isBusy = activeAnimations.length > 0 || burstParticles.length > 0 || transitionState.active ||
+                defeatFXList.length > 0 || pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
             const isIdle = !isBusy && (nowMs - lastInteractionTime > 1200);
-            if (isIdle && (nowMs - lastFrameRenderTime < 1000 / 24)) return;
+            const idleCapFps = (!deviceProfile.isMobile && deviceProfile.tier === 'high') ? 30 : 24;
+            if (isIdle && (nowMs - lastFrameRenderTime < 1000 / idleCapFps)) return;
             lastFrameRenderTime = nowMs;
 
             const dt = Math.min(clock.getDelta(), 0.05);
@@ -10862,10 +10904,12 @@
             // Cập nhật chế độ trưng bày Knolling nếu đang bật
             updateKnolling(dt, elapsed);
 
-            // Ẩn 4 cây đèn gỗ khi ở Đấu Trường La Mã (chỉ giữ 4 đài lửa đồng)
+            // Ẩn 4 cây đèn gỗ khi ở Đấu Trường La Mã (và tắt cường độ đèn trên thiết bị yếu tier === 'low')
             const hideLampPosts = (worldTheme === 'colosseum');
+            const disableLanternLight = (deviceProfile.tier === 'low');
             for (let i = 0; i < lanternLights.length; i++) {
                 if (lanternLights[i].parent) lanternLights[i].parent.visible = !hideLampPosts;
+                if (disableLanternLight) lanternLights[i].intensity = 0;
             }
 
             // Ngọn lửa 3D điêu khắc bập bùng & khán giả La Mã cổ vũ theo làn sóng
