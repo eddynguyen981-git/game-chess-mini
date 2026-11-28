@@ -6065,6 +6065,72 @@
         // 10B. HỆ THỐNG AAA VFX (THEO CHUẨN THREEJS-AAA-VFX-BUILDER)
         // 6 HÌNH THÁI 3D ĐA DẠNG + SHADER XÓI MÒN NAN-SAFE + ÁNH SÁNG TÁC ĐỘNG + RUNG CAMERA
         // =========================================================================
+        // =========================================================================
+        // 10B. VẬT LÝ CỨNG RAPIER 3D (ON-DEMAND RIGID BODY PHYSICS CHO HIỆU ỨNG)
+        // =========================================================================
+        let RAPIER = null;
+        let rapierWorld = null;
+        const activeRapierBodies = new Set();
+
+        async function initRapierPhysics() {
+            if (rapierWorld) return;
+            try {
+                const mod = await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm');
+                RAPIER = mod.default || mod;
+                await RAPIER.init();
+                rapierWorld = new RAPIER.World({ x: 0.0, y: -18.5, z: 0.0 });
+
+                // Mặt bàn cờ tĩnh (rigid collider để mảnh vỡ và quân cờ nảy thật)
+                const boardBody = rapierWorld.createRigidBody(
+                    RAPIER.RigidBodyDesc.fixed().setTranslation(0, BOARD_TOP_Y - 0.25, 0)
+                );
+                rapierWorld.createCollider(
+                    RAPIER.ColliderDesc.cuboid(5.15, 0.25, 5.15).setRestitution(0.46).setFriction(0.55),
+                    boardBody
+                );
+
+                // Mặt đất xung quanh bàn cờ
+                const groundBody = rapierWorld.createRigidBody(
+                    RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 0)
+                );
+                rapierWorld.createCollider(
+                    RAPIER.ColliderDesc.cuboid(30.0, 0.25, 30.0).setRestitution(0.32).setFriction(0.68),
+                    groundBody
+                );
+            } catch (err) {
+                console.warn('Rapier3D fallback to kinematic physics:', err);
+            }
+        }
+
+        function attachRapierBody(mesh, opts = {}) {
+            if (!rapierWorld || !RAPIER || !mesh) return null;
+            const hx = opts.hx ?? 0.14, hy = opts.hy ?? 0.14, hz = opts.hz ?? 0.14;
+            const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+                .setTranslation(mesh.position.x, Math.max(BOARD_TOP_Y + hy + 0.02, mesh.position.y), mesh.position.z)
+                .setLinearDamping(opts.linearDamping ?? 0.14)
+                .setAngularDamping(opts.angularDamping ?? 0.12);
+            const body = rapierWorld.createRigidBody(rbDesc);
+            if (opts.linvel) body.setLinvel(opts.linvel, true);
+            if (opts.angvel) body.setAngvel(opts.angvel, true);
+            const colDesc = RAPIER.ColliderDesc.cuboid(hx, hy, hz)
+                .setRestitution(opts.restitution ?? 0.48)
+                .setFriction(opts.friction ?? 0.52);
+            rapierWorld.createCollider(colDesc, body);
+            mesh.userData.rapierBody = body;
+            activeRapierBodies.add(body);
+            return body;
+        }
+
+        function detachRapierBody(mesh) {
+            if (!mesh || !mesh.userData || !mesh.userData.rapierBody) return;
+            const body = mesh.userData.rapierBody;
+            activeRapierBodies.delete(body);
+            if (rapierWorld) {
+                try { rapierWorld.removeRigidBody(body); } catch {}
+            }
+            mesh.userData.rapierBody = null;
+        }
+
         const defeatFXList = [];
         const DEFEAT_EFFECT_TYPES = ['shatter', 'vortex', 'beam', 'slash_launch', 'implode', 'lightning'];
         let lastDefeatIdx = -1;
@@ -6215,10 +6281,16 @@
                     shard.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.65, pos.z);
                     const ang = Math.random() * Math.PI * 2;
                     const spd = 2.4 + Math.random() * 3.8;
-                    shard.userData = {
-                        vx: Math.cos(ang) * spd, vy: 3.4 + Math.random() * 4.5, vz: Math.sin(ang) * spd,
-                        rx: (Math.random() - 0.5) * 16, ry: (Math.random() - 0.5) * 16
-                    };
+                    const vx = Math.cos(ang) * spd, vy = 3.6 + Math.random() * 4.8, vz = Math.sin(ang) * spd;
+                    const rx = (Math.random() - 0.5) * 16, ry = (Math.random() - 0.5) * 16;
+                    shard.userData = { vx, vy, vz, rx, ry };
+                    attachRapierBody(shard, {
+                        hx: 0.09, hy: 0.09, hz: 0.09,
+                        linvel: { x: vx, y: vy, z: vz },
+                        angvel: { x: rx, y: ry, z: (Math.random() - 0.5) * 14 },
+                        restitution: 0.55,
+                        friction: 0.45
+                    });
                     scene.add(shard);
                     fx.items.push(shard);
                 }
@@ -6248,10 +6320,18 @@
                 scene.add(outerBeam);
                 fx.items.push(outerBeam);
             } else if (kind === 'slash_launch') {
-                // 4. Lưỡi chém trăng khuyết 3D cắt ngang + Hất văng lộn nhào 360 độ
+                // 4. Lưỡi chém trăng khuyết 3D cắt ngang + Hất văng vật lý Rapier3D lộn nhào
                 capturedMesh.position.copy(pos);
                 const ang = Math.random() * Math.PI * 2;
-                capturedMesh.userData.launchVel = new THREE.Vector3(Math.cos(ang) * 4.5, 7.6, Math.sin(ang) * 4.5);
+                const lv = new THREE.Vector3(Math.cos(ang) * 4.8, 8.2, Math.sin(ang) * 4.8);
+                capturedMesh.userData.launchVel = lv;
+                attachRapierBody(capturedMesh, {
+                    hx: 0.28, hy: 0.45, hz: 0.28,
+                    linvel: { x: lv.x, y: lv.y, z: lv.z },
+                    angvel: { x: 11.5, y: 4.0, z: 9.5 },
+                    restitution: 0.48,
+                    friction: 0.5
+                });
                 scene.add(capturedMesh);
                 fx.piece = capturedMesh;
 
@@ -8107,6 +8187,12 @@
                 }
             }
 
+            // Bước mô phỏng vật lý cứng Rapier3D (chỉ chạy on-demand khi có mảnh vỡ / quân cờ đang bay)
+            if (rapierWorld && activeRapierBodies.size > 0) {
+                rapierWorld.timestep = Math.min(dt, 1 / 30);
+                rapierWorld.step();
+            }
+
             // Hoạt ảnh 6 hiệu ứng hạ gục AAA VFX + dấu ấn dư chấn
             for (let i = defeatFXList.length - 1; i >= 0; i--) {
                 const fx = defeatFXList[i];
@@ -8125,16 +8211,23 @@
                     if (dec) dec.material.opacity = (1 - p) * 0.72;
                 } else if (fx.kind === 'shatter') {
                     fx.items.forEach(sh => {
-                        sh.position.x += sh.userData.vx * dt;
-                        sh.position.y += sh.userData.vy * dt;
-                        sh.position.z += sh.userData.vz * dt;
-                        sh.userData.vy -= 12.0 * dt;
-                        if (sh.position.y < BOARD_TOP_Y + 0.05) {
-                            sh.position.y = BOARD_TOP_Y + 0.05;
-                            sh.userData.vy *= -0.42;
+                        if (sh.userData.rapierBody) {
+                            const t = sh.userData.rapierBody.translation();
+                            const r = sh.userData.rapierBody.rotation();
+                            sh.position.set(t.x, t.y, t.z);
+                            sh.quaternion.set(r.x, r.y, r.z, r.w);
+                        } else {
+                            sh.position.x += sh.userData.vx * dt;
+                            sh.position.y += sh.userData.vy * dt;
+                            sh.position.z += sh.userData.vz * dt;
+                            sh.userData.vy -= 12.0 * dt;
+                            if (sh.position.y < BOARD_TOP_Y + 0.05) {
+                                sh.position.y = BOARD_TOP_Y + 0.05;
+                                sh.userData.vy *= -0.42;
+                            }
+                            sh.rotation.x += sh.userData.rx * dt;
+                            sh.rotation.y += sh.userData.ry * dt;
                         }
-                        sh.rotation.x += sh.userData.rx * dt;
-                        sh.rotation.y += sh.userData.ry * dt;
                         sh.material.opacity = 1 - p;
                         sh.scale.setScalar(Math.max(0.01, 1 - p * 0.7));
                     });
@@ -8160,13 +8253,20 @@
                     }
                 } else if (fx.kind === 'slash_launch') {
                     if (fx.piece) {
-                        const v = fx.piece.userData.launchVel;
-                        fx.piece.position.x += v.x * dt;
-                        fx.piece.position.y += v.y * dt;
-                        fx.piece.position.z += v.z * dt;
-                        v.y -= 13.5 * dt;
-                        fx.piece.rotation.x += dt * 13;
-                        fx.piece.rotation.z += dt * 11;
+                        if (fx.piece.userData.rapierBody) {
+                            const t = fx.piece.userData.rapierBody.translation();
+                            const r = fx.piece.userData.rapierBody.rotation();
+                            fx.piece.position.set(t.x, t.y, t.z);
+                            fx.piece.quaternion.set(r.x, r.y, r.z, r.w);
+                        } else {
+                            const v = fx.piece.userData.launchVel;
+                            fx.piece.position.x += v.x * dt;
+                            fx.piece.position.y += v.y * dt;
+                            fx.piece.position.z += v.z * dt;
+                            v.y -= 13.5 * dt;
+                            fx.piece.rotation.x += dt * 13;
+                            fx.piece.rotation.z += dt * 11;
+                        }
                         fx.piece.scale.setScalar(Math.max(0.01, 1 - p * 0.92));
                     }
                     if (fx.items[0]) {
@@ -8202,8 +8302,14 @@
                 }
 
                 if (p >= 1.0) {
-                    if (fx.piece) scene.remove(fx.piece);
-                    fx.items.forEach(it => scene.remove(it));
+                    if (fx.piece) {
+                        detachRapierBody(fx.piece);
+                        scene.remove(fx.piece);
+                    }
+                    fx.items.forEach(it => {
+                        detachRapierBody(it);
+                        scene.remove(it);
+                    });
                     defeatFXList.splice(i, 1);
                 }
             }
@@ -8444,6 +8550,7 @@
             applyWorldTheme('forest', false);
             syncPiecesFromEngine();
             requestShadowUpdate();
+            initRapierPhysics();
             animate();
         }
         initGame().catch(err => console.error('Lỗi khởi tạo WebGPU:', err));
