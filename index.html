@@ -4725,7 +4725,11 @@
             pineGeo.translate(0, 0, -0.035);
 
             const treeMats = [sagePaperMat, olivePaperMat, terraPaperMat, ochrePaperMat];
-            scatterOuter(papercraftOnlyGroup, 34, (s, idx) => {
+            for (let idx = 0; idx < 34; idx++) {
+                const a = (idx / 34) * Math.PI * 2 + (idx % 3) * 0.14;
+                const dist = 12.6 + (idx % 5) * 2.4 + ((idx * 7) % 10) * 0.28;
+                const x = Math.cos(a) * dist;
+                const z = Math.sin(a) * dist;
                 const tree = new THREE.Group();
                 const faceMat = treeMats[idx % treeMats.length];
                 const pair = [faceMat, cutEdgeMat];
@@ -4733,9 +4737,12 @@
                 const c2 = new THREE.Mesh(pineGeo, pair);
                 c2.rotation.y = Math.PI / 2;
                 tree.add(c1, c2);
-                tree.scale.setScalar(0.85 + s * 0.75);
-                return tree;
-            });
+                const s = 0.85 + ((idx * 13) % 10) * 0.08;
+                tree.scale.setScalar(s);
+                tree.position.set(x, -0.05, z);
+                tree.rotation.y = (idx * 1.1) % (Math.PI * 2);
+                papercraftOnlyGroup.add(tree);
+            }
 
             // 2. Ngôi nhà giấy gấp (Folded Paper Cottages) ở 4 góc cảnh quan
             [[-11.5, -9.5, 0.4], [11.5, -9.5, -0.5], [-11.8, 9.2, 0.8], [11.8, 9.2, -0.9]].forEach(([cx, cz, ry], idx) => {
