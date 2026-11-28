@@ -6148,41 +6148,55 @@
         }
 
         // =========================================================================
-        // 10A. HIỆU ỨNG LẬT ĐỔI 3D THEO LÀN SÓNG KHI ĐỔI MẪU CỜ HOẶC CHỦ ĐỀ
+        // 10A. HIỆU ỨNG BIẾN HÌNH QUÂN CỜ ĐẶC TRƯNG THEO TỪNG CHỦ ĐỀ & MẪU CỜ
+        //      (Canopy Unfurl, Blossom Burst, Wind Ripple, Frost Crystal, Root Entangle,
+        //       Flame Lick, Droplet Coalesce, Magnetic Snap, Tectonic Uplift, Pop-Up Hinge)
         // =========================================================================
         const pieceFlipState = {
             active: false,
-            phase: 0, // 1 = lật úp cũ, 2 = lật ngửa mới
+            phase: 0, // 1 = thu/biến cũ, 2 = hiện hình mới theo chủ đề
             elapsed: 0,
             radial: false,
+            style: 'papercraft',
             onMidpoint: null
         };
 
         function computeFlipDelay(r, c, radial) {
-            return radial ? Math.hypot(r - 3.5, c - 3.5) * 0.055 : (r + c) * 0.022;
+            return radial ? Math.hypot(r - 3.5, c - 3.5) * 0.052 : (r + c) * 0.020;
         }
 
-        function triggerPiecesFlipSwap(onMidpoint = null, radial = false) {
+        function triggerPiecesFlipSwap(onMidpoint = null, radial = false, style = worldTheme) {
             pieceFlipState.active = true;
             pieceFlipState.phase = 1;
             pieceFlipState.elapsed = 0;
             pieceFlipState.radial = radial;
+            pieceFlipState.style = style || worldTheme;
             pieceFlipState.onMidpoint = onMidpoint;
             piecesGroup.children.forEach(mesh => {
                 const r = mesh.userData.r ?? 0;
                 const c = mesh.userData.c ?? 0;
                 mesh.userData.flipDelay = computeFlipDelay(r, c, radial);
+                mesh.userData.baseRotY = mesh.rotation.y || 0;
                 mesh.position.y = BOARD_TOP_Y;
             });
             SoundFX.playSelect();
+        }
+
+        function resetPieceTransform(mesh) {
+            mesh.rotation.set(0, mesh.userData.baseRotY || 0, 0);
+            mesh.position.x = boardToWorld(mesh.userData.r ?? 0, mesh.userData.c ?? 0).x;
+            mesh.position.z = boardToWorld(mesh.userData.r ?? 0, mesh.userData.c ?? 0).z;
+            mesh.position.y = BOARD_TOP_Y;
+            mesh.scale.set(1, 1, 1);
         }
 
         function updatePieceFlipSwap(dt) {
             if (!pieceFlipState.active) return;
             const safeDt = Math.min(dt, 0.033);
             pieceFlipState.elapsed += safeDt;
-            const halfDur = pieceFlipState.radial ? 0.22 : 0.24;
-            const maxDelay = pieceFlipState.radial ? (5.0 * 0.055) : (14 * 0.022);
+            const st = pieceFlipState.style;
+            const halfDur = pieceFlipState.radial ? 0.24 : 0.25;
+            const maxDelay = pieceFlipState.radial ? (5.0 * 0.052) : (14 * 0.020);
 
             if (pieceFlipState.phase === 1) {
                 let allDone = true;
@@ -6191,10 +6205,34 @@
                     const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / halfDur));
                     if (t < 1) allDone = false;
                     const ease = t * t;
-                    mesh.rotation.x = ease * (Math.PI * 0.5);
-                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI * 0.5) * 0.45;
-                    const sc = Math.max(0.06, 1 - ease * 0.85);
-                    mesh.scale.set(1, sc, 1);
+                    if (st === 'earth') {
+                        // Hành Thổ: chìm xuống lòng đất kèm rung địa chấn
+                        mesh.position.y = BOARD_TOP_Y - ease * 0.95;
+                        mesh.scale.set(1, Math.max(0.05, 1 - ease * 0.9), 1);
+                    } else if (st === 'fire') {
+                        // Hành Hỏa: bốc cháy thu nhỏ thành tàn lửa
+                        mesh.position.y = BOARD_TOP_Y + ease * 0.55;
+                        mesh.scale.set(Math.max(0.05, 1 - ease * 0.85), 1 + Math.sin(t * Math.PI) * 0.35 - ease * 0.8, Math.max(0.05, 1 - ease * 0.85));
+                    } else if (st === 'water') {
+                        // Hành Thủy: tan thành giọt nước ép dẹt xuống mặt bàn
+                        mesh.scale.set(1 + ease * 0.35, Math.max(0.05, 1 - ease * 0.92), 1 + ease * 0.35);
+                        mesh.position.y = BOARD_TOP_Y;
+                    } else if (st === 'metal') {
+                        // Hành Kim: xoay khóa cơ khí 90° sắc nét
+                        mesh.rotation.y = (mesh.userData.baseRotY || 0) + ease * (Math.PI * 0.5);
+                        const sc = Math.max(0.08, 1 - ease * 0.9);
+                        mesh.scale.set(sc, sc, sc);
+                    } else if (st === 'papercraft') {
+                        // Giấy Cắt 3D: gập bản lề xuống mặt bàn kiểu sách Pop-Up
+                        mesh.rotation.x = ease * (Math.PI * 0.5);
+                        mesh.scale.set(1, Math.max(0.05, 1 - ease * 0.88), 1);
+                    } else {
+                        // Rừng / Xuân / Hè / Noel / Mộc / Ba Tư: thu xoắn nhẹ nhàng
+                        mesh.rotation.y = (mesh.userData.baseRotY || 0) + ease * 1.2;
+                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI * 0.5) * 0.28;
+                        const sc = Math.max(0.06, 1 - ease * 0.9);
+                        mesh.scale.set(sc, sc, sc);
+                    }
                 });
 
                 if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.04) {
@@ -6209,37 +6247,86 @@
                         const r = mesh.userData.r ?? 0;
                         const c = mesh.userData.c ?? 0;
                         mesh.userData.flipDelay = computeFlipDelay(r, c, pieceFlipState.radial);
+                        mesh.userData.baseRotY = mesh.rotation.y || 0;
                         mesh.position.y = BOARD_TOP_Y;
-                        mesh.rotation.x = -Math.PI * 0.5;
-                        mesh.scale.set(1, 0.08, 1);
                     });
                 }
             } else if (pieceFlipState.phase === 2) {
                 let allDone = true;
                 piecesGroup.children.forEach(mesh => {
                     const delay = mesh.userData.flipDelay || 0;
-                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / (halfDur + 0.06)));
+                    const dur2 = halfDur + 0.12;
+                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / dur2));
                     if (t < 1) allDone = false;
                     const inv = 1 - t;
-                    const ease = 1 - inv * inv * inv;
-                    const overshoot = Math.sin(t * Math.PI) * 0.12;
-                    mesh.rotation.x = -Math.PI * 0.5 * (1 - ease);
-                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.38;
-                    const scY = Math.min(1.12, 0.08 + ease * 0.92 + overshoot);
-                    mesh.scale.set(1, t >= 1 ? 1 : scY, 1);
+                    const easeOut = 1 - inv * inv * inv;
+                    const basePos = boardToWorld(mesh.userData.r ?? 0, mesh.userData.c ?? 0);
+                    const baseRY = mesh.userData.baseRotY || 0;
+
                     if (t >= 1) {
-                        mesh.rotation.x = 0;
+                        resetPieceTransform(mesh);
+                        return;
+                    }
+
+                    if (st === 'papercraft') {
+                        // Pop-Up Book Hinge Fold: gập dựng đứng từ mặt bàn với độ nảy giấy
+                        const overshoot = Math.sin(t * Math.PI) * 0.14;
+                        mesh.rotation.x = -Math.PI * 0.5 * (1 - easeOut);
+                        mesh.scale.set(1, Math.min(1.14, 0.06 + easeOut * 0.94 + overshoot), 1);
                         mesh.position.y = BOARD_TOP_Y;
-                        mesh.scale.set(1, 1, 1);
+                    } else if (st === 'earth') {
+                        // Hành Thổ — Tectonic Uplift: đùn thẳng từ lòng đất lên kèm rung chấn địa chất
+                        const tremor = (1 - t) * 0.055 * Math.sin(t * 48);
+                        mesh.position.set(basePos.x + tremor, BOARD_TOP_Y - (1 - easeOut) * 1.1, basePos.z - tremor);
+                        mesh.scale.set(1, Math.max(0.08, easeOut), 1);
+                    } else if (st === 'fire') {
+                        // Hành Hỏa — Flame Lick Rise: bùng lửa vươn cao rồi co về dáng chuẩn
+                        const lick = Math.sin(t * Math.PI) * 0.38;
+                        const flicker = (1 - t) * 0.04 * Math.sin(t * 55);
+                        mesh.position.set(basePos.x + flicker, BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.32, basePos.z);
+                        mesh.scale.set(0.15 + easeOut * 0.85, 0.1 + easeOut * 0.9 + lick, 0.15 + easeOut * 0.85);
+                    } else if (st === 'water') {
+                        // Hành Thủy — Droplet Coalesce: tụ giọt lỏng đàn hồi (squash & stretch)
+                        const wave = Math.sin(t * Math.PI * 2.5) * (1 - t) * 0.22;
+                        mesh.scale.set(Math.max(0.1, easeOut - wave), Math.max(0.1, easeOut + wave * 1.3), Math.max(0.1, easeOut - wave));
+                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.22;
+                    } else if (st === 'metal') {
+                        // Hành Kim — Magnetic Crystallization: rơi khóa từ tính chính xác 90°, không nảy thừa
+                        mesh.position.y = BOARD_TOP_Y + (1 - easeOut) * 0.85;
+                        mesh.rotation.y = baseRY + (1 - easeOut) * (Math.PI * 0.5);
+                        mesh.scale.setScalar(0.15 + easeOut * 0.85);
+                    } else if (st === 'wood' || st === 'forest') {
+                        // Hành Mộc / Rừng Xanh — Spline Root Entangle & Canopy Unfurl: vươn xoắn từ rễ
+                        const overshoot = Math.sin(t * Math.PI) * 0.1;
+                        mesh.rotation.y = baseRY + (1 - easeOut) * 2.1;
+                        mesh.scale.set(0.3 + easeOut * 0.7, Math.max(0.06, easeOut + overshoot), 0.3 + easeOut * 0.7);
+                        mesh.position.y = BOARD_TOP_Y;
+                    } else if (st === 'spring') {
+                        // Mùa Xuân — Blossom Burst: nở bung cánh mềm mại từ tâm
+                        const bloom = Math.sin(t * Math.PI) * 0.18;
+                        mesh.rotation.y = baseRY + (1 - easeOut) * 1.4;
+                        mesh.scale.setScalar(Math.max(0.08, easeOut + bloom));
+                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.28;
+                    } else if (st === 'summer') {
+                        // Mùa Hè — Lush Wind Ripple: uốn sóng gió rì rào
+                        mesh.rotation.z = Math.sin(t * Math.PI * 2) * (1 - t) * 0.32;
+                        mesh.scale.setScalar(0.12 + easeOut * 0.88);
+                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.25;
+                    } else if (st === 'christmas') {
+                        // Giáng Sinh — Frost Crystal Cascade: kết tinh rơi nhẹ từ trên xuống
+                        mesh.position.y = BOARD_TOP_Y + (1 - easeOut) * 1.05;
+                        mesh.rotation.y = baseRY + (1 - easeOut) * (Math.PI * 0.5);
+                        mesh.scale.setScalar(0.1 + easeOut * 0.9);
+                    } else {
+                        // Ba Tư — Thảm bay lơ lửng đáp xuống êm ái
+                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.55;
+                        mesh.rotation.y = baseRY + (1 - easeOut) * 1.8;
+                        mesh.scale.setScalar(0.15 + easeOut * 0.85);
                     }
                 });
 
-                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.12) {
-                    piecesGroup.children.forEach(mesh => {
-                        mesh.rotation.x = 0;
-                        mesh.position.y = BOARD_TOP_Y;
-                        mesh.scale.set(1, 1, 1);
-                    });
+                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.18) {
+                    piecesGroup.children.forEach(resetPieceTransform);
                     pieceFlipState.active = false;
                     pieceFlipState.phase = 0;
                     requestShadowUpdate();
@@ -7503,7 +7590,7 @@
             transitionState.elapsed = 0;
             transitionState.piecesRebuilt = false;
             transitionState.active = true;
-            triggerPiecesFlipSwap(null, true);
+            triggerPiecesFlipSwap(null, true, nextMode);
             clock.getDelta();
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
@@ -8455,7 +8542,7 @@
                 triggerPiecesFlipSwap(() => {
                     pieceStyle = chosen;
                     syncPiecesFromEngine();
-                });
+                }, false, chosen === 'papercraft' ? 'papercraft' : 'wood');
                 showToast(meta.toast);
             });
         });
