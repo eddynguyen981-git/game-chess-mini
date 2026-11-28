@@ -1574,6 +1574,9 @@
             fire: fireOnlyGroup,
             earth: earthOnlyGroup
         };
+        const surroundingTreesGroup = new THREE.Group();
+        scene.add(surroundingTreesGroup);
+        const TREE_THEMES = new Set(['forest', 'christmas', 'wood']);
 
         // Tham chiếu vật liệu & texture để chuyển đổi mượt giữa 9 chủ đề
         const themeAssets = {
@@ -2781,7 +2784,7 @@
 
                 tree.position.set(tx, -0.85, tz);
                 tree.userData = { phase: Math.random() * Math.PI * 2, swayAmp: 0.012 + Math.random() * 0.012 };
-                scene.add(tree);
+                surroundingTreesGroup.add(tree);
                 swayingTrees.push(tree);
             }
 
@@ -4004,6 +4007,141 @@
                 mono.add(pillar, crystal);
                 mono.position.set(ex, -0.88, ez);
                 earthOnlyGroup.add(mono);
+            });
+        }
+
+        // =========================================================================
+        // 7F. VÒNG CẢNH QUAN NGOÀI RIÊNG CHO TỪNG CHỦ ĐỀ (THAY THẾ RỪNG CÂY)
+        // =========================================================================
+        function buildOuterThemeLandscapes() {
+            function scatterOuter(group, count, builder) {
+                for (let i = 0; i < count; i++) {
+                    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+                    const radius = 15.2 + Math.random() * 21;
+                    const x = Math.cos(angle) * radius;
+                    const z = Math.sin(angle) * radius;
+                    if (distToStream(x, z) < 3.4) continue;
+                    if (Math.hypot(x + 11.2, z + 9.8) < 4.5) continue;
+                    if (Math.hypot(x - 10.8, z + 10.4) < 4.5) continue;
+                    const s = 0.8 + Math.random() * 0.95;
+                    const obj = builder(s, i);
+                    obj.position.set(x, -0.88, z);
+                    obj.rotation.y = Math.random() * Math.PI * 2;
+                    group.add(obj);
+                }
+            }
+
+            // 1. Mùa Xuân: Rừng cây hoa anh đào hồng & trắng bao quanh
+            const spTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2d24, roughness: 0.9 });
+            const spMats = [0xffb7d5, 0xffd6e8, 0xff9ec7, 0xffeef6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.68 }));
+            scatterOuter(springOnlyGroup, 42, (s, idx) => {
+                const g = new THREE.Group();
+                const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.34 * s, 2.8 * s, 7), spTrunkMat);
+                tr.position.y = 1.4 * s; tr.castShadow = true;
+                const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * s, 1), spMats[idx % spMats.length]);
+                c1.scale.set(1.25, 0.72, 1.25); c1.position.y = 3.2 * s; c1.castShadow = true;
+                const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * s, 1), spMats[(idx + 1) % spMats.length]);
+                c2.scale.set(1.2, 0.7, 1.2); c2.position.set(0.8 * s, 2.8 * s, 0.5 * s);
+                g.add(tr, c1, c2);
+                return g;
+            });
+
+            // 2. Mùa Hè: Rừng dừa nhiệt đới & tảng đá ven biển
+            const smTrunkMat = new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.9 });
+            const smLeafMat = new THREE.MeshStandardMaterial({ color: 0x32a846, roughness: 0.65, side: THREE.DoubleSide });
+            const smRockMat = new THREE.MeshStandardMaterial({ color: 0xc9b48a, roughness: 0.92 });
+            scatterOuter(summerOnlyGroup, 38, (s, idx) => {
+                const g = new THREE.Group();
+                if (idx % 4 === 0) {
+                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * s, 0), smRockMat);
+                    rock.scale.set(1.3, 0.65, 1.1); rock.position.y = 0.45 * s; rock.castShadow = true;
+                    g.add(rock);
+                } else {
+                    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.28 * s, 4.6 * s, 7), smTrunkMat);
+                    tr.position.y = 2.3 * s; tr.rotation.z = 0.14; tr.castShadow = true;
+                    g.add(tr);
+                    for (let f = 0; f < 6; f++) {
+                        const a = (f / 6) * Math.PI * 2;
+                        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.32 * s, 2.1 * s, 4), smLeafMat);
+                        frond.scale.set(1, 1, 0.2);
+                        frond.position.set(Math.cos(a) * 0.95 * s - 0.3 * s, 4.5 * s, Math.sin(a) * 0.95 * s);
+                        frond.rotation.z = -Math.cos(a) * 1.15;
+                        frond.rotation.x = Math.sin(a) * 1.15;
+                        g.add(frond);
+                    }
+                }
+                return g;
+            });
+
+            // 3. Hành Hỏa: Đỉnh đá núi lửa sắc nhọn & khe đá dung nham
+            const fRockMat = new THREE.MeshStandardMaterial({ color: 0x241413, roughness: 0.88 });
+            const fGlowMat = new THREE.MeshStandardMaterial({ color: 0xff5a1a, emissive: 0xff3b00, emissiveIntensity: 1.25, roughness: 0.25 });
+            scatterOuter(fireOnlyGroup, 42, (s, idx) => {
+                const g = new THREE.Group();
+                const h = (3.4 + (idx % 3) * 1.4) * s;
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s, h, 5), fRockMat);
+                spire.position.y = h / 2; spire.castShadow = true;
+                g.add(spire);
+                if (idx % 3 === 0) {
+                    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * s, 0), fGlowMat);
+                    tip.position.y = h + 0.2 * s;
+                    g.add(tip);
+                }
+                return g;
+            });
+
+            // 4. Hành Kim: Trụ thép bạch kim & đại kiếm cổ đại
+            const mSteelMat = new THREE.MeshStandardMaterial({ color: 0x6f8094, roughness: 0.28, metalness: 0.85 });
+            const mGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.22, metalness: 0.88 });
+            scatterOuter(metalOnlyGroup, 38, (s, idx) => {
+                const g = new THREE.Group();
+                const h = (3.6 + (idx % 3) * 1.3) * s;
+                const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.72 * s, h, 4), mSteelMat);
+                obelisk.position.y = h / 2; obelisk.castShadow = true;
+                const band = new THREE.Mesh(new THREE.TorusGeometry(0.55 * s, 0.07 * s, 6, 12), mGoldMat);
+                band.rotation.x = Math.PI / 2; band.position.y = h * 0.65;
+                g.add(obelisk, band);
+                return g;
+            });
+
+            // 5. Hành Thủy: Rạn san hô lớn & cột nước pha lê phát sáng
+            const wCrystalMat = new THREE.MeshStandardMaterial({ color: 0x45dfff, emissive: 0x0a6c94, emissiveIntensity: 0.65, roughness: 0.15, transparent: true, opacity: 0.85 });
+            const wCoralMats = [0xff6b8b, 0xff9f68, 0x9b72ff].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+            scatterOuter(waterOnlyGroup, 40, (s, idx) => {
+                const g = new THREE.Group();
+                if (idx % 2 === 0) {
+                    const h = (3.2 + (idx % 3) * 1.2) * s;
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * s, 0.85 * s, h, 8), wCrystalMat);
+                    pillar.position.y = h / 2;
+                    g.add(pillar);
+                } else {
+                    const cMat = wCoralMats[idx % wCoralMats.length];
+                    for (let k = 0; k < 3; k++) {
+                        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.26 * s, (1.8 + k * 0.5) * s, 6), cMat);
+                        branch.position.set((k - 1) * 0.45 * s, (0.9 + k * 0.2) * s, 0);
+                        branch.rotation.z = (k - 1) * 0.35;
+                        g.add(branch);
+                    }
+                }
+                return g;
+            });
+
+            // 6. Hành Thổ: Đồi đá sa thạch bậc thang & cột đá sa mạc
+            const eSandMat = new THREE.MeshStandardMaterial({ color: 0xa6733c, roughness: 0.92 });
+            const eDarkMat = new THREE.MeshStandardMaterial({ color: 0x734a22, roughness: 0.94 });
+            scatterOuter(earthOnlyGroup, 40, (s, idx) => {
+                const g = new THREE.Group();
+                const base = new THREE.Mesh(new THREE.BoxGeometry(2.2 * s, 1.5 * s, 2.0 * s), eDarkMat);
+                base.position.y = 0.75 * s; base.castShadow = true;
+                const mid = new THREE.Mesh(new THREE.BoxGeometry(1.5 * s, 1.4 * s, 1.4 * s), eSandMat);
+                mid.position.y = 2.15 * s; mid.castShadow = true;
+                g.add(base, mid);
+                if (idx % 2 === 0) {
+                    const top = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 1.1 * s, 0.9 * s), eSandMat);
+                    top.position.y = 3.35 * s;
+                    g.add(top);
+                }
+                return g;
             });
         }
 
@@ -5412,6 +5550,7 @@
             applyWorldBodyClass(mode);
             syncWorldDropdownUI(mode);
             WORLD_ORDER.forEach(w => resetGroupScales(worldGroups[w], w === mode));
+            resetGroupScales(surroundingTreesGroup, TREE_THEMES.has(mode));
             lockMorphMaterialsTo(mode);
             currentIceFactor = (mode === 'christmas') ? 1.0 : 0.0;
 
@@ -5465,7 +5604,7 @@
             morphUniforms.uMorph.value = 0.0;
             morphUniforms.uEdgeColor.value.setHex(meta.edgeHex);
 
-            // Chỉ bật 2 nhóm vật thể nguồn & đích để chúng thu/mọc theo sóng, ẩn thế giới thứ 3
+            // Chỉ bật 2 nhóm vật thể nguồn & đích để chúng thu/mọc theo sóng, ẩn các thế giới khác
             WORLD_ORDER.forEach(w => {
                 if (w !== prevWorld && w !== nextMode) {
                     resetGroupScales(worldGroups[w], false);
@@ -5473,6 +5612,7 @@
                     worldGroups[w].visible = true;
                 }
             });
+            surroundingTreesGroup.visible = TREE_THEMES.has(prevWorld) || TREE_THEMES.has(nextMode);
             waterRipples.forEach(rip => { rip.visible = true; });
             if (sunbeamGroup) sunbeamGroup.visible = true;
 
@@ -5604,6 +5744,13 @@
             };
             updatePropsByWave(worldGroups[fromW], false);
             updatePropsByWave(worldGroups[toW], true);
+            const fromHasTrees = TREE_THEMES.has(fromW);
+            const toHasTrees = TREE_THEMES.has(toW);
+            if (fromHasTrees && !toHasTrees) {
+                updatePropsByWave(surroundingTreesGroup, false);
+            } else if (!fromHasTrees && toHasTrees) {
+                updatePropsByWave(surroundingTreesGroup, true);
+            }
 
             // 5. Tán rừng thông & cây sồi đổi màu dần theo sóng quét qua từng gốc cây
             foliageMats.forEach(mat => {
@@ -5668,6 +5815,7 @@
                 if (transitionLight) transitionLight.intensity = 0;
 
                 WORLD_ORDER.forEach(w => resetGroupScales(worldGroups[w], w === toW));
+                resetGroupScales(surroundingTreesGroup, TREE_THEMES.has(toW));
                 waterRipples.forEach(rip => { rip.visible = (toW !== 'christmas'); });
                 butterflies.forEach(b => {
                     b.group.visible = ((toW === 'forest' || toW === 'summer' || toW === 'spring') && currentThemeIdx !== 2 && !isRaining);
@@ -6245,6 +6393,8 @@
             buildWoodEnvironment();
             buildWaterEnvironment();
             buildEarthEnvironment();
+            buildOuterThemeLandscapes();
+            prepareGroupForWave(surroundingTreesGroup);
             prepareGroupForWave(forestOnlyGroup);
             prepareGroupForWave(christmasOnlyGroup);
             prepareGroupForWave(summerOnlyGroup);
