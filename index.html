@@ -1526,11 +1526,11 @@
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
         const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.autoUpdate = false;
         renderer.shadowMap.needsUpdate = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
         container.appendChild(renderer.domElement);
@@ -1555,8 +1555,8 @@
         const sunLight = new THREE.DirectionalLight(0xfff0c8, 1.4);
         sunLight.position.set(14, 22, 12);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
         sunLight.shadow.camera.near = 2;
         sunLight.shadow.camera.far = 65;
         const dShadow = 18;
@@ -2975,7 +2975,7 @@
                 haloSphere.visible = false;
                 lGroup.add(haloSphere);
 
-                const ptLight = new THREE.PointLight(0xffbe64, 0.0, 22, 1.35);
+                const ptLight = new THREE.PointLight(0xffbe64, 0.0, 10, 1.35);
                 ptLight.position.set(0, 2.92, 0);
                 ptLight.userData = { baseIntensity: 0.0, phase: idx * 1.7, haloSphere, haloMat };
                 lanternLights.push(ptLight);
@@ -10875,10 +10875,24 @@
         // 14. VÒNG LẶP HOẠT ẢNH CHÍNH (ANIMATION LOOP)
         // =========================================================================
         const clock = new THREE.Clock();
+        let lastInteractionTime = performance.now();
+        let lastFrameRenderTime = 0;
+        const markActiveInteraction = () => { lastInteractionTime = performance.now(); };
+        ['pointerdown', 'pointermove', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click'].forEach(ev => {
+            window.addEventListener(ev, markActiveInteraction, { passive: true });
+        });
 
         function animate() {
             requestAnimationFrame(animate);
             if (isPageHidden) return;
+
+            const nowMs = performance.now();
+            const isBusy = activeAnimations.length > 0 || transitionState.active || defeatFXList.length > 0 ||
+                pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
+            const isIdle = !isBusy && (nowMs - lastInteractionTime > 1200);
+            if (isIdle && (nowMs - lastFrameRenderTime < 1000 / 24)) return;
+            lastFrameRenderTime = nowMs;
+
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
 
