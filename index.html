@@ -448,12 +448,12 @@
                 </button>
             </div>
 
-            <!-- Menu thả lên chọn mẫu quân cờ (Papercraft / Gỗ cổ điển) -->
+            <!-- Menu thả lên chọn mẫu quân cờ (Giấy Cắt 3D / Gỗ cổ điển) -->
             <div id="piece-style-selector" class="relative">
                 <div id="piece-style-dropdown" class="world-dropdown closed absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-52 forest-glass rounded-2xl p-1.5 z-30 flex flex-col gap-1 border border-amber-200/35">
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-1 pb-0.5">Mẫu Quân Cờ</div>
                     <button type="button" data-piece-style="papercraft" class="piece-style-option world-option selected w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>✂️</span><span>Papercraft</span></span>
+                        <span class="flex items-center gap-2"><span>✂️</span><span>Giấy Cắt 3D</span></span>
                         <span class="piece-style-check text-amber-300 text-xs">✓</span>
                     </button>
                     <button type="button" data-piece-style="classic" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
@@ -461,9 +461,9 @@
                         <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
                     </button>
                 </div>
-                <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Papercraft hoặc Gỗ Cổ Điển">
+                <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Giấy Cắt 3D hoặc Gỗ Cổ Điển">
                     <span id="piece-style-icon">✂️</span>
-                    <span id="piece-style-label">Papercraft</span>
+                    <span id="piece-style-label">Giấy Cắt 3D</span>
                     <svg id="piece-style-chevron" class="w-3.5 h-3.5 opacity-85 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l-7-7-7 7"/></svg>
                 </button>
             </div>
@@ -7525,7 +7525,7 @@
         const pieceStyleDropdown = document.getElementById('piece-style-dropdown');
         const pieceStyleChevron = document.getElementById('piece-style-chevron');
         const PIECE_STYLE_META = {
-            papercraft: { icon: '✂️', label: 'Papercraft', toast: 'Mẫu quân cờ: Papercraft (Giấy cắt 3D)' },
+            papercraft: { icon: '✂️', label: 'Giấy Cắt 3D', toast: 'Mẫu quân cờ: Giấy Cắt 3D Thủ Công' },
             classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' }
         };
 
