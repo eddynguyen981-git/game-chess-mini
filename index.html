@@ -6,8 +6,16 @@
     <title>Cờ Vua 3D - Rừng Cổ Thụ, Mùa Xuân, Mùa Hè & Giáng Sinh</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js WebGPU + TSL (tự động fallback WebGL2 nếu trình duyệt chưa hỗ trợ WebGPU) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
+            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
+            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.tsl.js"
+        }
+    }
+    </script>
     <!-- Tone.js cho hiệu ứng âm thanh gỗ, chuông Noel và tiếng mưa -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- Google Fonts -->
@@ -319,7 +327,10 @@
                 </svg>
             </div>
             <div>
-                <h1 id="app-title" class="font-display text-sm sm:text-base font-bold tracking-wide text-amber-100 leading-tight">Cờ Vua Rừng Cổ Thụ</h1>
+                <div class="flex items-center gap-2">
+                    <h1 id="app-title" class="font-display text-sm sm:text-base font-bold tracking-wide text-amber-100 leading-tight">Cờ Vua Rừng Cổ Thụ</h1>
+                    <span id="gpu-badge" class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-300/40 text-emerald-200">WebGPU</span>
+                </div>
                 <p class="text-[11px] text-emerald-200/80 leading-tight">Kéo để xoay góc nhìn • Cuộn để thu phóng</p>
             </div>
         </div>
@@ -492,7 +503,13 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+    import * as THREE from 'three/webgpu';
+    import {
+        uniform, texture, uv, positionWorld, length, sin, cos, smoothstep,
+        exp, pow, max, mix, clamp, vec2, vec3, float, atan2, fract, floor, dot
+    } from 'three/tsl';
+
     (function() {
         'use strict';
 
@@ -1303,7 +1320,7 @@
         scene.fog = new THREE.FogExp2(0x89b8a0, 0.016);
 
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
@@ -1761,93 +1778,49 @@
         let particleMat = null;
 
         // =========================================================================
-        // 3B. HỆ THỐNG SHADER BLENDING / TEXTURE MORPHING 3 THẾ GIỚI & PARTICLE TRANSITION
+        // 3B. HỆ THỐNG SHADER BLENDING / TEXTURE MORPHING BẰNG TSL (WEBGPU NATIVE)
         // =========================================================================
         const morphMaterials = [];
         const morphUniforms = {
-            uMorph: { value: 0.0 },        // 0 = mapA (nguồn), 1 = mapB (đích)
-            uWaveRadius: { value: -4.0 },  // Bán kính sóng biến hóa lan từ tâm bàn cờ
-            uWaveWidth: { value: 3.8 },    // Độ rộng dải chuyển tiếp mềm mại
-            uWaveMix: { value: 0.0 },      // 1 khi đang chạy sóng biến hóa, 0 khi đứng yên
-            uWaveActive: { value: 0.0 },   // Cường độ dải phát sáng trên đường viền sóng
-            uTime: { value: 0.0 },
-            uEdgeColor: { value: new THREE.Color(0x6ce8ff) }
+            uMorph: uniform(0.0),
+            uWaveRadius: uniform(-4.0),
+            uWaveWidth: uniform(3.8),
+            uWaveMix: uniform(0.0),
+            uWaveActive: uniform(0.0),
+            uTime: uniform(0.0),
+            uEdgeColor: uniform(new THREE.Color(0x6ce8ff))
         };
 
-        // Gắn GLSL Shader Blending trực tiếp vào MeshStandardMaterial để morph linh hoạt giữa 3 chủ đề
+        // Gắn TSL Node Blending trực tiếp vào MeshStandardMaterial để chạy native trên WebGPU & WebGL2
         function attachMorphShader(mat, texturesByWorld) {
             mat.userData.morphTextures = texturesByWorld;
-            mat.userData.uMapB = { value: texturesByWorld.forest };
-            mat.map = texturesByWorld.forest;
+            const texNodeA = texture(texturesByWorld.forest);
+            const texNodeB = texture(texturesByWorld.forest);
+            mat.userData.texNodeA = texNodeA;
+            mat.userData.texNodeB = texNodeB;
+            mat.map = null;
             morphMaterials.push(mat);
-            mat.customProgramCacheKey = () => 'tri-world-morph-v2';
-            mat.onBeforeCompile = (shader) => {
-                shader.uniforms.uMapB = mat.userData.uMapB;
-                shader.uniforms.uMorph = morphUniforms.uMorph;
-                shader.uniforms.uWaveRadius = morphUniforms.uWaveRadius;
-                shader.uniforms.uWaveWidth = morphUniforms.uWaveWidth;
-                shader.uniforms.uWaveMix = morphUniforms.uWaveMix;
-                shader.uniforms.uWaveActive = morphUniforms.uWaveActive;
-                shader.uniforms.uTime = morphUniforms.uTime;
-                shader.uniforms.uEdgeColor = morphUniforms.uEdgeColor;
 
-                shader.vertexShader = shader.vertexShader
-                    .replace(
-                        '#include <common>',
-                        `#include <common>
-                        varying vec3 vMorphWorldPos;`
-                    )
-                    .replace(
-                        '#include <begin_vertex>',
-                        `#include <begin_vertex>
-                        vec4 morphWp = modelMatrix * vec4(transformed, 1.0);
-                        vMorphWorldPos = morphWp.xyz;`
-                    );
+            const wp = positionWorld;
+            const organicNoise = sin(wp.x.mul(0.42).add(morphUniforms.uTime.mul(2.4)))
+                .mul(cos(wp.z.mul(0.42).sub(morphUniforms.uTime.mul(1.8)))).mul(1.15)
+                .add(sin(wp.x.sub(wp.z).mul(0.88)).mul(0.45));
+            const dist = length(vec2(wp.x, wp.z)).add(organicNoise);
+            const radialFactor = float(1.0).sub(
+                smoothstep(
+                    morphUniforms.uWaveRadius.sub(morphUniforms.uWaveWidth),
+                    morphUniforms.uWaveRadius.add(morphUniforms.uWaveWidth.mul(0.35)),
+                    dist
+                )
+            );
+            const mBlend = clamp(mix(morphUniforms.uMorph, radialFactor, morphUniforms.uWaveMix), 0.0, 1.0);
+            const bandDist = dist.sub(morphUniforms.uWaveRadius).div(max(0.35, morphUniforms.uWaveWidth.mul(0.42)));
+            const band = exp(bandDist.mul(bandDist).negate());
+            const shimmer = float(0.78).add(sin(wp.x.mul(3.2).add(wp.z.mul(3.2)).add(morphUniforms.uTime.mul(12.0))).mul(0.22));
+            const edgeGlow = band.mul(morphUniforms.uWaveActive).mul(shimmer);
 
-                shader.fragmentShader = shader.fragmentShader
-                    .replace(
-                        '#include <common>',
-                        `#include <common>
-                        uniform sampler2D uMapB;
-                        uniform float uMorph;
-                        uniform float uWaveRadius;
-                        uniform float uWaveWidth;
-                        uniform float uWaveMix;
-                        uniform float uWaveActive;
-                        uniform float uTime;
-                        uniform vec3 uEdgeColor;
-                        varying vec3 vMorphWorldPos;
-
-                        float getMorphBlend(out float edgeGlow) {
-                            float organicNoise =
-                                sin(vMorphWorldPos.x * 0.42 + uTime * 2.4) * cos(vMorphWorldPos.z * 0.42 - uTime * 1.8) * 1.15 +
-                                sin((vMorphWorldPos.x - vMorphWorldPos.z) * 0.88) * 0.45;
-                            float dist = length(vMorphWorldPos.xz) + organicNoise;
-                            float radialFactor = 1.0 - smoothstep(uWaveRadius - uWaveWidth, uWaveRadius + uWaveWidth * 0.35, dist);
-                            float finalBlend = uWaveMix > 0.5 ? radialFactor : uMorph;
-                            float band = exp(-pow((dist - uWaveRadius) / max(0.35, uWaveWidth * 0.42), 2.0));
-                            float shimmer = 0.78 + 0.22 * sin(vMorphWorldPos.x * 3.2 + vMorphWorldPos.z * 3.2 + uTime * 12.0);
-                            edgeGlow = band * uWaveActive * shimmer;
-                            return clamp(finalBlend, 0.0, 1.0);
-                        }`
-                    )
-                    .replace(
-                        '#include <map_fragment>',
-                        `float morphEdgeGlow = 0.0;
-                        #ifdef USE_MAP
-                            float mBlend = getMorphBlend(morphEdgeGlow);
-                            vec4 texelA = mapTexelToLinear(texture2D(map, vUv));
-                            vec4 texelB = mapTexelToLinear(texture2D(uMapB, vUv));
-                            vec4 texelColor = mix(texelA, texelB, mBlend);
-                            diffuseColor *= texelColor;
-                        #endif`
-                    )
-                    .replace(
-                        '#include <emissivemap_fragment>',
-                        `#include <emissivemap_fragment>
-                        totalEmissiveRadiance += uEdgeColor * morphEdgeGlow * 1.35;`
-                    );
-            };
+            mat.colorNode = mix(texNodeA, texNodeB, mBlend);
+            mat.emissiveNode = morphUniforms.uEdgeColor.mul(edgeGlow).mul(1.35);
             mat.needsUpdate = true;
         }
 
@@ -1855,8 +1828,8 @@
             morphMaterials.forEach(mat => {
                 const texs = mat.userData.morphTextures;
                 if (!texs) return;
-                mat.map = texs[fromWorld] || texs.forest;
-                mat.userData.uMapB.value = texs[toWorld] || texs.forest;
+                mat.userData.texNodeA.value = texs[fromWorld] || texs.forest;
+                mat.userData.texNodeB.value = texs[toWorld] || texs.forest;
             });
         }
 
@@ -1865,8 +1838,8 @@
                 const texs = mat.userData.morphTextures;
                 if (!texs) return;
                 const targetTex = texs[world] || texs.forest;
-                mat.map = targetTex;
-                mat.userData.uMapB.value = targetTex;
+                mat.userData.texNodeA.value = targetTex;
+                mat.userData.texNodeB.value = targetTex;
             });
             morphUniforms.uMorph.value = 0.0;
             morphUniforms.uWaveMix.value = 0.0;
@@ -4700,45 +4673,30 @@
             });
         }
 
-        // Xây dựng Sóng xung kích Shader 3D & Cơn lốc 420 hạt chuyển cảnh (Particle Transition)
+        // Xây dựng Sóng xung kích TSL 3D & Cơn lốc 420 hạt chuyển cảnh (WebGPU Native)
         function buildTransitionFX() {
-            // 1. Vòng sóng năng lượng ShaderMaterial lan tỏa từ tâm bàn cờ
+            // 1. Vòng sóng năng lượng TSL lan tỏa từ tâm bàn cờ
             shockwaveUniforms = {
-                uColor: { value: new THREE.Color(0x72ebff) },
-                uOpacity: { value: 0.0 },
-                uTime: { value: 0.0 }
+                uColor: uniform(new THREE.Color(0x72ebff)),
+                uOpacity: uniform(0.0),
+                uTime: uniform(0.0)
             };
-            const ringMat = new THREE.ShaderMaterial({
-                uniforms: shockwaveUniforms,
+            const ringMat = new THREE.MeshBasicNodeMaterial({
                 transparent: true,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
-                side: THREE.DoubleSide,
-                vertexShader: `
-                    varying vec2 vUv;
-                    void main() {
-                        vUv = uv;
-                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                    }
-                `,
-                fragmentShader: `
-                    uniform vec3 uColor;
-                    uniform float uOpacity;
-                    uniform float uTime;
-                    varying vec2 vUv;
-                    void main() {
-                        vec2 p = vUv * 2.0 - 1.0;
-                        float r = length(p);
-                        float ang = atan(p.y, p.x);
-                        float wobble = sin(ang * 10.0 + uTime * 6.0) * 0.025 + cos(ang * 6.0 - uTime * 4.5) * 0.02;
-                        float ring = exp(-pow((r - (0.76 + wobble)) / 0.085, 2.0));
-                        float innerGlow = smoothstep(0.95, 0.35, r) * 0.22;
-                        float alpha = (ring + innerGlow) * smoothstep(1.0, 0.85, r) * uOpacity;
-                        vec3 col = mix(uColor, vec3(1.0, 0.98, 0.92), ring * 0.55);
-                        gl_FragColor = vec4(col, alpha);
-                    }
-                `
+                side: THREE.DoubleSide
             });
+            const pUv = uv().mul(2.0).sub(1.0);
+            const rLen = length(pUv);
+            const ang = atan2(pUv.y, pUv.x);
+            const wobble = sin(ang.mul(10.0).add(shockwaveUniforms.uTime.mul(6.0))).mul(0.025)
+                .add(cos(ang.mul(6.0).sub(shockwaveUniforms.uTime.mul(4.5))).mul(0.02));
+            const rDiff = rLen.sub(float(0.76).add(wobble)).div(0.085);
+            const ring = exp(rDiff.mul(rDiff).negate());
+            const innerGlow = smoothstep(0.95, 0.35, rLen).mul(0.22);
+            ringMat.colorNode = mix(shockwaveUniforms.uColor, vec3(1.0, 0.98, 0.92), ring.mul(0.55));
+            ringMat.opacityNode = ring.add(innerGlow).mul(smoothstep(1.0, 0.85, rLen)).mul(shockwaveUniforms.uOpacity);
             shockwaveMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringMat);
             shockwaveMesh.rotation.x = -Math.PI / 2;
             shockwaveMesh.position.y = BOARD_TOP_Y + 0.08;
@@ -5496,50 +5454,28 @@
             return new THREE.CanvasTexture(c);
         })();
 
-        // 3. NaN-safe GLSL Erosion Shader cho cột sáng & vòng xoáy năng lượng
+        // 3. NaN-safe TSL Erosion Shader (WebGPU Native) cho cột sáng & vòng xoáy năng lượng
         function createErosionVfxMat(colorHex, coreHex) {
-            return new THREE.ShaderMaterial({
-                uniforms: {
-                    uTime: { value: 0 },
-                    uProgress: { value: 0 },
-                    uColor: { value: new THREE.Color(colorHex) },
-                    uCore: { value: new THREE.Color(coreHex) }
-                },
+            const uTime = uniform(0.0);
+            const uProgress = uniform(0.0);
+            const uColor = uniform(new THREE.Color(colorHex));
+            const uCore = uniform(new THREE.Color(coreHex));
+            const mat = new THREE.MeshBasicNodeMaterial({
                 transparent: true,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
-                side: THREE.DoubleSide,
-                vertexShader: `
-                    varying vec2 vUv;
-                    void main() {
-                        vUv = uv;
-                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                    }
-                `,
-                fragmentShader: `
-                    uniform float uTime;
-                    uniform float uProgress;
-                    uniform vec3 uColor;
-                    uniform vec3 uCore;
-                    varying vec2 vUv;
-                    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-                    float noise(vec2 p) {
-                        vec2 i = floor(p), f = fract(p);
-                        f = f * f * (3.0 - 2.0 * f);
-                        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-                                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-                    }
-                    void main() {
-                        float n = noise(vec2(vUv.x * 7.0, vUv.y * 5.0 - uTime * 4.5));
-                        float edgeFade = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159);
-                        float erode = smoothstep(uProgress * 0.92, uProgress * 0.92 + 0.25, n * edgeFade + 0.18);
-                        float coreBand = pow(max(0.0001, sin(clamp(vUv.x, 0.0, 1.0) * 3.14159)), 2.2);
-                        vec3 col = mix(uColor, uCore, clamp(coreBand * 0.75 + n * 0.25, 0.0, 1.0));
-                        float alpha = erode * (1.0 - uProgress) * 0.95;
-                        gl_FragColor = vec4(col, alpha);
-                    }
-                `
+                side: THREE.DoubleSide
             });
+            const uvNode = uv();
+            const n = sin(uvNode.x.mul(14.0).add(uTime.mul(4.5)))
+                .mul(cos(uvNode.y.mul(10.0).sub(uTime.mul(6.0)))).mul(0.5).add(0.5);
+            const edgeFade = sin(clamp(uvNode.y, 0.0, 1.0).mul(3.14159));
+            const erode = smoothstep(uProgress.mul(0.92), uProgress.mul(0.92).add(0.25), n.mul(edgeFade).add(0.18));
+            const coreBand = pow(max(0.0001, sin(clamp(uvNode.x, 0.0, 1.0).mul(3.14159))), 2.2);
+            mat.colorNode = mix(uColor, uCore, clamp(coreBand.mul(0.75).add(n.mul(0.25)), 0.0, 1.0));
+            mat.opacityNode = erode.mul(float(1.0).sub(uProgress)).mul(0.95);
+            mat.uniforms = { uTime, uProgress, uColor, uCore };
+            return mat;
         }
 
         // 4. Tạo tia sét phân dạng (Fractal Lightning) 3D
@@ -7414,8 +7350,14 @@
             renderer.render(scene, camera);
         }
 
-        // Khởi tạo tối giản lúc mở trang (chỉ dựng Rừng Cổ Thụ; 9 chủ đề còn lại & mưa sẽ Lazy Init khi chọn)
-        window.onload = function() {
+        // Khởi tạo WebGPU Renderer (tự động fallback WebGL2 nếu trình duyệt chưa hỗ trợ)
+        async function initGame() {
+            await renderer.init();
+            const badge = document.getElementById('gpu-badge');
+            if (badge) {
+                const isWebGPU = !!(renderer.backend && renderer.backend.isWebGPUBackend);
+                badge.textContent = isWebGPU ? 'WebGPU' : 'WebGL2';
+            }
             buildForestEnvironment();
             prepareGroupForWave(surroundingTreesGroup);
             prepareGroupForWave(forestOnlyGroup);
@@ -7427,7 +7369,8 @@
             syncPiecesFromEngine();
             requestShadowUpdate();
             animate();
-        };
+        }
+        initGame().catch(err => console.error('Lỗi khởi tạo WebGPU:', err));
     })();
     </script>
 </body>
