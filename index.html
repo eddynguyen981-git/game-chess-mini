@@ -503,28 +503,6 @@
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
                     <div class="border-t border-white/10 my-0.5"></div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-0.5 pb-0.5">Ngũ Hành</div>
-                    <button type="button" data-world="metal" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-slate-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>⚔️</span><span>Hành Kim</span></span>
-                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
-                    </button>
-                    <button type="button" data-world="wood" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-emerald-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>🌿</span><span>Hành Mộc</span></span>
-                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
-                    </button>
-                    <button type="button" data-world="water" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-cyan-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>💧</span><span>Hành Thủy</span></span>
-                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
-                    </button>
-                    <button type="button" data-world="fire" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-orange-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>🔥</span><span>Hành Hỏa</span></span>
-                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
-                    </button>
-                    <button type="button" data-world="earth" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>🪨</span><span>Hành Thổ</span></span>
-                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
-                    </button>
-                    <div class="border-t border-white/10 my-0.5"></div>
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-0.5 pb-0.5">Kỳ Quan</div>
                     <button type="button" data-world="persia" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-200 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🕌</span><span>Ba Tư</span></span>
@@ -6939,19 +6917,14 @@
         }
 
         const ROYAL3D_THEME_PALETTES = {
-            forest:     { wTint: 0xd6f5e0, wEmit: 0x2d6a4f, bTint: 0x3a6b4c, bEmit: 0x143824 },
-            spring:     { wTint: 0xffd6ea, wEmit: 0x8c3b63, bTint: 0x7d3b66, bEmit: 0x3d142e },
-            summer:     { wTint: 0xfff0b8, wEmit: 0x7a621c, bTint: 0x2b6e94, bEmit: 0x0e3854 },
-            christmas:  { wTint: 0xd4f1ff, wEmit: 0x356b8c, bTint: 0x9e2a35, bEmit: 0x4d0e14 },
-            metal:      { wTint: 0xe2ecfa, wEmit: 0x4a5d75, bTint: 0x465870, bEmit: 0x1c2838 },
-            wood:       { wTint: 0xebdcb8, wEmit: 0x6b5628, bTint: 0x634527, bEmit: 0x2b1a0a },
-            water:      { wTint: 0xc9f4ff, wEmit: 0x246b82, bTint: 0x265c87, bEmit: 0x0c2c4a },
-            fire:       { wTint: 0xffd2a6, wEmit: 0x994214, bTint: 0x872d1b, bEmit: 0x5e1505 },
-            earth:      { wTint: 0xf5dfb8, wEmit: 0x755622, bTint: 0x784f2b, bEmit: 0x361e0a },
-            persia:     { wTint: 0xffeaad, wEmit: 0x856318, bTint: 0x29667a, bEmit: 0x103645 },
-            papercraft: { wTint: 0xf7ebd2, wEmit: 0x705d3f, bTint: 0x7d5a3c, bEmit: 0x362212 },
-            jelly:      { wTint: 0xfcd4ff, wEmit: 0x803e8a, bTint: 0x6b4294, bEmit: 0x2f154d },
-            colosseum:  { wTint: 0xfff0d4, wEmit: 0x7d5e2e, bTint: 0x8a2e2e, bEmit: 0x451212 }
+            forest:     { wTint: 0xbef2cf, wEmit: 0x1f5c3a, bTint: 0x2b6142, bEmit: 0x0f3320 },
+            spring:     { wTint: 0xffbadb, wEmit: 0x8a335e, bTint: 0x732d59, bEmit: 0x3b102b },
+            summer:     { wTint: 0xffe494, wEmit: 0x7a5c14, bTint: 0x1f628a, bEmit: 0x0a304a },
+            christmas:  { wTint: 0xbde8ff, wEmit: 0x2b6285, bTint: 0xa3222f, bEmit: 0x4d0a12 },
+            persia:     { wTint: 0xffdf80, wEmit: 0x855e12, bTint: 0x1e6075, bEmit: 0x0c3242 },
+            colosseum:  { wTint: 0xffe6ba, wEmit: 0x7d5824, bTint: 0x8f2424, bEmit: 0x450d0d },
+            papercraft: { wTint: 0xf5e2be, wEmit: 0x6e5635, bTint: 0x704c30, bEmit: 0x331e0e },
+            jelly:      { wTint: 0xf7bdff, wEmit: 0x7d358a, bTint: 0x60368c, bEmit: 0x2b124a }
         };
 
         const ROYAL3D_BASE_YAW = { k: Math.PI, q: Math.PI, r: 0, b: Math.PI, n: Math.PI, p: Math.PI };
@@ -6963,7 +6936,6 @@
                 if (cached) {
                     const pal = ROYAL3D_THEME_PALETTES[theme] || ROYAL3D_THEME_PALETTES.forest;
                     const clone = cached.clone(true);
-                    const isKing = (type === 'k');
                     const isWhite = (color === 'w');
                     let meshIdx = 0;
                     clone.traverse(ch => {
@@ -6973,15 +6945,14 @@
                             if (!sharedMat) {
                                 sharedMat = ch.material.clone();
                                 if (sharedMat.color) {
-                                    // Giữ nguyên 100% màu sơn thủ công gốc từ Hyper3D cho Phe Trắng; phủ tông obsidian trầm sang trọng cho Phe Đen
-                                    sharedMat.color.setHex(isWhite ? 0xffffff : 0x5c6173);
+                                    sharedMat.color.setHex(isWhite ? pal.wTint : pal.bTint);
                                 }
                                 if (sharedMat.emissive) {
                                     sharedMat.emissive.setHex(isWhite ? pal.wEmit : pal.bEmit);
-                                    sharedMat.emissiveIntensity = isWhite ? 0.08 : 0.12;
+                                    sharedMat.emissiveIntensity = isWhite ? 0.16 : 0.2;
                                 }
-                                if (typeof sharedMat.metalness === 'number') sharedMat.metalness = Math.min(sharedMat.metalness, 0.28);
-                                if (typeof sharedMat.roughness === 'number') sharedMat.roughness = Math.max(sharedMat.roughness, 0.36);
+                                if (typeof sharedMat.metalness === 'number') sharedMat.metalness = isWhite ? 0.14 : 0.26;
+                                if (typeof sharedMat.roughness === 'number') sharedMat.roughness = isWhite ? 0.42 : 0.36;
                                 ROYAL3D_MAT_CACHE[matKey] = sharedMat;
                             }
                             ch.material = sharedMat;
