@@ -538,6 +538,10 @@
                         <span class="flex items-center gap-2"><span>🍮</span><span>Thạch Màu</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
+                    <button type="button" data-world="colosseum" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🏛️</span><span>Đấu Trường La Mã</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
                 </div>
                 <button id="btn-world" type="button" class="forest-btn active rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn chủ đề: Rừng Cổ Thụ, Mùa Xuân, Mùa Hè, Giáng Sinh">
                     <span id="world-icon">🌲</span>
@@ -1886,7 +1890,7 @@
             { name: 'Đêm Tranh Thạch', icon: '✨', sky: 0x262952, fogDensity: 0.018, sunColor: 0xc4c8ff, sunIntensity: 0.78, sunPos: [10, 18, -14], hemiSky: 0x5c64a8, hemiGround: 0x222042, hemiIntensity: 0.65, lanternIntensity: 1.75, postLanternIntensity: 2.15, mushroomGlow: 1.4, sunbeamOpacity: 0.0, particleColor: 0xfff0d8 }
         ];
 
-        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia', 'papercraft', 'jelly'];
+        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia', 'papercraft', 'jelly', 'colosseum'];
         let worldTheme = 'forest';
         let currentThemeIdx = 0;
         let currentIceFactor = 0.0; // 0 = nước/dung nham chảy, 1 = đóng băng (Giáng Sinh)
@@ -1942,6 +1946,9 @@
         persiaOnlyGroup.visible = false;
         papercraftOnlyGroup.visible = false;
         jellyOnlyGroup.visible = false;
+        const colosseumOnlyGroup = new THREE.Group();
+        colosseumOnlyGroup.visible = false;
+        scene.add(colosseumOnlyGroup);
         const worldGroups = {
             forest: forestOnlyGroup,
             spring: springOnlyGroup,
@@ -1954,7 +1961,8 @@
             earth: earthOnlyGroup,
             persia: persiaOnlyGroup,
             papercraft: papercraftOnlyGroup,
-            jelly: jellyOnlyGroup
+            jelly: jellyOnlyGroup,
+            colosseum: colosseumOnlyGroup
         };
         const surroundingTreesGroup = new THREE.Group();
         scene.add(surroundingTreesGroup);
@@ -6747,7 +6755,8 @@
             earth:      { wTint: 0xf5dfb8, wEmit: 0x755622, bTint: 0x784f2b, bEmit: 0x361e0a },
             persia:     { wTint: 0xffeaad, wEmit: 0x856318, bTint: 0x29667a, bEmit: 0x103645 },
             papercraft: { wTint: 0xf7ebd2, wEmit: 0x705d3f, bTint: 0x7d5a3c, bEmit: 0x362212 },
-            jelly:      { wTint: 0xfcd4ff, wEmit: 0x803e8a, bTint: 0x6b4294, bEmit: 0x2f154d }
+            jelly:      { wTint: 0xfcd4ff, wEmit: 0x803e8a, bTint: 0x6b4294, bEmit: 0x2f154d },
+            colosseum:  { wTint: 0xfff0d4, wEmit: 0x7d5e2e, bTint: 0x8a2e2e, bEmit: 0x451212 }
         };
 
         const ROYAL3D_BASE_YAW = { k: Math.PI, q: Math.PI, r: 0, b: Math.PI, n: Math.PI, p: Math.PI };
@@ -8399,6 +8408,13 @@
                     ai: 'Nghệ Nhân AI (Đen)',
                     thinking: 'Nghệ Nhân AI đang suy tính nước đi...',
                     blackDot: 'w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-amber-300 shadow-sm shrink-0'
+                },
+                colosseum: {
+                    white: 'Cẩm Thạch La Mã (Trắng)',
+                    black: 'Đấu Sĩ Đế Quốc (Đen)',
+                    ai: 'Hoàng Đế La Mã AI (Đen)',
+                    thinking: 'Hoàng Đế La Mã đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-red-950 border-2 border-amber-400 shadow-sm shrink-0'
                 }
             };
             const sideMeta = sideMetaMap[worldTheme] || sideMetaMap.forest;
@@ -8514,6 +8530,12 @@
                     wWin: 'Phe Giấy Kem (Trắng) đã làm chủ cuốn sách Pop-Up 3D!',
                     bWin: 'Phe Giấy Than (Đen) đã giành chiến thắng thủ công tuyệt đẹp!',
                     draw: 'Trang truyện giấy khép lại hòa bình — không bên nào có thể chiếu bí.'
+                },
+                colosseum: {
+                    winEmoji: '🏛️', drawEmoji: '⚔️',
+                    wWin: 'Phe Cẩm Thạch La Mã (Trắng) đã chinh phục Đấu Trường Colosseum!',
+                    bWin: 'Phe Đấu Sĩ Đế Quốc (Đen) đã giành vòng nguyệt quế chiến thắng!',
+                    draw: 'Đấu trường La Mã hòa bình — không bên nào có thể chiếu bí.'
                 }
             };
             const copy = copyMap[worldTheme] || copyMap.forest;
@@ -8636,6 +8658,14 @@
                     capW: 'Ngọc Hoàng Kim bắt được:', capB: 'Lam Lưu Ly bắt được:', defaultThemeIdx: 0,
                     edgeHex: 0xffd15c, particlePalette: [0xffd15c, 0x1fc4d6, 0xfff0b8],
                     toast: '🕌 Cung điện Nghìn Lẻ Một Đêm & thảm bay Ba Tư đang hiện ra!'
+                };
+            }
+            if (mode === 'colosseum') {
+                return {
+                    title: 'Cờ Vua Đấu Trường La Mã 3D', icon: '🏛️', label: 'La Mã 3D',
+                    capW: 'Cẩm Thạch bắt được:', capB: 'Đấu Sĩ bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xffc857, particlePalette: [0xffd57a, 0xe89b3c, 0xfff3d1],
+                    toast: '🏛️ Đấu Trường La Mã 3D (Colosseum) đang trỗi dậy!'
                 };
             }
             return {
@@ -8886,6 +8916,151 @@
             }
         }
 
+        // =========================================================================
+        // 11B. THẾ GIỚI 3D: ĐẤU TRƯỜNG LA MÃ (COLOSSEUM — GLB + TỐI ƯU 60 FPS)
+        // =========================================================================
+        const colosseumFlameMeshes = [];
+        function buildColosseumEnvironment() {
+            colosseumFlameMeshes.length = 0;
+
+            // Sàn cát đấu trường tròn + tường rào đá cẩm thạch thấp quanh bàn cờ
+            const arenaRing = new THREE.Mesh(
+                new THREE.RingGeometry(6.8, 17.5, 48),
+                new THREE.MeshStandardMaterial({ color: 0xd9b882, roughness: 0.92, metalness: 0.04 })
+            );
+            arenaRing.rotation.x = -Math.PI / 2;
+            arenaRing.position.y = 0.02;
+            arenaRing.receiveShadow = true;
+            colosseumOnlyGroup.add(arenaRing);
+
+            const podiumWall = new THREE.Mesh(
+                new THREE.CylinderGeometry(14.6, 15.0, 1.35, 36, 1, true),
+                new THREE.MeshStandardMaterial({ color: 0xcab08a, roughness: 0.85, side: THREE.DoubleSide })
+            );
+            podiumWall.position.y = 0.67;
+            colosseumOnlyGroup.add(podiumWall);
+
+            // Cờ hiệu Đế Quốc La Mã (đỏ thẫm + viền vàng) treo quanh đấu trường
+            const bannerGeo = new THREE.PlaneGeometry(0.95, 2.3);
+            const bannerMat = new THREE.MeshStandardMaterial({ color: 0x8c1919, roughness: 0.72, side: THREE.DoubleSide });
+            const trimGeo = new THREE.PlaneGeometry(1.0, 0.14);
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xe8b948, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide });
+            for (let i = 0; i < 8; i++) {
+                const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+                const bGroup = new THREE.Group();
+                const b = new THREE.Mesh(bannerGeo, bannerMat);
+                const t1 = new THREE.Mesh(trimGeo, trimMat);
+                t1.position.y = 1.05;
+                const t2 = new THREE.Mesh(trimGeo, trimMat);
+                t2.position.y = -1.05;
+                bGroup.add(b, t1, t2);
+                bGroup.position.set(Math.sin(ang) * 14.35, 2.6, Math.cos(ang) * 14.35);
+                bGroup.lookAt(0, 2.6, 0);
+                colosseumOnlyGroup.add(bGroup);
+            }
+
+            // Nạp lười 2 mẫu GLB tối ưu (tổng chỉ 1.5 MB): 16 vòm đấu trường 2 tầng + 4 đài lửa đồng
+            royal3dLoader.load('models/colosseum_arch.glb', (gltf) => {
+                const archRoot = gltf.scene;
+                const box = new THREE.Box3().setFromObject(archRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 5.8;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const archTemplate = new THREE.Group();
+                archRoot.scale.setScalar(s);
+                archRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                archRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = false;
+                        if (ch.material) {
+                            ch.material.metalness = 0.08;
+                            ch.material.roughness = 0.78;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0x4a3822);
+                                ch.material.emissiveIntensity = 0.16;
+                            }
+                        }
+                    }
+                });
+                archTemplate.add(archRoot);
+
+                // Tầng 1: 16 vòm đá bao quanh bán kính 15.6
+                const numArches = 16;
+                for (let i = 0; i < numArches; i++) {
+                    const ang = (i / numArches) * Math.PI * 2;
+                    const arch1 = archTemplate.clone(true);
+                    arch1.position.set(Math.sin(ang) * 15.6, 0.0, Math.cos(ang) * 15.6);
+                    arch1.lookAt(0, 0, 0);
+                    colosseumOnlyGroup.add(arch1);
+
+                    // Tầng 2: 16 vòm xếp tầng cao tạo dáng Colosseum 2 tầng hùng vĩ
+                    const arch2 = archTemplate.clone(true);
+                    arch2.position.set(Math.sin(ang) * 16.2, 5.55, Math.cos(ang) * 16.2);
+                    arch2.lookAt(0, 5.55, 0);
+                    arch2.scale.setScalar(0.96);
+                    colosseumOnlyGroup.add(arch2);
+                }
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
+
+            royal3dLoader.load('models/roman_brazier.glb', (gltf) => {
+                const brRoot = gltf.scene;
+                const box = new THREE.Box3().setFromObject(brRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 2.65;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const brTemplate = new THREE.Group();
+                brRoot.scale.setScalar(s);
+                brRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                brRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = true;
+                        if (ch.material) {
+                            ch.material.metalness = 0.25;
+                            ch.material.roughness = 0.52;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0x452b14);
+                                ch.material.emissiveIntensity = 0.2;
+                            }
+                        }
+                    }
+                });
+                brTemplate.add(brRoot);
+
+                // 4 đài lửa ở 4 góc đấu trường kèm ngọn lửa phát sáng
+                const flameGeo = new THREE.ConeGeometry(0.36, 0.95, 7);
+                const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.9 });
+                const coreGeo = new THREE.ConeGeometry(0.2, 0.62, 6);
+                const coreMat = new THREE.MeshBasicMaterial({ color: 0xffe46b, transparent: true, opacity: 0.95 });
+
+                const corners = [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]];
+                corners.forEach(([cx, cz], idx) => {
+                    const br = brTemplate.clone(true);
+                    br.position.set(cx, 0.02, cz);
+                    const flame = new THREE.Mesh(flameGeo, flameMat);
+                    flame.position.set(0, targetH + 0.28, 0);
+                    const core = new THREE.Mesh(coreGeo, coreMat);
+                    core.position.set(0, targetH + 0.18, 0);
+                    br.add(flame, core);
+                    colosseumFlameMeshes.push({ flame, core, phase: idx * 1.7 });
+                    colosseumOnlyGroup.add(br);
+                });
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
+        }
+
         function ensureWorldBuilt(mode) {
             if (builtWorlds[mode]) return;
             if (mode === 'christmas') buildChristmasEnvironment();
@@ -8899,6 +9074,7 @@
             else if (mode === 'persia') buildPersiaEnvironment();
             else if (mode === 'papercraft') buildPapercraftEnvironment();
             else if (mode === 'jelly') buildJellyEnvironment();
+            else if (mode === 'colosseum') buildColosseumEnvironment();
 
             // Xây dựng riêng cảnh quan vòng ngoài cho chủ đề vừa mở
             if (typeof buildOuterForMode === 'function') buildOuterForMode(mode);
@@ -10077,7 +10253,7 @@
         const KNOLLING_WORLD_LABELS = {
             forest: '🌲 Rừng Cổ Thụ', spring: '🌸 Mùa Xuân', summer: '☀️ Mùa Hè', christmas: '🎄 Giáng Sinh',
             metal: '⚔️ Hành Kim', wood: '🌿 Hành Mộc', water: '🌊 Hành Thủy', fire: '🔥 Hành Hỏa',
-            earth: '⛰️ Hành Thổ', persia: '🏜️ Ba Tư', papercraft: '✂️ Giấy Cắt 3D', jelly: '🍮 Thạch Màu'
+            earth: '⛰️ Hành Thổ', persia: '🏜️ Ba Tư', papercraft: '✂️ Giấy Cắt 3D', jelly: '🍮 Thạch Màu', colosseum: '🏛️ Đấu Trường La Mã'
         };
 
         const KNOLLING_STYLE_LABELS = {
@@ -10098,7 +10274,8 @@
             earth:      { mat: 0x211912, grid: 0xd97706, pedW: 0x3d2e1e, pedB: 0x2b2016, ringW: 0xfcd34d, ringB: 0xb45309 },
             persia:     { mat: 0x261a10, grid: 0xf59e0b, pedW: 0x4a321a, pedB: 0x302014, ringW: 0xfde68a, ringB: 0xd97706 },
             papercraft: { mat: 0x2b2620, grid: 0xfef3c7, pedW: 0x473e34, pedB: 0x332c25, ringW: 0xfde68a, ringB: 0xfdba74 },
-            jelly:      { mat: 0x241a2b, grid: 0xf0abfc, pedW: 0x3f2c4d, pedB: 0x2c1f38, ringW: 0xf5d0fe, ringB: 0x93c5fd }
+            jelly:      { mat: 0x241a2b, grid: 0xf0abfc, pedW: 0x3f2c4d, pedB: 0x2c1f38, ringW: 0xf5d0fe, ringB: 0x93c5fd },
+            colosseum:  { mat: 0x261a14, grid: 0xf5c06b, pedW: 0x4d3a28, pedB: 0x421a1a, ringW: 0xffe4a3, ringB: 0xf87171 }
         };
 
         const KNOLLING_BASE_NAMES = {
@@ -10477,6 +10654,16 @@
 
             // Cập nhật chế độ trưng bày Knolling nếu đang bật
             updateKnolling(dt, elapsed);
+
+            // Lửa bập bùng trên 4 đài lửa Đấu Trường La Mã
+            if (colosseumOnlyGroup.visible && colosseumFlameMeshes.length > 0) {
+                for (let i = 0; i < colosseumFlameMeshes.length; i++) {
+                    const fm = colosseumFlameMeshes[i];
+                    const f = 1.0 + Math.sin(elapsed * 9.5 + fm.phase) * 0.14 + Math.cos(elapsed * 15.0 + fm.phase) * 0.08;
+                    fm.flame.scale.set(1.0 + (f - 1) * 0.4, f, 1.0 + (f - 1) * 0.4);
+                    fm.core.scale.set(1.0, 0.92 + Math.sin(elapsed * 13.0 + fm.phase) * 0.16, 1.0);
+                }
+            }
 
             // Cập nhật thời gian cho GLSL Shader Blending & tiến trình biến hóa chủ đề
             morphUniforms.uTime.value = elapsed;
