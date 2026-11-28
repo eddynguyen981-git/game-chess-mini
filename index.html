@@ -1821,9 +1821,9 @@
         ];
 
         const JELLY_THEMES = [
-            { name: 'Xưởng Thạch Pastel', icon: '🍮', sky: 0xf4e8f8, fogDensity: 0.011, sunColor: 0xfff5fa, sunIntensity: 1.62, sunPos: [14, 24, 14], hemiSky: 0xffeef8, hemiGround: 0x9b7bb8, hemiIntensity: 1.02, lanternIntensity: 0.25, postLanternIntensity: 0.45, mushroomGlow: 0.5, sunbeamOpacity: 0.065, particleColor: 0xff85c0 },
-            { name: 'Hoàng Hôn Kẹo Ngọt', icon: '🍬', sky: 0xd99be0, fogDensity: 0.015, sunColor: 0xffc49e, sunIntensity: 1.48, sunPos: [-18, 12, 14], hemiSky: 0xffd1e8, hemiGround: 0x5c3473, hemiIntensity: 0.82, lanternIntensity: 1.0, postLanternIntensity: 1.45, mushroomGlow: 0.9, sunbeamOpacity: 0.055, particleColor: 0xffdf7a },
-            { name: 'Đêm Thạch Neon', icon: '✨', sky: 0x16102b, fogDensity: 0.019, sunColor: 0xb89eff, sunIntensity: 0.72, sunPos: [10, 18, -14], hemiSky: 0x4d3480, hemiGround: 0x1a1030, hemiIntensity: 0.62, lanternIntensity: 1.8, postLanternIntensity: 2.2, mushroomGlow: 1.5, sunbeamOpacity: 0.0, particleColor: 0x6beeff }
+            { name: 'Tranh Thạch Sáng', icon: '🍮', sky: 0x9cd4e2, fogDensity: 0.011, sunColor: 0xfff3e6, sunIntensity: 1.58, sunPos: [15, 24, 14], hemiSky: 0xd8f2fa, hemiGround: 0x8b88cc, hemiIntensity: 1.08, lanternIntensity: 0.25, postLanternIntensity: 0.45, mushroomGlow: 0.5, sunbeamOpacity: 0.055, particleColor: 0xffffff },
+            { name: 'Chiều Màu Pastel', icon: '🎨', sky: 0xa69ee0, fogDensity: 0.014, sunColor: 0xffc6a8, sunIntensity: 1.46, sunPos: [-18, 12, 14], hemiSky: 0xf7d8e8, hemiGround: 0x6d68b0, hemiIntensity: 0.88, lanternIntensity: 0.95, postLanternIntensity: 1.4, mushroomGlow: 0.85, sunbeamOpacity: 0.045, particleColor: 0xffe8c8 },
+            { name: 'Đêm Tranh Thạch', icon: '✨', sky: 0x262952, fogDensity: 0.018, sunColor: 0xc4c8ff, sunIntensity: 0.78, sunPos: [10, 18, -14], hemiSky: 0x5c64a8, hemiGround: 0x222042, hemiIntensity: 0.65, lanternIntensity: 1.75, postLanternIntensity: 2.15, mushroomGlow: 1.4, sunbeamOpacity: 0.0, particleColor: 0xfff0d8 }
         ];
 
         const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia', 'papercraft', 'jelly'];
@@ -2591,7 +2591,7 @@
             themeAssets.persiaGroundTex.repeat.set(8, 8);
             themeAssets.papercraftGroundTex = createThemedPieceTexture('#d8d1bc', '#c4bc9f', '#9fae94', 'grains');
             themeAssets.papercraftGroundTex.repeat.set(8, 8);
-            themeAssets.jellyGroundTex = createThemedPieceTexture('#f6eefc', '#e8d6f7', '#ffb8dc', 'waves');
+            themeAssets.jellyGroundTex = createThemedPieceTexture('#9cd4e2', '#8894d6', '#bce6f0', 'waves');
             themeAssets.jellyGroundTex.repeat.set(6, 6);
             const groundMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.grassTex,
@@ -4839,46 +4839,87 @@
             prepareGroupForWave(papercraftOnlyGroup);
         }
 
-        // Xây dựng khung cảnh Thạch Màu (Jelly Painting — khối thạch bóng mịn, trong mờ, rung rinh)
+        // Xây dựng khung cảnh Tranh Thạch Màu (Hand-Painted Gouache Jelly theo phong cách mesq.me/jelly-painting)
         function buildJellyEnvironment() {
-            const jellyColors = [0xff5c93, 0xff9f43, 0x38e8c5, 0xa56eff, 0xffe05c, 0x5cc8ff];
-            const jellyMats = jellyColors.map(col => new THREE.MeshStandardMaterial({
-                color: col,
-                emissive: col,
-                emissiveIntensity: 0.16,
-                roughness: 0.08,
-                metalness: 0.04,
+            const makeGouacheMat = (hex, emHex, op = 0.88) => new THREE.MeshStandardMaterial({
+                color: hex,
+                emissive: emHex,
+                emissiveIntensity: 0.22,
+                roughness: 0.28,
+                metalness: 0.02,
                 transparent: true,
-                opacity: 0.86
-            }));
-            const blobGeo = new THREE.SphereGeometry(1.0, 20, 16);
-            const knotGeo = new THREE.TorusKnotGeometry(0.95, 0.34, 48, 12);
-            const dropGeo = new THREE.SphereGeometry(0.32, 12, 10);
+                opacity: op
+            });
+            const cupGlassMat = new THREE.MeshStandardMaterial({
+                color: 0xeaf8ff,
+                emissive: 0xc2e8f5,
+                emissiveIntensity: 0.14,
+                roughness: 0.12,
+                metalness: 0.02,
+                transparent: true,
+                opacity: 0.34
+            });
+            const fruitMats = [
+                makeGouacheMat(0xff9b76, 0xff6e4a, 0.90), // Đào cam (Peach)
+                makeGouacheMat(0xffb86c, 0xff8c38, 0.90), // Xoài vàng (Mango)
+                makeGouacheMat(0xff8eb4, 0xff5c93, 0.88), // Dâu kem (Strawberry Pink)
+                makeGouacheMat(0xe04868, 0xb82448, 0.90)  // Anh đào đỏ (Cherry Red)
+            ];
 
-            // 1. Các khối thạch màu bóng mượt núng nính xung quanh bàn cờ
-            for (let i = 0; i < 28; i++) {
-                const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.12;
-                const dist = 11.8 + (i % 5) * 2.5;
-                const mat = jellyMats[i % jellyMats.length];
-                const isKnot = i % 4 === 0;
-                const mesh = new THREE.Mesh(isKnot ? knotGeo : blobGeo, mat);
-                const s = isKnot ? (0.75 + (i % 3) * 0.25) : (0.9 + (i % 4) * 0.45);
-                mesh.scale.set(s, s * (isKnot ? 1.0 : 0.78), s);
-                mesh.position.set(Math.cos(a) * dist, isKnot ? 1.6 : s * 0.55, Math.sin(a) * dist);
-                mesh.userData = { baseScaleX: s, baseScaleY: s * (isKnot ? 1.0 : 0.78), baseY: mesh.position.y, phase: i * 0.9, isKnot };
-                jellyOnlyGroup.add(mesh);
-                jellyFloatObjs.push(mesh);
+            const cupGeo = new THREE.CylinderGeometry(1.18, 0.86, 1.25, 22, 1, true);
+            const rimGeo = new THREE.TorusGeometry(1.18, 0.07, 10, 24);
+            const blobGeo = new THREE.SphereGeometry(0.58, 16, 14);
+
+            // 1. Các cốc thạch trái cây vẽ tay pastel bao quanh bàn cờ
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2 + 0.15;
+                const dist = 12.2 + (i % 3) * 2.6;
+                const cupGroup = new THREE.Group();
+                const cup = new THREE.Mesh(cupGeo, cupGlassMat); cup.position.y = 0.65;
+                const rim = new THREE.Mesh(rimGeo, cupGlassMat); rim.rotation.x = Math.PI / 2; rim.position.y = 1.26;
+                cupGroup.add(cup, rim);
+                // 3 miếng thạch trái cây đào/xoài/dâu/cherry bên trong cốc
+                for (let f = 0; f < 3; f++) {
+                    const fa = (f / 3) * Math.PI * 2 + i;
+                    const fruit = new THREE.Mesh(blobGeo, fruitMats[(i + f) % fruitMats.length]);
+                    fruit.scale.set(0.95, 0.78, 0.85);
+                    fruit.position.set(Math.cos(fa) * 0.34, 0.55 + f * 0.16, Math.sin(fa) * 0.34);
+                    cupGroup.add(fruit);
+                }
+                const s = 0.9 + (i % 3) * 0.32;
+                cupGroup.scale.setScalar(s);
+                cupGroup.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+                cupGroup.userData = { baseScaleX: s, baseScaleY: s, baseY: 0, phase: i * 1.1, isCup: true };
+                jellyOnlyGroup.add(cupGroup);
+                jellyFloatObjs.push(cupGroup);
             }
 
-            // 2. Giọt sơn thạch trong suốt lơ lửng phía trên
-            for (let i = 0; i < 16; i++) {
-                const a = (i / 16) * Math.PI * 2;
-                const rad = 8.5 + (i % 4) * 2.0;
-                const drop = new THREE.Mesh(dropGeo, jellyMats[(i + 2) % jellyMats.length]);
-                drop.position.set(Math.cos(a) * rad, 3.8 + (i % 3) * 1.1, Math.sin(a) * rad);
-                drop.userData = { baseScaleX: 1, baseScaleY: 1, baseY: drop.position.y, phase: i * 1.3, isDrop: true, angle: a, rad };
-                jellyOnlyGroup.add(drop);
-                jellyFloatObjs.push(drop);
+            // 2. Các đốm sao lấp lánh 4 cánh vẽ tay (✦) đặc trưng của mesq.me/jelly-painting
+            const spCanvas = document.createElement('canvas');
+            spCanvas.width = 64; spCanvas.height = 64;
+            const sctx = spCanvas.getContext('2d');
+            sctx.translate(32, 32);
+            sctx.fillStyle = '#ffffff';
+            sctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+                const ang = (k * Math.PI) / 2;
+                sctx.lineTo(Math.cos(ang) * 28, Math.sin(ang) * 28);
+                sctx.lineTo(Math.cos(ang + Math.PI / 4) * 5, Math.sin(ang + Math.PI / 4) * 5);
+            }
+            sctx.closePath();
+            sctx.fill();
+            const sparkleTex = new THREE.CanvasTexture(spCanvas);
+            const sparkleMat = new THREE.SpriteMaterial({ map: sparkleTex, transparent: true, opacity: 0.88, depthWrite: false });
+            for (let i = 0; i < 24; i++) {
+                const a = (i / 24) * Math.PI * 2;
+                const rad = 7.5 + (i % 5) * 2.4;
+                const sp = new THREE.Sprite(sparkleMat);
+                const sz = 0.42 + (i % 3) * 0.22;
+                sp.scale.set(sz, sz, 1);
+                sp.position.set(Math.cos(a) * rad, 2.2 + (i % 4) * 1.4, Math.sin(a) * rad);
+                sp.userData = { baseScaleX: sz, baseScaleY: sz, baseY: sp.position.y, phase: i * 1.4, isDrop: true };
+                jellyOnlyGroup.add(sp);
+                jellyFloatObjs.push(sp);
             }
             prepareGroupForWave(jellyOnlyGroup);
         }
@@ -6072,26 +6113,54 @@
             });
         }
 
+        function createPainterlyGouacheTex(c1, c2, c3) {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            const g = ctx.createLinearGradient(0, 0, 128, 128);
+            g.addColorStop(0, c1);
+            g.addColorStop(0.55, c2);
+            g.addColorStop(1, c3);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
+            // Nét cọ gouache vẽ tay mềm mịn
+            for (let i = 0; i < 140; i++) {
+                const x = ((Math.sin(i * 17.3) * 43758.5 % 1) + 1) % 1 * 128;
+                const y = ((Math.sin(i * 53.1) * 29311.7 % 1) + 1) % 1 * 128;
+                ctx.fillStyle = i % 3 === 0 ? c1 : (i % 3 === 1 ? c2 : c3);
+                ctx.globalAlpha = 0.24;
+                ctx.beginPath();
+                ctx.ellipse(x, y, 10 + (i % 6) * 2, 4 + (i % 4), (i % 5) * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
         let JELLY_PIECE_CACHE = null;
         function getJellyPieceAssets() {
             if (JELLY_PIECE_CACHE) return JELLY_PIECE_CACHE;
+            const wGouache = createPainterlyGouacheTex('#ffe6d4', '#ffad8c', '#ff94b8');
+            const bGouache = createPainterlyGouacheTex('#e85678', '#b8325a', '#6870c8');
             JELLY_PIECE_CACHE = {
                 mats: {
                     wShell: new THREE.MeshStandardMaterial({
-                        color: 0xffd1e8, emissive: 0xff6aa2, emissiveIntensity: 0.16,
-                        roughness: 0.07, metalness: 0.04, transparent: true, opacity: 0.84
+                        map: wGouache, emissive: 0xff8c66, emissiveIntensity: 0.22,
+                        roughness: 0.22, metalness: 0.02, transparent: true, opacity: 0.86
                     }),
                     wCore: new THREE.MeshStandardMaterial({
-                        color: 0xffe066, emissive: 0xffb833, emissiveIntensity: 0.35,
-                        roughness: 0.12, metalness: 0.05
+                        color: 0xffcf6b, emissive: 0xff9e3d, emissiveIntensity: 0.32,
+                        roughness: 0.24, metalness: 0.02
                     }),
                     bShell: new THREE.MeshStandardMaterial({
-                        color: 0x7236eb, emissive: 0x3b1296, emissiveIntensity: 0.24,
-                        roughness: 0.07, metalness: 0.05, transparent: true, opacity: 0.86
+                        map: bGouache, emissive: 0xc83862, emissiveIntensity: 0.24,
+                        roughness: 0.22, metalness: 0.02, transparent: true, opacity: 0.88
                     }),
                     bCore: new THREE.MeshStandardMaterial({
-                        color: 0x38f0d8, emissive: 0x16b8a8, emissiveIntensity: 0.42,
-                        roughness: 0.12, metalness: 0.05
+                        color: 0x9cb4ff, emissive: 0x6c7ae0, emissiveIntensity: 0.36,
+                        roughness: 0.24, metalness: 0.02
                     })
                 },
                 geo: {
@@ -6488,7 +6557,7 @@
             themeAssets.earthFrameTex = createWoodTexture('#6b4423', '#3b220d', 0);
             themeAssets.persiaFrameTex = createWoodTexture('#182459', '#0c1230', 0);
             themeAssets.papercraftFrameTex = createWoodTexture('#9c7651', '#7d5b3b', 0);
-            themeAssets.jellyFrameTex = createWoodTexture('#ff7ab6', '#d64d94', 0);
+            themeAssets.jellyFrameTex = createWoodTexture('#f2948a', '#d96e7a', 0);
             const frameMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestFrameTex,
                 roughness: 0.72,
@@ -6534,7 +6603,7 @@
             themeAssets.earthTrayTex = createWoodTexture('#5c391c', '#331d0b', 0);
             themeAssets.persiaTrayTex = createWoodTexture('#141d47', '#090e26', 0);
             themeAssets.papercraftTrayTex = createWoodTexture('#8a6847', '#6b4e33', 0);
-            themeAssets.jellyTrayTex = createWoodTexture('#48d9c4', '#28b09e', 0);
+            themeAssets.jellyTrayTex = createWoodTexture('#7ec8d9', '#5ea4c4', 0);
             const trayMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestTrayTex,
                 roughness: 0.78
@@ -6591,8 +6660,8 @@
             themeAssets.persiaDarkSqTex = createWoodTexture('#136f7a', '#09444d', 0);
             themeAssets.papercraftLightSqTex = createWoodTexture('#f4ecd8', '#e5dac0', 0);
             themeAssets.papercraftDarkSqTex = createWoodTexture('#6d8575', '#556b5d', 0);
-            themeAssets.jellyLightSqTex = createWoodTexture('#fff5fb', '#f7dff0', 0);
-            themeAssets.jellyDarkSqTex = createWoodTexture('#a56eff', '#8246e8', 0);
+            themeAssets.jellyLightSqTex = createWoodTexture('#e6f6fa', '#cdeaf2', 0);
+            themeAssets.jellyDarkSqTex = createWoodTexture('#8496db', '#6c78c4', 0);
 
             const sharedLightSqMat = new THREE.MeshStandardMaterial({
                 map: lightSqTex,
