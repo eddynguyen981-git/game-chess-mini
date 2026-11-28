@@ -546,6 +546,10 @@
                         <span class="flex items-center gap-2"><span>🔷</span><span>Holographic</span></span>
                         <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
                     </button>
+                    <button type="button" data-piece-style="lineart" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>✒️</span><span>Line Art</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
                 </div>
                 <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Giấy Cắt 3D hoặc Gỗ Cổ Điển">
                     <span id="piece-style-icon">✂️</span>
@@ -6383,16 +6387,150 @@
             }
         }
 
+        let LINEART_CACHE = null;
+        function getLineArtAssets() {
+            if (LINEART_CACHE) return LINEART_CACHE;
+            const makeSolidAndEdges = (geo, threshold = 18) => ({ geo, edges: new THREE.EdgesGeometry(geo, threshold) });
+            // Tạo vòng tròn nét mực mảnh (drafting compass ring)
+            const makeInkCircle = (r, segs = 32) => {
+                const pts = [];
+                for (let i = 0; i <= segs; i++) {
+                    const a = (i / segs) * Math.PI * 2;
+                    pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+                }
+                return new THREE.BufferGeometry().setFromPoints(pts);
+            };
+            LINEART_CACHE = {
+                mats: {
+                    wFill: new THREE.MeshBasicMaterial({ color: 0xfaf5e8 }), // Giấy vẽ kem tinh khiết
+                    wInk: new THREE.LineBasicMaterial({ color: 0x181614 }),  // Mực tàu đen sắc nét
+                    wAcc: new THREE.LineBasicMaterial({ color: 0xc47a38 }),  // Nét chì đồng kiến trúc
+                    bFill: new THREE.MeshBasicMaterial({ color: 0x181a22 }), // Nền mực đen khắc bản
+                    bInk: new THREE.LineBasicMaterial({ color: 0xf7eed8 }),  // Nét phấn trắng/kem nổi bật
+                    bAcc: new THREE.LineBasicMaterial({ color: 0x5ce1e6 })   // Nét bản vẽ blueprint xanh lơ
+                },
+                parts: {
+                    base: makeSolidAndEdges(new THREE.CylinderGeometry(0.35, 0.41, 0.14, 8)),
+                    pBody: makeSolidAndEdges(new THREE.CylinderGeometry(0.11, 0.25, 0.50, 6)),
+                    pHead: makeSolidAndEdges(new THREE.OctahedronGeometry(0.18, 0)),
+                    rTower: makeSolidAndEdges(new THREE.CylinderGeometry(0.22, 0.27, 0.72, 6)),
+                    rTop: makeSolidAndEdges(new THREE.BoxGeometry(0.46, 0.18, 0.46)),
+                    nNeck: makeSolidAndEdges(new THREE.BoxGeometry(0.22, 0.56, 0.30)),
+                    nHead: makeSolidAndEdges(new THREE.ConeGeometry(0.20, 0.46, 4)),
+                    nEar: makeSolidAndEdges(new THREE.ConeGeometry(0.055, 0.16, 3)),
+                    bBody: makeSolidAndEdges(new THREE.CylinderGeometry(0.13, 0.25, 0.74, 6)),
+                    bMitre: makeSolidAndEdges(new THREE.OctahedronGeometry(0.22, 0)),
+                    qBody: makeSolidAndEdges(new THREE.CylinderGeometry(0.14, 0.28, 0.88, 8)),
+                    qCrown: makeSolidAndEdges(new THREE.CylinderGeometry(0.28, 0.15, 0.26, 6)),
+                    qGem: makeSolidAndEdges(new THREE.OctahedronGeometry(0.11, 0)),
+                    kBody: makeSolidAndEdges(new THREE.CylinderGeometry(0.16, 0.29, 0.98, 8)),
+                    kCrown: makeSolidAndEdges(new THREE.CylinderGeometry(0.27, 0.17, 0.28, 8)),
+                    kCrossV: makeSolidAndEdges(new THREE.BoxGeometry(0.07, 0.34, 0.07)),
+                    kCrossH: makeSolidAndEdges(new THREE.BoxGeometry(0.24, 0.07, 0.07))
+                },
+                rings: {
+                    rBase: makeInkCircle(0.45, 28),
+                    rSmall: makeInkCircle(0.24, 24),
+                    rMed: makeInkCircle(0.32, 28),
+                    rLarge: makeInkCircle(0.38, 32)
+                }
+            };
+            return LINEART_CACHE;
+        }
+
+        function addInkedPart(parent, part, fillMat, inkMat, pos, rot, scale) {
+            const g = new THREE.Group();
+            const m = new THREE.Mesh(part.geo, fillMat);
+            const l = new THREE.LineSegments(part.edges, inkMat);
+            l.scale.setScalar(1.012); // Tránh z-fighting để nét mực luôn sắc nét
+            g.add(m, l);
+            if (pos) g.position.set(pos[0], pos[1], pos[2]);
+            if (rot) g.rotation.set(rot[0], rot[1], rot[2]);
+            if (scale) g.scale.set(scale[0], scale[1], scale[2]);
+            parent.add(g);
+            return g;
+        }
+
+        function buildLineArtPieceBody(group, type, color) {
+            const { mats, parts, rings } = getLineArtAssets();
+            const isW = color === 'w';
+            const fillMat = isW ? mats.wFill : mats.bFill;
+            const inkMat = isW ? mats.wInk : mats.bInk;
+            const accMat = isW ? mats.wAcc : mats.bAcc;
+
+            // Đế bát giác nét mực + vòng định vị compa kiến trúc
+            addInkedPart(group, parts.base, fillMat, inkMat, [0, 0.07, 0]);
+            const baseRing = new THREE.LineLoop(rings.rBase, accMat);
+            baseRing.position.y = 0.03;
+            group.add(baseRing);
+
+            if (type === 'p') {
+                addInkedPart(group, parts.pBody, fillMat, inkMat, [0, 0.39, 0]);
+                addInkedPart(group, parts.pHead, fillMat, inkMat, [0, 0.84, 0]);
+                const orbit = new THREE.LineLoop(rings.rSmall, accMat);
+                orbit.position.y = 0.84; orbit.rotation.set(0.55, 0, 0.35);
+                group.add(orbit);
+            } else if (type === 'r') {
+                addInkedPart(group, parts.rTower, fillMat, inkMat, [0, 0.50, 0]);
+                addInkedPart(group, parts.rTop, fillMat, inkMat, [0, 0.96, 0]);
+                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                orbit.position.y = 0.96;
+                group.add(orbit);
+            } else if (type === 'n') {
+                const horse = new THREE.Group();
+                addInkedPart(horse, parts.nNeck, fillMat, inkMat, [0, 0.44, -0.02], [0.22, 0, 0]);
+                addInkedPart(horse, parts.nHead, fillMat, inkMat, [0, 0.82, 0.16], [Math.PI * 0.62, 0, 0]);
+                addInkedPart(horse, parts.nEar, fillMat, inkMat, [-0.07, 1.02, -0.02]);
+                addInkedPart(horse, parts.nEar, fillMat, inkMat, [0.07, 1.02, -0.02]);
+                horse.rotation.y = isW ? Math.PI : 0;
+                group.add(horse);
+                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                orbit.position.y = 0.72; orbit.rotation.set(0.45, 0, -0.35);
+                group.add(orbit);
+            } else if (type === 'b') {
+                addInkedPart(group, parts.bBody, fillMat, inkMat, [0, 0.51, 0]);
+                addInkedPart(group, parts.bMitre, fillMat, inkMat, [0, 1.12, 0], [0, 0, 0], [0.9, 1.45, 0.9]);
+                const orbit = new THREE.LineLoop(rings.rMed, accMat);
+                orbit.position.y = 1.12; orbit.rotation.set(0.75, 0, 0.35);
+                group.add(orbit);
+            } else if (type === 'q') {
+                addInkedPart(group, parts.qBody, fillMat, inkMat, [0, 0.58, 0]);
+                addInkedPart(group, parts.qCrown, fillMat, inkMat, [0, 1.16, 0]);
+                addInkedPart(group, parts.qGem, fillMat, inkMat, [0, 1.44, 0]);
+                // Vòng thiên cầu kép (Double Celestial Drafting Rings)
+                const o1 = new THREE.LineLoop(rings.rLarge, accMat);
+                o1.position.y = 1.24; o1.rotation.set(0.55, 0, 0.4);
+                const o2 = new THREE.LineLoop(rings.rMed, inkMat);
+                o2.position.y = 1.24; o2.rotation.set(-0.55, 0, -0.4);
+                group.add(o1, o2);
+            } else if (type === 'k') {
+                addInkedPart(group, parts.kBody, fillMat, inkMat, [0, 0.63, 0]);
+                addInkedPart(group, parts.kCrown, fillMat, inkMat, [0, 1.26, 0]);
+                addInkedPart(group, parts.kCrossV, fillMat, inkMat, [0, 1.58, 0]);
+                addInkedPart(group, parts.kCrossH, fillMat, inkMat, [0, 1.62, 0]);
+                // Bộ 3 vòng thiên cầu Da Vinci quanh vương miện Vua
+                const o1 = new THREE.LineLoop(rings.rLarge, accMat);
+                o1.position.y = 1.38; o1.rotation.set(0.65, 0, 0.3);
+                const o2 = new THREE.LineLoop(rings.rLarge, inkMat);
+                o2.position.y = 1.38; o2.rotation.set(-0.65, 0, -0.3);
+                const o3 = new THREE.LineLoop(rings.rMed, accMat);
+                o3.position.y = 1.38;
+                group.add(o1, o2, o3);
+            }
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
 
-            if (pieceStyle === 'classic' || pieceStyle === 'solider' || pieceStyle === 'jelly' || pieceStyle === 'hologram') {
+            if (pieceStyle === 'classic' || pieceStyle === 'solider' || pieceStyle === 'jelly' || pieceStyle === 'hologram' || pieceStyle === 'lineart') {
                 if (pieceStyle === 'solider') {
                     buildSoliderPieceBody(group, type, color, theme);
                 } else if (pieceStyle === 'jelly') {
                     buildJellyPieceBody(group, type, color);
                 } else if (pieceStyle === 'hologram') {
-                    buildHologramPieceBody(group, type, color);
+                    buildHologramPieceBody(group, type, color, theme);
+                } else if (pieceStyle === 'lineart') {
+                    buildLineArtPieceBody(group, type, color);
                 } else {
                     buildClassicPieceBody(group, type, color);
                     addThemePieceOrnaments(group, type, color, theme);
@@ -9317,7 +9455,8 @@
             classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' },
             solider: { icon: '🪖', label: 'Solider', toast: 'Mẫu quân cờ: Solider (Quân Đội Mỹ Hiện Đại)' },
             jelly: { icon: '🍮', label: 'Thạch Màu', toast: 'Mẫu quân cờ: Thạch Màu 3D (Jelly)' },
-            hologram: { icon: '🔷', label: 'Holographic', toast: 'Mẫu quân cờ: Holographic 3D (Ảnh nổi Sci-Fi)' }
+            hologram: { icon: '🔷', label: 'Holographic', toast: 'Mẫu quân cờ: Holographic 3D (Ảnh nổi Sci-Fi)' },
+            lineart: { icon: '✒️', label: 'Line Art', toast: 'Mẫu quân cờ: Line Art 3D (Nét Mực Kiến Trúc)' }
         };
 
         function setPieceStyleDropdownOpen(open) {
