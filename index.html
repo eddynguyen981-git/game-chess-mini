@@ -4872,120 +4872,589 @@
             }
         }
 
+        // =========================================================================
+        // 9B. THIẾT KẾ QUÂN CỜ PHONG CÁCH PAPERCRAFT (xikhar/papercraft)
+        //     Giấy bìa mờ (dead matte), cắt lớp dán nổi (layered paper collage),
+        //     viền mép cắt tối (dark cut edge), cấu trúc slotted cross / folded box / layered cutout.
+        // =========================================================================
+        const PAPERCRAFT_CACHE = {
+            mats: new Map(),
+            geos: new Map()
+        };
+
+        const PAPER_PALETTES = {
+            w: {
+                paper: '#f3ead8',
+                paperShade: '#e4d6bc',
+                layer1: '#d9c5a3',
+                layer2: '#c88a4b',
+                accent: '#6d8a78',
+                ink: '#463427',
+                highlight: '#fffaf0',
+                cutEdge: '#3b2c22'
+            },
+            b: {
+                paper: '#2f343f',
+                paperShade: '#242832',
+                layer1: '#424a5a',
+                layer2: '#c7964d',
+                accent: '#9c4c3e',
+                ink: '#e8dec9',
+                highlight: '#636d82',
+                cutEdge: '#17181d'
+            }
+        };
+
+        function createPapercraftCardTexture(type, color) {
+            const p = PAPER_PALETTES[color];
+            const W = 256, H = 384;
+            const c = document.createElement('canvas');
+            c.width = W; c.height = H;
+            const ctx = c.getContext('2d');
+
+            // 1. Nền giấy bìa (fibrous cardstock)
+            ctx.fillStyle = p.paper;
+            ctx.fillRect(0, 0, W, H);
+
+            // Gradient nhẹ từ trên xuống để tạo chiều sâu giấy
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, p.highlight);
+            bgGrad.addColorStop(0.18, p.paper);
+            bgGrad.addColorStop(1, p.paperShade);
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalAlpha = 1.0;
+
+            // Sợi giấy mịn (quiet paper fibre)
+            for (let i = 0; i < 900; i++) {
+                const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * W;
+                const y = (Math.sin(i * 78.233) * 43758.5453 % 1 + 1) % 1 * H;
+                ctx.fillStyle = i % 2 === 0 ? p.ink : p.highlight;
+                ctx.globalAlpha = 0.045;
+                ctx.fillRect(x, y, 2 + (i % 4), 1);
+            }
+            ctx.globalAlpha = 1.0;
+
+            // Helper vẽ 1 lớp giấy cắt dán (có bóng đổ ấm ngắn + mép sáng lit lip)
+            function drawPaperLayer(drawPathFn, fill, strokeInk = false) {
+                ctx.save();
+                ctx.shadowColor = color === 'w' ? 'rgba(65, 42, 24, 0.28)' : 'rgba(8, 9, 14, 0.45)';
+                ctx.shadowBlur = 5;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 4;
+                ctx.beginPath();
+                drawPathFn();
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.restore();
+
+                // Mép sáng mỏng (pale highlight lip) trên cạnh đón sáng
+                ctx.save();
+                ctx.beginPath();
+                drawPathFn();
+                ctx.strokeStyle = p.highlight;
+                ctx.globalAlpha = color === 'w' ? 0.55 : 0.22;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+
+                if (strokeInk) {
+                    ctx.save();
+                    ctx.beginPath();
+                    drawPathFn();
+                    ctx.strokeStyle = p.ink;
+                    ctx.globalAlpha = 0.45;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // Băng chân đế giấy (base collar band)
+            drawPaperLayer(() => {
+                ctx.rect(0, H - 56, W, 56);
+            }, p.layer1);
+            drawPaperLayer(() => {
+                ctx.rect(0, H - 64, W, 14);
+            }, p.layer2);
+
+            // Họa tiết cắt dán đặc trưng từng quân cờ
+            if (type === 'p') {
+                // Quân Tốt: áo choàng phân tầng + khiên đinh tán + vòng cổ giấy
+                drawPaperLayer(() => {
+                    ctx.moveTo(46, H - 64);
+                    ctx.lineTo(W - 46, H - 64);
+                    ctx.lineTo(W - 70, 155);
+                    ctx.lineTo(70, 155);
+                    ctx.closePath();
+                }, p.layer1);
+                drawPaperLayer(() => {
+                    ctx.roundRect(62, 138, W - 124, 24, 8);
+                }, p.layer2);
+                // Khiên giữa ngực
+                drawPaperLayer(() => {
+                    ctx.moveTo(W / 2, 180);
+                    ctx.lineTo(W / 2 + 34, 198);
+                    ctx.lineTo(W / 2 + 26, 252);
+                    ctx.lineTo(W / 2, 274);
+                    ctx.lineTo(W / 2 - 26, 252);
+                    ctx.lineTo(W / 2 - 34, 198);
+                    ctx.closePath();
+                }, p.accent, true);
+                // Huy hiệu đầu tròn
+                drawPaperLayer(() => {
+                    ctx.arc(W / 2, 86, 32, 0, Math.PI * 2);
+                }, p.layer2);
+            } else if (type === 'r') {
+                // Quân Xe: các hàng đá cắt giấy + cổng vòm + lỗ châu mai
+                for (let row = 0; row < 5; row++) {
+                    const ry = 84 + row * 46;
+                    drawPaperLayer(() => {
+                        ctx.rect(18, ry, W - 36, 36);
+                    }, row % 2 === 0 ? p.layer1 : p.paperShade);
+                    // Đường kẻ mạch vữa
+                    ctx.strokeStyle = p.ink;
+                    ctx.globalAlpha = 0.28;
+                    ctx.lineWidth = 2;
+                    for (let col = 1; col <= 3; col++) {
+                        const cx = col * (W / 4) + (row % 2 ? 14 : -14);
+                        ctx.beginPath();
+                        ctx.moveTo(cx, ry);
+                        ctx.lineTo(cx, ry + 36);
+                        ctx.stroke();
+                    }
+                    ctx.globalAlpha = 1.0;
+                }
+                // Vòng đai đỉnh tháp
+                drawPaperLayer(() => {
+                    ctx.rect(8, 62, W - 16, 22);
+                }, p.layer2);
+                // Cổng vòm Gothic
+                drawPaperLayer(() => {
+                    ctx.moveTo(W / 2 - 34, H - 64);
+                    ctx.lineTo(W / 2 - 34, H - 146);
+                    ctx.arc(W / 2, H - 146, 34, Math.PI, 0);
+                    ctx.lineTo(W / 2 + 34, H - 64);
+                    ctx.closePath();
+                }, p.ink);
+                // Khe bắn tên
+                drawPaperLayer(() => {
+                    ctx.roundRect(W / 2 - 8, 114, 16, 52, 6);
+                }, p.accent);
+            } else if (type === 'n') {
+                // Quân Mã: bờm giấy cắt răng cưa + dây cương + mắt + giáp ngực
+                drawPaperLayer(() => {
+                    ctx.moveTo(42, H - 64);
+                    ctx.quadraticCurveTo(36, 170, 88, 68);
+                    ctx.lineTo(132, 86);
+                    ctx.quadraticCurveTo(96, 185, 116, H - 64);
+                    ctx.closePath();
+                }, p.layer2);
+                // Sọc bờm giấy
+                for (let i = 0; i < 6; i++) {
+                    drawPaperLayer(() => {
+                        ctx.roundRect(44 + i * 3, 92 + i * 32, 46, 14, 6);
+                    }, i % 2 === 0 ? p.accent : p.layer1);
+                }
+                // Dây cương
+                drawPaperLayer(() => {
+                    ctx.moveTo(118, 126);
+                    ctx.lineTo(208, 162);
+                    ctx.lineTo(202, 178);
+                    ctx.lineTo(112, 142);
+                    ctx.closePath();
+                }, p.accent, true);
+                // Khóa đồng tròn
+                drawPaperLayer(() => {
+                    ctx.arc(138, 142, 11, 0, Math.PI * 2);
+                }, p.layer2);
+                // Mắt giấy cắt
+                drawPaperLayer(() => {
+                    ctx.arc(154, 108, 11, 0, Math.PI * 2);
+                }, p.ink);
+                ctx.fillStyle = p.highlight;
+                ctx.beginPath();
+                ctx.arc(157, 105, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'b') {
+                // Quân Tượng: áo choàng vòm + dải chéo mũ giám mục + hình thoi
+                drawPaperLayer(() => {
+                    ctx.moveTo(52, H - 64);
+                    ctx.lineTo(W - 52, H - 64);
+                    ctx.lineTo(W - 76, 132);
+                    ctx.lineTo(76, 132);
+                    ctx.closePath();
+                }, p.layer1);
+                // Dải băng chéo đặc trưng
+                drawPaperLayer(() => {
+                    ctx.moveTo(64, 102);
+                    ctx.lineTo(W - 64, 152);
+                    ctx.lineTo(W - 64, 174);
+                    ctx.lineTo(64, 124);
+                    ctx.closePath();
+                }, p.accent, true);
+                // Cổ áo
+                drawPaperLayer(() => {
+                    ctx.roundRect(58, 172, W - 116, 20, 8);
+                }, p.layer2);
+                // 2 họa tiết hình thoi
+                [230, 280].forEach(cy => {
+                    drawPaperLayer(() => {
+                        ctx.moveTo(W / 2, cy - 18);
+                        ctx.lineTo(W / 2 + 22, cy);
+                        ctx.lineTo(W / 2, cy + 18);
+                        ctx.lineTo(W / 2 - 22, cy);
+                        ctx.closePath();
+                    }, p.layer2, true);
+                });
+            } else if (type === 'q') {
+                // Quân Hậu: nếp váy hoàng gia + cổ ren sò + vương miện đính ngọc
+                drawPaperLayer(() => {
+                    ctx.moveTo(38, H - 64);
+                    ctx.lineTo(W - 38, H - 64);
+                    ctx.lineTo(W - 72, 132);
+                    ctx.lineTo(72, 132);
+                    ctx.closePath();
+                }, p.layer1);
+                // Nếp gấp váy
+                drawPaperLayer(() => {
+                    ctx.moveTo(W / 2, 150);
+                    ctx.lineTo(W / 2 + 38, H - 64);
+                    ctx.lineTo(W / 2 - 38, H - 64);
+                    ctx.closePath();
+                }, p.accent);
+                // Dải vương miện
+                drawPaperLayer(() => {
+                    ctx.roundRect(46, 104, W - 92, 28, 8);
+                }, p.layer2, true);
+                // Ngọc vương miện
+                [-42, 0, 42].forEach(dx => {
+                    drawPaperLayer(() => {
+                        ctx.arc(W / 2 + dx, 118, 9, 0, Math.PI * 2);
+                    }, p.accent);
+                });
+                // Huy hiệu ngôi sao giữa thân
+                drawPaperLayer(() => {
+                    ctx.arc(W / 2, 212, 22, 0, Math.PI * 2);
+                }, p.layer2, true);
+            } else if (type === 'k') {
+                // Quân Vua: áo choàng quyền uy + dải hoàng gia + vương miện đinh tán
+                drawPaperLayer(() => {
+                    ctx.moveTo(36, H - 64);
+                    ctx.lineTo(W - 36, H - 64);
+                    ctx.lineTo(W - 64, 124);
+                    ctx.lineTo(64, 124);
+                    ctx.closePath();
+                }, p.layer1);
+                // Dải dọc quyền uy
+                drawPaperLayer(() => {
+                    ctx.rect(W / 2 - 24, 130, 48, H - 194);
+                }, p.accent, true);
+                // Đai vương miện
+                drawPaperLayer(() => {
+                    ctx.roundRect(42, 92, W - 84, 34, 8);
+                }, p.layer2, true);
+                // Đinh tán vương miện
+                [-52, -26, 0, 26, 52].forEach(dx => {
+                    drawPaperLayer(() => {
+                        ctx.arc(W / 2 + dx, 109, 6, 0, Math.PI * 2);
+                    }, p.highlight);
+                });
+                // Huy hiệu thập giá nhỏ trên ngực
+                drawPaperLayer(() => {
+                    ctx.rect(W / 2 - 6, 184, 12, 48);
+                    ctx.rect(W / 2 - 20, 198, 40, 12);
+                }, p.layer2);
+            }
+
+            // Khung viền nét mực mỏng ở mép card
+            ctx.strokeStyle = p.ink;
+            ctx.globalAlpha = 0.25;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(4, 4, W - 8, H - 8);
+            ctx.globalAlpha = 1.0;
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function getPapercraftMaterials(type, color) {
+            const key = `${type}_${color}`;
+            if (PAPERCRAFT_CACHE.mats.has(key)) return PAPERCRAFT_CACHE.mats.get(key);
+
+            const p = PAPER_PALETTES[color];
+            const cardTex = createPapercraftCardTexture(type, color);
+
+            // Dead matte cardstock face (roughness 0.94, metalness 0)
+            const faceMat = new THREE.MeshStandardMaterial({
+                map: cardTex,
+                roughness: 0.94,
+                metalness: 0.0
+            });
+            // Dark cut edge material (mép giấy cắt tối)
+            const cutEdgeMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(p.cutEdge),
+                roughness: 0.96,
+                metalness: 0.0
+            });
+            // Base cardstock & accent cardstock
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(p.paper),
+                roughness: 0.94,
+                metalness: 0.0
+            });
+            const accentPaperMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(p.layer2),
+                roughness: 0.92,
+                metalness: 0.0
+            });
+
+            const bundle = { faceMat, cutEdgeMat, baseMat, accentPaperMat, cardPair: [faceMat, cutEdgeMat], basePair: [baseMat, cutEdgeMat], accentPair: [accentPaperMat, cutEdgeMat] };
+            PAPERCRAFT_CACHE.mats.set(key, bundle);
+            return bundle;
+        }
+
+        // Tạo ExtrudeGeometry dạng tấm bìa cắt (flat sheet with thickness) có UV chuẩn hóa [0..1]
+        function createDieCutCardGeo(cacheKey, shape, depth = 0.032) {
+            if (PAPERCRAFT_CACHE.geos.has(cacheKey)) return PAPERCRAFT_CACHE.geos.get(cacheKey);
+            const geo = new THREE.ExtrudeGeometry(shape, {
+                depth,
+                bevelEnabled: false,
+                curveSegments: 10
+            });
+            // Căn giữa theo trục Z để slotted-cross giao nhau chính xác ở tâm
+            geo.translate(0, 0, -depth / 2);
+            geo.computeBoundingBox();
+            const bb = geo.boundingBox;
+            const sizeX = Math.max(0.001, bb.max.x - bb.min.x);
+            const sizeY = Math.max(0.001, bb.max.y - bb.min.y);
+            const pos = geo.attributes.position;
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < pos.count; i++) {
+                const u = (pos.getX(i) - bb.min.x) / sizeX;
+                const v = (pos.getY(i) - bb.min.y) / sizeY;
+                uv.setXY(i, u, v);
+            }
+            uv.needsUpdate = true;
+            PAPERCRAFT_CACHE.geos.set(cacheKey, geo);
+            return geo;
+        }
+
+        // Helper tạo hình đối xứng (symmetric silhouette) cho các quân cờ tròn
+        function makeSymmetricCardShape(rightPts) {
+            const shape = new THREE.Shape();
+            shape.moveTo(rightPts[0][0], rightPts[0][1]);
+            for (let i = 1; i < rightPts.length; i++) {
+                shape.lineTo(rightPts[i][0], rightPts[i][1]);
+            }
+            for (let i = rightPts.length - 1; i >= 0; i--) {
+                if (rightPts[i][0] === 0 && (i === 0 || i === rightPts.length - 1)) continue;
+                shape.lineTo(-rightPts[i][0], rightPts[i][1]);
+            }
+            shape.closePath();
+            return shape;
+        }
+
+        // Helper tạo hình đa giác phẳng cho đế giấy xếp tầng
+        function getPaperOctagonGeo(cacheKey, radius, thickness) {
+            if (PAPERCRAFT_CACHE.geos.has(cacheKey)) return PAPERCRAFT_CACHE.geos.get(cacheKey);
+            const shape = new THREE.Shape();
+            const sides = 8;
+            for (let i = 0; i < sides; i++) {
+                const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
+                const x = Math.cos(a) * radius;
+                const y = Math.sin(a) * radius;
+                if (i === 0) shape.moveTo(x, y);
+                else shape.lineTo(x, y);
+            }
+            shape.closePath();
+            const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+            geo.rotateX(-Math.PI / 2);
+            PAPERCRAFT_CACHE.geos.set(cacheKey, geo);
+            return geo;
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
-            const mainMat = color === 'w' ? lightWoodMat : darkWoodMat;
-            const accentMat = color === 'w' ? lightAccentMat : darkAccentMat;
+            const pm = getPapercraftMaterials(type, color);
 
-            // Đế tròn chạm khắc chung cho tất cả quân cờ
-            const baseBot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.14, 18), mainMat);
-            baseBot.position.y = 0.07;
-            const baseMid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.12, 18), mainMat);
-            baseMid.position.y = 0.19;
-            const accentRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.032, 8, 20), accentMat);
-            accentRing.rotation.x = Math.PI / 2;
-            accentRing.position.y = 0.24;
-            group.add(baseBot, baseMid, accentRing);
+            // 1. Đế giấy cắt xếp tầng (stepped die-cut cardstock stand + hinge base)
+            const baseLower = new THREE.Mesh(getPaperOctagonGeo('base_oct_low', 0.41, 0.036), pm.basePair);
+            baseLower.position.y = 0.002;
+            const baseMid = new THREE.Mesh(getPaperOctagonGeo('base_oct_mid', 0.34, 0.034), pm.accentPair);
+            baseMid.position.y = 0.038;
+            const baseTop = new THREE.Mesh(getPaperOctagonGeo('base_oct_top', 0.28, 0.030), pm.basePair);
+            baseTop.position.y = 0.072;
+            group.add(baseLower, baseMid, baseTop);
+
+            const baseY = 0.10;
 
             if (type === 'p') {
-                // Quân Tốt
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.25, 0.46, 16), mainMat);
-                body.position.y = 0.48;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 16), accentMat);
-                collar.rotation.x = Math.PI / 2;
-                collar.position.y = 0.70;
-                const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), mainMat);
-                head.position.y = 0.87;
-                group.add(body, collar, head);
+                // QUÂN TỐT: Slotted Cross (2 tấm bìa cắt giao nhau 90°) + cổ giấy cắt rời
+                const pawnShape = makeSymmetricCardShape([
+                    [0.25, 0.0], [0.27, 0.08], [0.18, 0.24], [0.14, 0.46],
+                    [0.20, 0.54], [0.12, 0.60], [0.19, 0.72], [0.17, 0.85],
+                    [0.09, 0.93], [0.0, 0.95]
+                ]);
+                const cardGeo = createDieCutCardGeo('card_pawn', pawnShape, 0.030);
+                const cardA = new THREE.Mesh(cardGeo, pm.cardPair);
+                cardA.position.y = baseY;
+                const cardB = new THREE.Mesh(cardGeo, pm.cardPair);
+                cardB.position.y = baseY;
+                cardB.rotation.y = Math.PI / 2;
+                // Vòng cổ giấy xếp tầng
+                const collarDisc = new THREE.Mesh(getPaperOctagonGeo('pawn_collar', 0.20, 0.024), pm.accentPair);
+                collarDisc.position.y = baseY + 0.52;
+                group.add(cardA, cardB, collarDisc);
+
             } else if (type === 'r') {
-                // Quân Xe
-                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.68, 16), mainMat);
-                tower.position.y = 0.58;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.23, 0.18, 16), mainMat);
-                crown.position.y = 0.99;
-                const trim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 8, 18), accentMat);
-                trim.rotation.x = Math.PI / 2;
-                trim.position.y = 0.91;
-                group.add(tower, crown, trim);
-                // 4 lỗ châu mai trên đỉnh tháp Xe
+                // QUÂN XE: Folded Box Volume (4 mặt tường tháp giấy gấp vuông + lỗ châu mai cắt rời)
+                const wallShape = new THREE.Shape();
+                wallShape.moveTo(-0.23, 0.0);
+                wallShape.lineTo(0.23, 0.0);
+                wallShape.lineTo(0.20, 0.72);
+                wallShape.lineTo(0.25, 0.82);
+                // 3 răng lỗ châu mai cắt phẳng trên đỉnh tường
+                wallShape.lineTo(0.25, 1.02);
+                wallShape.lineTo(0.13, 1.02);
+                wallShape.lineTo(0.13, 0.91);
+                wallShape.lineTo(0.05, 0.91);
+                wallShape.lineTo(0.05, 1.02);
+                wallShape.lineTo(-0.05, 1.02);
+                wallShape.lineTo(-0.05, 0.91);
+                wallShape.lineTo(-0.13, 0.91);
+                wallShape.lineTo(-0.13, 1.02);
+                wallShape.lineTo(-0.25, 1.02);
+                wallShape.lineTo(-0.25, 0.82);
+                wallShape.lineTo(-0.20, 0.72);
+                wallShape.closePath();
+
+                const wallGeo = createDieCutCardGeo('card_rook_wall', wallShape, 0.028);
+                const wallOffset = 0.195;
                 for (let i = 0; i < 4; i++) {
-                    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-                    const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.13), mainMat);
-                    merlon.position.set(Math.cos(a) * 0.20, 1.13, Math.sin(a) * 0.20);
-                    merlon.rotation.y = -a;
-                    group.add(merlon);
+                    const a = (i / 4) * Math.PI * 2;
+                    const wall = new THREE.Mesh(wallGeo, pm.cardPair);
+                    wall.position.set(Math.sin(a) * wallOffset, baseY, Math.cos(a) * wallOffset);
+                    wall.rotation.y = a;
+                    group.add(wall);
                 }
+                // Tấm sàn đỉnh tháp gấp bên trong
+                const roofCard = new THREE.Mesh(getPaperOctagonGeo('rook_roof', 0.24, 0.026), pm.accentPair);
+                roofCard.position.y = baseY + 0.82;
+                group.add(roofCard);
+
             } else if (type === 'n') {
-                // Quân Mã (điêu khắc đầu ngựa hướng về phía đối phương)
+                // QUÂN MÃ: Stepped Stack of Die-Cut Layers (3 lớp bìa cắt xếp nổi tạo dáng đầu ngựa)
                 const horseGroup = new THREE.Group();
-                const neck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.32), mainMat);
-                neck.position.set(0, 0.56, -0.02);
-                neck.rotation.x = 0.22;
-                const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.44), mainMat);
-                head.position.set(0, 0.90, 0.12);
-                head.rotation.x = 0.32;
-                const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.20), mainMat);
-                muzzle.position.set(0, 0.80, 0.34);
-                muzzle.rotation.x = 0.42;
-                const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 0.14), accentMat);
-                mane.position.set(0, 0.66, -0.17);
-                mane.rotation.x = 0.16;
-                const earL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
-                earL.position.set(-0.07, 1.07, -0.02);
-                const earR = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
-                earR.position.set(0.07, 1.07, -0.02);
-                horseGroup.add(neck, head, muzzle, mane, earL, earR);
+                const knightShape = new THREE.Shape();
+                knightShape.moveTo(-0.24, 0.0);
+                knightShape.lineTo(0.26, 0.0);
+                knightShape.lineTo(0.24, 0.24);
+                knightShape.lineTo(0.16, 0.50);
+                knightShape.lineTo(0.32, 0.62); // ức & mũi
+                knightShape.lineTo(0.30, 0.76);
+                knightShape.lineTo(0.14, 0.90);
+                knightShape.lineTo(0.08, 1.08); // tai nhọn
+                knightShape.lineTo(-0.02, 0.96);
+                knightShape.lineTo(-0.14, 1.02); // đỉnh bờm
+                knightShape.lineTo(-0.26, 0.78);
+                knightShape.lineTo(-0.28, 0.44);
+                knightShape.lineTo(-0.20, 0.18);
+                knightShape.closePath();
+
+                const mainCardGeo = createDieCutCardGeo('card_knight_main', knightShape, 0.044);
+                const mainCard = new THREE.Mesh(mainCardGeo, pm.cardPair);
+                mainCard.position.y = baseY;
+                mainCard.rotation.y = Math.PI / 2; // hướng mặt ngựa theo trục +Z
+
+                // Lớp cắt nổi hai bên (stepped relief layers cho bờm & đầu ngựa)
+                const reliefShape = new THREE.Shape();
+                reliefShape.moveTo(-0.18, 0.14);
+                reliefShape.lineTo(0.16, 0.14);
+                reliefShape.lineTo(0.10, 0.56);
+                reliefShape.lineTo(0.22, 0.68);
+                reliefShape.lineTo(0.10, 0.86);
+                reliefShape.lineTo(-0.14, 0.88);
+                reliefShape.lineTo(-0.22, 0.58);
+                reliefShape.closePath();
+
+                const reliefGeo = createDieCutCardGeo('card_knight_relief', reliefShape, 0.024);
+                const reliefL = new THREE.Mesh(reliefGeo, pm.accentPair);
+                reliefL.position.set(-0.042, baseY, 0);
+                reliefL.rotation.y = Math.PI / 2;
+                const reliefR = new THREE.Mesh(reliefGeo, pm.accentPair);
+                reliefR.position.set(0.042, baseY, 0);
+                reliefR.rotation.y = Math.PI / 2;
+
+                // Tấm chân đế cắt ngang chống mỏng khi nhìn trực diện
+                const finShape = makeSymmetricCardShape([
+                    [0.24, 0.0], [0.20, 0.22], [0.12, 0.46], [0.0, 0.54]
+                ]);
+                const finGeo = createDieCutCardGeo('card_knight_fin', finShape, 0.028);
+                const finCard = new THREE.Mesh(finGeo, pm.basePair);
+                finCard.position.y = baseY;
+
+                horseGroup.add(mainCard, reliefL, reliefR, finCard);
                 // Quân Trắng quay mặt về -Z, quân Đen quay mặt về +Z
                 horseGroup.rotation.y = color === 'w' ? Math.PI : 0;
                 group.add(horseGroup);
+
             } else if (type === 'b') {
-                // Quân Tượng
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.26, 0.74, 16), mainMat);
-                body.position.y = 0.62;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 18), accentMat);
-                collar.rotation.x = Math.PI / 2;
-                collar.position.y = 0.96;
-                const mitre = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), mainMat);
-                mitre.scale.set(0.92, 1.38, 0.92);
-                mitre.position.y = 1.18;
-                const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 6, 16), accentMat);
-                band.rotation.x = Math.PI / 3;
-                band.position.y = 1.22;
-                const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), accentMat);
-                finial.position.y = 1.50;
-                group.add(body, collar, mitre, band, finial);
+                // QUÂN TƯỢNG: Slotted Cross (2 tấm bìa giao nhau 90° dáng mũ giám mục nhọn)
+                const bishopShape = makeSymmetricCardShape([
+                    [0.26, 0.0], [0.27, 0.10], [0.18, 0.34], [0.15, 0.70],
+                    [0.23, 0.79], [0.14, 0.86], [0.22, 1.04], [0.18, 1.24],
+                    [0.06, 1.38], [0.09, 1.44], [0.0, 1.52]
+                ]);
+                const cardGeo = createDieCutCardGeo('card_bishop', bishopShape, 0.030);
+                const cardA = new THREE.Mesh(cardGeo, pm.cardPair);
+                cardA.position.y = baseY;
+                const cardB = new THREE.Mesh(cardGeo, pm.cardPair);
+                cardB.position.y = baseY;
+                cardB.rotation.y = Math.PI / 2;
+                const collarDisc = new THREE.Mesh(getPaperOctagonGeo('bishop_collar', 0.22, 0.024), pm.accentPair);
+                collarDisc.position.y = baseY + 0.78;
+                group.add(cardA, cardB, collarDisc);
+
             } else if (type === 'q') {
-                // Quân Hậu
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.29, 0.88, 18), mainMat);
-                body.position.y = 0.68;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.04, 8, 20), accentMat);
-                collar.rotation.x = Math.PI / 2;
-                collar.position.y = 1.10;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.28, 16), mainMat);
-                crown.position.y = 1.28;
-                const topOrb = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), accentMat);
-                topOrb.position.y = 1.54;
-                group.add(body, collar, crown, topOrb);
-                for (let i = 0; i < 6; i++) {
-                    const a = (i / 6) * Math.PI * 2;
-                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), accentMat);
-                    pearl.position.set(Math.cos(a) * 0.24, 1.44, Math.sin(a) * 0.24);
-                    group.add(pearl);
+                // QUÂN HẬU: 3-Way Star-Slotted Cross (3 tấm bìa giao nhau 60° + vương miện cắt lớp)
+                const queenShape = makeSymmetricCardShape([
+                    [0.28, 0.0], [0.29, 0.12], [0.20, 0.40], [0.16, 0.86],
+                    [0.25, 0.96], [0.16, 1.04], [0.28, 1.30], [0.19, 1.22],
+                    [0.14, 1.38], [0.07, 1.28], [0.08, 1.48], [0.0, 1.54]
+                ]);
+                const cardGeo = createDieCutCardGeo('card_queen', queenShape, 0.028);
+                for (let i = 0; i < 3; i++) {
+                    const card = new THREE.Mesh(cardGeo, pm.cardPair);
+                    card.position.y = baseY;
+                    card.rotation.y = (i / 3) * Math.PI;
+                    group.add(card);
                 }
+                const collarDisc = new THREE.Mesh(getPaperOctagonGeo('queen_collar', 0.25, 0.026), pm.accentPair);
+                collarDisc.position.y = baseY + 0.94;
+                group.add(collarDisc);
+
             } else if (type === 'k') {
-                // Quân Vua
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.30, 0.98, 18), mainMat);
-                body.position.y = 0.73;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.042, 8, 20), accentMat);
-                collar.rotation.x = Math.PI / 2;
-                collar.position.y = 1.20;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.19, 0.28, 16), mainMat);
-                crown.position.y = 1.38;
-                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.075), accentMat);
-                crossV.position.y = 1.68;
-                const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.075), accentMat);
-                crossH.position.y = 1.72;
-                group.add(body, collar, crown, crossV, crossH);
+                // QUÂN VUA: 3-Way Star-Slotted Cross uy nghi + Thập giá cắt giấy giao nhau trên đỉnh
+                const kingShape = makeSymmetricCardShape([
+                    [0.29, 0.0], [0.30, 0.12], [0.21, 0.44], [0.17, 0.94],
+                    [0.27, 1.04], [0.18, 1.12], [0.28, 1.36], [0.22, 1.44],
+                    [0.05, 1.44], [0.05, 1.56], [0.15, 1.56], [0.15, 1.65],
+                    [0.05, 1.65], [0.05, 1.76], [0.0, 1.76]
+                ]);
+                const cardGeo = createDieCutCardGeo('card_king', kingShape, 0.030);
+                for (let i = 0; i < 3; i++) {
+                    const card = new THREE.Mesh(cardGeo, pm.cardPair);
+                    card.position.y = baseY;
+                    card.rotation.y = (i / 3) * Math.PI;
+                    group.add(card);
+                }
+                const collarDisc = new THREE.Mesh(getPaperOctagonGeo('king_collar', 0.27, 0.028), pm.accentPair);
+                collarDisc.position.y = baseY + 1.02;
+                group.add(collarDisc);
             }
 
             // Gắn chi tiết trang trí 3D đặc trưng của chủ đề hiện tại
