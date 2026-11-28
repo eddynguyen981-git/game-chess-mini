@@ -6290,28 +6290,9 @@
                     const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / halfDur));
                     if (t < 1) allDone = false;
                     const ease = t * t;
-                    if (st === 'earth') {
-                        mesh.position.y = BOARD_TOP_Y - ease * 1.4;
-                        mesh.scale.set(1, Math.max(0.04, 1 - ease * 0.95), 1);
-                    } else if (st === 'fire') {
-                        mesh.position.y = BOARD_TOP_Y + ease * 0.85;
-                        mesh.scale.set(Math.max(0.05, 1 - ease * 0.9), 1 + Math.sin(t * Math.PI) * 0.5 - ease * 0.85, Math.max(0.05, 1 - ease * 0.9));
-                    } else if (st === 'water') {
-                        mesh.scale.set(1 + ease * 0.55, Math.max(0.04, 1 - ease * 0.95), 1 + ease * 0.55);
-                        mesh.position.y = BOARD_TOP_Y;
-                    } else if (st === 'metal') {
-                        mesh.rotation.y = (mesh.userData.baseRotY || 0) + ease * Math.PI;
-                        const sc = Math.max(0.06, 1 - ease * 0.92);
-                        mesh.scale.set(sc, sc, sc);
-                    } else if (st === 'papercraft') {
-                        mesh.rotation.x = ease * (Math.PI * 0.5);
-                        mesh.scale.set(1, Math.max(0.04, 1 - ease * 0.92), 1);
-                    } else {
-                        mesh.rotation.y = (mesh.userData.baseRotY || 0) + ease * 1.6;
-                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI * 0.5) * 0.35;
-                        const sc = Math.max(0.05, 1 - ease * 0.92);
-                        mesh.scale.set(sc, sc, sc);
-                    }
+                    // Thống nhất hiệu ứng chìm xuống dưới mặt bàn (kiểu Hành Thổ) cho mọi chủ đề & mẫu cờ
+                    mesh.position.y = BOARD_TOP_Y - ease * 1.45;
+                    mesh.scale.set(1, Math.max(0.04, 1 - ease * 0.95), 1);
                 });
 
                 if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.04) {
@@ -6320,6 +6301,7 @@
                         pieceFlipState.onMidpoint = null;
                         clock.getDelta();
                     }
+                    // Kích hoạt hiệu ứng 3D đi kèm phù hợp riêng với từng chủ đề
                     spawnThemeRevealFX(st);
                     pieceFlipState.phase = 2;
                     pieceFlipState.elapsed = 0;
@@ -6328,12 +6310,13 @@
                         const c = mesh.userData.c ?? 0;
                         mesh.userData.flipDelay = computeFlipDelay(r, c, pieceFlipState.radial);
                         mesh.userData.baseRotY = mesh.rotation.y || 0;
-                        mesh.position.y = BOARD_TOP_Y;
+                        mesh.position.y = BOARD_TOP_Y - 1.65;
+                        mesh.scale.set(1, 0.05, 1);
                     });
                 }
             } else if (pieceFlipState.phase === 2) {
                 let allDone = true;
-                const dur2 = 0.58;
+                const dur2 = 0.56;
                 piecesGroup.children.forEach(mesh => {
                     const delay = mesh.userData.flipDelay || 0;
                     const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / dur2));
@@ -6341,68 +6324,16 @@
                     const inv = 1 - t;
                     const easeOut = 1 - inv * inv * inv;
                     const basePos = boardToWorld(mesh.userData.r ?? 0, mesh.userData.c ?? 0);
-                    const baseRY = mesh.userData.baseRotY || 0;
 
                     if (t >= 1) {
                         resetPieceTransform(mesh);
                         return;
                     }
 
-                    if (st === 'papercraft') {
-                        // Pop-Up Book Hinge Fold: bật dựng từ mặt bàn kèm độ nảy giấy rõ rệt
-                        const overshoot = Math.sin(t * Math.PI) * 0.22;
-                        mesh.rotation.x = -Math.PI * 0.5 * (1 - easeOut);
-                        mesh.scale.set(1, Math.min(1.22, 0.05 + easeOut * 0.95 + overshoot), 1);
-                        mesh.position.y = BOARD_TOP_Y;
-                    } else if (st === 'earth') {
-                        // Hành Thổ — Tectonic Uplift: đùn mạnh từ sâu dưới lòng đất lên kèm rung địa chấn
-                        const tremor = (1 - t) * 0.09 * Math.sin(t * 58);
-                        mesh.position.set(basePos.x + tremor, BOARD_TOP_Y - (1 - easeOut) * 1.85, basePos.z - tremor);
-                        mesh.scale.set(1, Math.max(0.06, easeOut), 1);
-                    } else if (st === 'fire') {
-                        // Hành Hỏa — Flame Lick Rise: ngọn lửa bùng cao rực rỡ rồi nén về dáng chuẩn
-                        const lick = Math.sin(t * Math.PI) * 0.65;
-                        const flicker = (1 - t) * 0.07 * Math.sin(t * 68);
-                        mesh.position.set(basePos.x + flicker, BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.55, basePos.z);
-                        mesh.scale.set(0.12 + easeOut * 0.88, 0.08 + easeOut * 0.92 + lick, 0.12 + easeOut * 0.88);
-                    } else if (st === 'water') {
-                        // Hành Thủy — Droplet Coalesce: tụ giọt lỏng đàn hồi rõ rệt
-                        const wave = Math.sin(t * Math.PI * 3.0) * (1 - t) * 0.34;
-                        mesh.scale.set(Math.max(0.1, easeOut - wave), Math.max(0.1, easeOut + wave * 1.45), Math.max(0.1, easeOut - wave));
-                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.32;
-                    } else if (st === 'metal') {
-                        // Hành Kim — Magnetic Crystallization: rơi từ trên cao khóa từ tính 180° sắc nét
-                        mesh.position.y = BOARD_TOP_Y + (1 - easeOut) * 2.2;
-                        mesh.rotation.y = baseRY + (1 - easeOut) * Math.PI;
-                        mesh.scale.setScalar(0.12 + easeOut * 0.88);
-                    } else if (st === 'wood' || st === 'forest') {
-                        // Hành Mộc / Rừng Xanh — Spline Root Entangle & Canopy Unfurl: mọc xoắn 360° từ rễ
-                        const overshoot = Math.sin(t * Math.PI) * 0.16;
-                        mesh.rotation.y = baseRY + (1 - easeOut) * (Math.PI * 2);
-                        mesh.scale.set(0.25 + easeOut * 0.75, Math.max(0.04, easeOut + overshoot), 0.25 + easeOut * 0.75);
-                        mesh.position.y = BOARD_TOP_Y;
-                    } else if (st === 'spring') {
-                        // Mùa Xuân — Blossom Burst: nở bung cánh mạnh mẽ từ tâm
-                        const bloom = Math.sin(t * Math.PI) * 0.3;
-                        mesh.rotation.y = baseRY + (1 - easeOut) * (Math.PI * 1.5);
-                        mesh.scale.setScalar(Math.max(0.06, easeOut + bloom));
-                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.45;
-                    } else if (st === 'summer') {
-                        // Mùa Hè — Lush Wind Ripple: uốn sóng gió mạnh đồng bộ
-                        mesh.rotation.z = Math.sin(t * Math.PI * 2.5) * (1 - t) * 0.55;
-                        mesh.scale.setScalar(0.1 + easeOut * 0.9);
-                        mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.35;
-                    } else if (st === 'christmas') {
-                        // Giáng Sinh — Frost Crystal Cascade: kết tinh rơi từ trời tuyết xuống
-                        mesh.position.y = BOARD_TOP_Y + (1 - easeOut) * 2.4;
-                        mesh.rotation.y = baseRY + (1 - easeOut) * Math.PI;
-                        mesh.scale.setScalar(0.08 + easeOut * 0.92);
-                    } else {
-                        // Ba Tư — Thảm bay lơ lửng đáp từ trên cao xuống êm ái
-                        mesh.position.y = BOARD_TOP_Y + (1 - easeOut) * 1.85 + Math.sin(t * Math.PI * 2) * (1 - t) * 0.2;
-                        mesh.rotation.y = baseRY + (1 - easeOut) * (Math.PI * 1.5);
-                        mesh.scale.setScalar(0.12 + easeOut * 0.88);
-                    }
+                    // Thống nhất hiệu ứng trồi thẳng từ dưới mặt bàn lên (Tectonic Uplift) kèm rung nhẹ
+                    const tremor = (1 - t) * 0.065 * Math.sin(t * 52);
+                    mesh.position.set(basePos.x + tremor, BOARD_TOP_Y - (1 - easeOut) * 1.65, basePos.z - tremor);
+                    mesh.scale.set(1, Math.max(0.05, easeOut), 1);
                 });
 
                 if (allDone || pieceFlipState.elapsed >= dur2 + maxDelay + 0.08) {
