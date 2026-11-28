@@ -8648,6 +8648,7 @@
             if (mode === 'persia') return PERSIA_THEMES;
             if (mode === 'papercraft') return PAPERCRAFT_THEMES;
             if (mode === 'jelly') return JELLY_THEMES;
+            if (mode === 'colosseum') return PERSIA_THEMES;
             return THEMES;
         }
 
@@ -9013,15 +9014,15 @@
                 box.getSize(size);
                 box.getCenter(center);
 
-                // Phóng to đấu trường để sân cát trung tâm ôm trọn bàn cờ 8x8 (~46 đơn vị đường kính ngoài)
+                // Phóng to đấu trường để sân cát trung tâm ôm trọn bàn cờ 8x8 (~54 đơn vị đường kính ngoài)
                 const maxXZ = Math.max(size.x, size.z, 0.001);
-                const targetDiameter = 46.0;
+                const targetDiameter = 54.0;
                 const s = targetDiameter / maxXZ;
 
                 const colWrapper = new THREE.Group();
                 colRoot.scale.setScalar(s);
-                // Căn tâm tại (0, 0) và hạ sàn cát đấu trường ngay dưới mặt bàn cờ
-                colRoot.position.set(-center.x * s, -box.min.y * s - 0.55, -center.z * s);
+                // Căn tâm tại (0, 0) và hạ sàn cát đấu trường xuống dưới mặt bàn cờ để không che bàn cờ
+                colRoot.position.set(-center.x * s, -box.min.y * s - 3.6, -center.z * s);
                 colRoot.traverse(ch => {
                     if (ch.isMesh) {
                         ch.castShadow = false;
