@@ -18,6 +18,8 @@
     </script>
     <!-- Tone.js cho hiệu ứng âm thanh gỗ, chuông Noel và tiếng mưa -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- MQTT over WebSocket cho chế độ Chơi Online (Ghép trận & Phòng riêng) -->
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -378,6 +380,11 @@
                 <span id="mode-label">Đấu Máy</span>
             </button>
 
+            <button id="btn-online" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-emerald-100" title="Chơi Online: Ghép trận tự động hoặc tạo phòng với bạn bè">
+                <span id="online-icon">🌐</span>
+                <span id="online-label">Online</span>
+            </button>
+
             <button id="btn-undo" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-emerald-50" title="Hoàn tác nước vừa đi">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l5-5M3 10l5 5"/></svg>
                 <span>Đi lại</span>
@@ -519,6 +526,62 @@
             <div class="flex items-center justify-center gap-3">
                 <button id="btn-modal-close" class="forest-btn rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-50">Xem bàn cờ</button>
                 <button id="btn-modal-restart" class="forest-btn active rounded-xl px-5 py-2.5 text-sm font-semibold text-amber-50">Chơi ván mới</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Chơi Online (Ghép trận tự động & Phòng riêng) -->
+    <div id="online-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+        <div class="forest-glass animate-pop rounded-3xl p-6 max-w-md w-full border border-emerald-300/40 text-amber-50">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🌐</span>
+                    <h2 class="font-display text-lg font-bold text-amber-100">Chơi Online (Matching)</h2>
+                </div>
+                <button id="btn-online-close" class="forest-btn rounded-xl px-2.5 py-1 text-xs font-bold text-amber-100">✕</button>
+            </div>
+
+            <!-- Tên người chơi -->
+            <div class="mb-4">
+                <label class="block text-[11px] uppercase tracking-wider text-emerald-200/80 mb-1">Tên hiển thị của bạn</label>
+                <input id="online-name-input" type="text" maxlength="20" class="w-full rounded-xl bg-black/35 border border-emerald-200/25 px-3 py-2 text-sm text-amber-50 focus:outline-none focus:border-amber-300/60" placeholder="Kỳ thủ..." />
+            </div>
+
+            <!-- Trạng thái khi đang trong trận Online -->
+            <div id="online-inmatch-panel" class="hidden mb-4 rounded-2xl bg-emerald-950/55 border border-emerald-300/35 p-4 text-center">
+                <div class="text-xs uppercase tracking-wider text-emerald-300 font-semibold mb-1">Đang đấu trực tuyến</div>
+                <div id="online-match-info" class="text-sm font-bold text-amber-100 mb-3"></div>
+                <button id="btn-online-leave" class="forest-btn rounded-xl px-4 py-2 text-xs font-semibold text-rose-200 border border-rose-400/40 w-full">🚪 Rời phòng & Về chế độ Offline</button>
+            </div>
+
+            <!-- Ghép trận nhanh (Auto-Matching) -->
+            <div id="online-lobby-panel" class="space-y-3">
+                <div class="rounded-2xl bg-black/25 border border-amber-200/20 p-3.5">
+                    <div class="text-xs font-semibold text-amber-200 mb-2">⚡ Ghép Trận Nhanh (Tự động)</div>
+                    <button id="btn-find-match" class="forest-btn active rounded-xl px-4 py-2.5 text-sm font-semibold text-amber-50 w-full flex items-center justify-center gap-2">
+                        <span id="find-match-icon">🔍</span>
+                        <span id="find-match-text">Tìm đối thủ ngẫu nhiên</span>
+                    </button>
+                    <div id="online-status-text" class="text-xs text-emerald-200/85 mt-2 text-center min-h-[16px]"></div>
+                </div>
+
+                <!-- Phòng riêng chơi với bạn bè -->
+                <div class="rounded-2xl bg-black/25 border border-amber-200/20 p-3.5">
+                    <div class="text-xs font-semibold text-amber-200 mb-2">🔑 Phòng Riêng (Chơi với bạn bè)</div>
+                    <div class="flex gap-2 mb-2.5">
+                        <button id="btn-create-room" class="forest-btn rounded-xl px-3 py-2 text-xs font-semibold text-emerald-100 flex-1">🏠 Tạo mã phòng</button>
+                        <button id="btn-copy-room" class="forest-btn rounded-xl px-3 py-2 text-xs font-semibold text-amber-200 hidden">📋 Chép mã</button>
+                    </div>
+                    <div id="created-room-banner" class="hidden rounded-xl bg-emerald-950/60 border border-emerald-400/35 px-3 py-2 mb-2.5 text-center">
+                        <span class="text-[11px] text-emerald-200">Mã phòng của bạn: </span>
+                        <span id="created-room-code" class="font-mono font-bold text-base tracking-widest text-amber-300"></span>
+                        <div class="text-[11px] text-emerald-200/75 mt-0.5">Đang chờ bạn bè nhập mã để vào...</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="join-room-input" type="text" maxlength="8" class="flex-1 rounded-xl bg-black/35 border border-emerald-200/25 px-3 py-2 text-xs font-mono uppercase tracking-wider text-amber-50 focus:outline-none focus:border-amber-300/60" placeholder="Nhập mã phòng (VD: CH7K2)" />
+                        <button id="btn-join-room" class="forest-btn rounded-xl px-3.5 py-2 text-xs font-semibold text-amber-100">🚪 Vào</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -6241,7 +6304,10 @@
             defeatFXList.push(fx);
         }
 
-        function executeMove(move, promoType = 'q') {
+        function executeMove(move, promoType = 'q', isRemote = false) {
+            if (gameMode === 'online' && !isRemote && typeof sendOnlineMove === 'function') {
+                sendOnlineMove(move, promoType);
+            }
             const movingPiece = engine.board[move.fromR][move.fromC];
             const startPos = boardToWorld(move.fromR, move.fromC);
             const endPos = boardToWorld(move.toR, move.toC);
@@ -7268,6 +7334,7 @@
         function handleBoardClick(clientX, clientY) {
             if (isAIThinking || engine.status !== 'playing' || pendingPromotion) return;
             if (gameMode === 'aivai' || (gameMode === 'ai' && engine.turn === 'b')) return;
+            if (gameMode === 'online' && engine.turn !== onlineState.color) return;
 
             const rect = renderer.domElement.getBoundingClientRect();
             pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -7409,8 +7476,12 @@
         // =========================================================================
         document.getElementById('btn-mode').addEventListener('click', () => {
             if (aiTimerId) { clearTimeout(aiTimerId); aiTimerId = null; isAIThinking = false; }
+            if (gameMode === 'online') {
+                leaveOnlineMatch(false);
+            }
             const order = ['ai', 'aivai', 'pvp'];
-            gameMode = order[(order.indexOf(gameMode) + 1) % order.length];
+            const idx = order.indexOf(gameMode);
+            gameMode = order[(idx + 1) % order.length];
             const btn = document.getElementById('btn-mode');
             btn.classList.toggle('active', gameMode !== 'pvp');
             if (gameMode === 'ai') {
@@ -7433,6 +7504,10 @@
         });
 
         document.getElementById('btn-undo').addEventListener('click', () => {
+            if (gameMode === 'online') {
+                showToast('🌐 Không thể hoàn tác trong trận Online!');
+                return;
+            }
             if (isAIThinking || engine.history.length === 0) return;
             engine.undoMove();
             if (gameMode === 'ai' && engine.turn === 'b' && engine.history.length > 0) {
@@ -7443,6 +7518,349 @@
             syncPiecesFromEngine();
             SoundFX.playSelect();
             showToast('Đã hoàn tác nước đi');
+        });
+
+        // =========================================================================
+        // 13B. CHƠI ONLINE (GHÉP TRẬN TỰ ĐỘNG & PHÒNG RIÊNG QUA MQTT WEBSOCKET)
+        // =========================================================================
+        const MQTT_BROKERS = [
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://broker.hivemq.com:8884/mqtt'
+        ];
+        const MQTT_PREFIX = 'eddychess/v1';
+
+        const onlineState = {
+            client: null,
+            connected: false,
+            myId: 'P' + Math.random().toString(36).slice(2, 9).toUpperCase(),
+            myName: 'Kỳ thủ #' + Math.floor(1000 + Math.random() * 9000),
+            seeking: false,
+            seekTimer: null,
+            seekSeconds: 0,
+            waitingRoom: null,
+            roomId: null,
+            color: 'w',
+            opponentName: 'Đối thủ',
+            brokerIdx: 0
+        };
+
+        const onlineModal = document.getElementById('online-modal');
+        const onlineNameInput = document.getElementById('online-name-input');
+        const onlineStatusText = document.getElementById('online-status-text');
+        const onlineLobbyPanel = document.getElementById('online-lobby-panel');
+        const onlineInMatchPanel = document.getElementById('online-inmatch-panel');
+        const onlineMatchInfo = document.getElementById('online-match-info');
+        const btnFindMatch = document.getElementById('btn-find-match');
+        const findMatchText = document.getElementById('find-match-text');
+        const findMatchIcon = document.getElementById('find-match-icon');
+        const createdRoomBanner = document.getElementById('created-room-banner');
+        const createdRoomCode = document.getElementById('created-room-code');
+        const btnCopyRoom = document.getElementById('btn-copy-room');
+        const joinRoomInput = document.getElementById('join-room-input');
+
+        onlineNameInput.value = onlineState.myName;
+        onlineNameInput.addEventListener('change', () => {
+            const v = onlineNameInput.value.trim();
+            if (v) onlineState.myName = v;
+        });
+
+        function updateOnlineUI() {
+            const inMatch = gameMode === 'online' && !!onlineState.roomId;
+            onlineInMatchPanel.classList.toggle('hidden', !inMatch);
+            onlineLobbyPanel.classList.toggle('hidden', inMatch);
+
+            const btnOnline = document.getElementById('btn-online');
+            const onlineIcon = document.getElementById('online-icon');
+            const onlineLabel = document.getElementById('online-label');
+            if (inMatch) {
+                const sideLabel = onlineState.color === 'w' ? 'Trắng' : 'Đen';
+                btnOnline.classList.add('active');
+                onlineIcon.textContent = '🟢';
+                onlineLabel.textContent = `Online (${sideLabel})`;
+                onlineMatchInfo.textContent = `Phòng ${onlineState.roomId} • Bạn (${sideLabel}) vs ${onlineState.opponentName}`;
+            } else {
+                btnOnline.classList.remove('active');
+                onlineIcon.textContent = '🌐';
+                onlineLabel.textContent = onlineState.seeking ? 'Đang tìm...' : 'Online';
+            }
+        }
+
+        function ensureMqttConnected(onReady) {
+            if (typeof window.mqtt === 'undefined') {
+                onlineStatusText.textContent = '❌ Không tải được thư viện MQTT. Hãy kiểm tra mạng.';
+                return;
+            }
+            if (onlineState.client && onlineState.connected) {
+                onReady();
+                return;
+            }
+            onlineStatusText.textContent = '⏳ Đang kết nối máy chủ ghép trận...';
+            const brokerUrl = MQTT_BROKERS[onlineState.brokerIdx % MQTT_BROKERS.length];
+            const client = window.mqtt.connect(brokerUrl, {
+                clientId: 'chess_' + onlineState.myId + '_' + Date.now().toString(36),
+                clean: true,
+                connectTimeout: 7000,
+                reconnectPeriod: 3000
+            });
+            onlineState.client = client;
+
+            client.on('connect', () => {
+                onlineState.connected = true;
+                onlineStatusText.textContent = '✅ Đã kết nối máy chủ!';
+                client.subscribe(`${MQTT_PREFIX}/direct/${onlineState.myId}`);
+                if (onReady) {
+                    const cb = onReady;
+                    onReady = null;
+                    cb();
+                }
+            });
+
+            client.on('error', () => {
+                onlineState.connected = false;
+                onlineState.brokerIdx++;
+                onlineStatusText.textContent = '⚠️ Lỗi kết nối, đang thử lại...';
+            });
+
+            client.on('message', (topic, payload) => {
+                let msg;
+                try { msg = JSON.parse(payload.toString()); } catch { return; }
+                handleOnlineMessage(topic, msg);
+            });
+        }
+
+        function publishMqtt(topic, obj) {
+            if (!onlineState.client || !onlineState.connected) return;
+            onlineState.client.publish(topic, JSON.stringify(obj), { qos: 0 });
+        }
+
+        function stopSeeking() {
+            onlineState.seeking = false;
+            if (onlineState.seekTimer) { clearInterval(onlineState.seekTimer); onlineState.seekTimer = null; }
+            if (onlineState.client && onlineState.connected) {
+                onlineState.client.unsubscribe(`${MQTT_PREFIX}/lobby`);
+            }
+            findMatchIcon.textContent = '🔍';
+            findMatchText.textContent = 'Tìm đối thủ ngẫu nhiên';
+            updateOnlineUI();
+        }
+
+        function startOnlineMatch(roomId, myColor, oppName) {
+            stopSeeking();
+            onlineState.waitingRoom = null;
+            onlineState.roomId = roomId;
+            onlineState.color = myColor;
+            onlineState.opponentName = oppName || 'Đối thủ';
+            createdRoomBanner.classList.add('hidden');
+            btnCopyRoom.classList.add('hidden');
+
+            if (aiTimerId) { clearTimeout(aiTimerId); aiTimerId = null; isAIThinking = false; }
+            gameMode = 'online';
+            document.getElementById('btn-mode').classList.remove('active');
+
+            if (onlineState.client && onlineState.connected) {
+                onlineState.client.subscribe(`${MQTT_PREFIX}/room/${roomId}`);
+            }
+
+            engine.reset();
+            selectedSquare = null;
+            legalMovesForSelected = [];
+            syncPiecesFromEngine();
+
+            camState.targetAzimuth = myColor === 'w' ? 0 : Math.PI;
+            document.getElementById('cam-label').textContent = myColor === 'w' ? 'Trắng' : 'Đen';
+
+            onlineModal.classList.add('hidden');
+            onlineModal.classList.remove('flex');
+            updateOnlineUI();
+            updateUI();
+            SoundFX.playWin();
+            showToast(`🌐 Đã ghép trận! Bạn cầm quân ${myColor === 'w' ? 'TRẮNG (đi trước)' : 'ĐEN'} vs ${onlineState.opponentName}`);
+        }
+
+        function sendOnlineMove(move, promoType) {
+            if (!onlineState.roomId) return;
+            publishMqtt(`${MQTT_PREFIX}/room/${onlineState.roomId}`, {
+                type: 'move',
+                sender: onlineState.myId,
+                fromR: move.fromR,
+                fromC: move.fromC,
+                toR: move.toR,
+                toC: move.toC,
+                promoType
+            });
+        }
+
+        function leaveOnlineMatch(notify = true) {
+            stopSeeking();
+            if (onlineState.roomId && notify) {
+                publishMqtt(`${MQTT_PREFIX}/room/${onlineState.roomId}`, {
+                    type: 'leave',
+                    sender: onlineState.myId,
+                    name: onlineState.myName
+                });
+            }
+            if (onlineState.roomId && onlineState.client && onlineState.connected) {
+                onlineState.client.unsubscribe(`${MQTT_PREFIX}/room/${onlineState.roomId}`);
+            }
+            if (onlineState.waitingRoom && onlineState.client && onlineState.connected) {
+                onlineState.client.unsubscribe(`${MQTT_PREFIX}/room/${onlineState.waitingRoom}`);
+            }
+            onlineState.roomId = null;
+            onlineState.waitingRoom = null;
+            if (gameMode === 'online') {
+                gameMode = 'ai';
+                document.getElementById('btn-mode').classList.add('active');
+                document.getElementById('mode-icon').textContent = '🤖';
+                document.getElementById('mode-label').textContent = 'Đấu Máy';
+            }
+            updateOnlineUI();
+            updateUI();
+        }
+
+        function handleOnlineMessage(topic, msg) {
+            if (!msg || msg.sender === onlineState.myId) return;
+
+            if (topic === `${MQTT_PREFIX}/lobby` && msg.type === 'seek' && onlineState.seeking) {
+                if (!msg.id || msg.id === onlineState.myId) return;
+                if (onlineState.myId < msg.id) {
+                    const roomId = 'M' + Math.random().toString(36).slice(2, 6).toUpperCase();
+                    onlineState.waitingRoom = roomId;
+                    onlineState.client.subscribe(`${MQTT_PREFIX}/room/${roomId}`);
+                    publishMqtt(`${MQTT_PREFIX}/direct/${msg.id}`, {
+                        type: 'match_offer',
+                        sender: onlineState.myId,
+                        roomId,
+                        hostName: onlineState.myName
+                    });
+                }
+                return;
+            }
+
+            if (topic === `${MQTT_PREFIX}/direct/${onlineState.myId}` && msg.type === 'match_offer' && onlineState.seeking) {
+                const roomId = msg.roomId;
+                onlineState.client.subscribe(`${MQTT_PREFIX}/room/${roomId}`);
+                publishMqtt(`${MQTT_PREFIX}/room/${roomId}`, {
+                    type: 'match_accept',
+                    sender: onlineState.myId,
+                    guestName: onlineState.myName
+                });
+                startOnlineMatch(roomId, 'b', msg.hostName);
+                return;
+            }
+
+            const activeRoom = onlineState.roomId || onlineState.waitingRoom;
+            if (activeRoom && topic === `${MQTT_PREFIX}/room/${activeRoom}`) {
+                if (msg.type === 'match_accept' && onlineState.waitingRoom === activeRoom) {
+                    startOnlineMatch(activeRoom, 'w', msg.guestName);
+                } else if (msg.type === 'room_join' && onlineState.waitingRoom === activeRoom) {
+                    publishMqtt(`${MQTT_PREFIX}/room/${activeRoom}`, {
+                        type: 'room_welcome',
+                        sender: onlineState.myId,
+                        hostName: onlineState.myName
+                    });
+                    startOnlineMatch(activeRoom, 'w', msg.guestName);
+                } else if (msg.type === 'room_welcome' && onlineState.waitingRoom === activeRoom) {
+                    startOnlineMatch(activeRoom, 'b', msg.hostName);
+                } else if (msg.type === 'move' && gameMode === 'online' && onlineState.roomId === activeRoom) {
+                    const legal = engine.getLegalMoves(msg.fromR, msg.fromC);
+                    const matched = legal.find(m => m.toR === msg.toR && m.toC === msg.toC);
+                    if (matched) {
+                        executeMove(matched, msg.promoType || 'q', true);
+                    }
+                } else if (msg.type === 'leave' && gameMode === 'online' && onlineState.roomId === activeRoom) {
+                    showToast(`🚪 ${msg.name || 'Đối thủ'} đã rời phòng!`);
+                    leaveOnlineMatch(false);
+                }
+            }
+        }
+
+        document.getElementById('btn-online').addEventListener('click', () => {
+            updateOnlineUI();
+            onlineModal.classList.remove('hidden');
+            onlineModal.classList.add('flex');
+        });
+        document.getElementById('btn-online-close').addEventListener('click', () => {
+            onlineModal.classList.add('hidden');
+            onlineModal.classList.remove('flex');
+        });
+        document.getElementById('btn-online-leave').addEventListener('click', () => {
+            leaveOnlineMatch(true);
+            onlineModal.classList.add('hidden');
+            onlineModal.classList.remove('flex');
+            showToast('Đã rời phòng Online.');
+        });
+
+        btnFindMatch.addEventListener('click', () => {
+            if (onlineState.seeking) {
+                stopSeeking();
+                onlineStatusText.textContent = 'Đã hủy tìm trận.';
+                return;
+            }
+            ensureMqttConnected(() => {
+                onlineState.seeking = true;
+                onlineState.seekSeconds = 0;
+                findMatchIcon.textContent = '⏹️';
+                findMatchText.textContent = 'Hủy tìm trận';
+                onlineState.client.subscribe(`${MQTT_PREFIX}/lobby`);
+                const sendSeek = () => {
+                    if (!onlineState.seeking) return;
+                    onlineState.seekSeconds += 2;
+                    onlineStatusText.textContent = `🔍 Đang tìm đối thủ... (${onlineState.seekSeconds}s) — Mở thêm 1 tab để test ngay!`;
+                    publishMqtt(`${MQTT_PREFIX}/lobby`, {
+                        type: 'seek',
+                        sender: onlineState.myId,
+                        id: onlineState.myId,
+                        name: onlineState.myName
+                    });
+                };
+                sendSeek();
+                onlineState.seekTimer = setInterval(sendSeek, 2000);
+                updateOnlineUI();
+            });
+        });
+
+        document.getElementById('btn-create-room').addEventListener('click', () => {
+            stopSeeking();
+            ensureMqttConnected(() => {
+                const code = 'CH' + Math.random().toString(36).slice(2, 5).toUpperCase();
+                onlineState.waitingRoom = code;
+                onlineState.client.subscribe(`${MQTT_PREFIX}/room/${code}`);
+                createdRoomCode.textContent = code;
+                createdRoomBanner.classList.remove('hidden');
+                btnCopyRoom.classList.remove('hidden');
+                onlineStatusText.textContent = `🏠 Đã tạo phòng ${code}. Gửi mã cho bạn bè để vào!`;
+            });
+        });
+
+        btnCopyRoom.addEventListener('click', () => {
+            const code = createdRoomCode.textContent;
+            if (code && navigator.clipboard) {
+                navigator.clipboard.writeText(code);
+                showToast(`📋 Đã sao chép mã phòng: ${code}`);
+            }
+        });
+
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+            const code = joinRoomInput.value.trim().toUpperCase();
+            if (!code) {
+                onlineStatusText.textContent = '⚠️ Vui lòng nhập mã phòng!';
+                return;
+            }
+            stopSeeking();
+            ensureMqttConnected(() => {
+                onlineState.waitingRoom = code;
+                onlineState.client.subscribe(`${MQTT_PREFIX}/room/${code}`);
+                onlineStatusText.textContent = `🚪 Đang vào phòng ${code}...`;
+                publishMqtt(`${MQTT_PREFIX}/room/${code}`, {
+                    type: 'room_join',
+                    sender: onlineState.myId,
+                    guestName: onlineState.myName
+                });
+            });
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (onlineState.roomId) leaveOnlineMatch(true);
         });
 
         function restartGame() {
