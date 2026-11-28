@@ -7302,7 +7302,7 @@
             const prevMeta = getWorldHUDMeta(prevWorld);
             const meta = getWorldHUDMeta(nextMode);
             const style = getTransitionStyle(nextMode);
-            const targetIdx = meta.defaultThemeIdx;
+            const targetIdx = currentThemeIdx;
 
             transitionState.fromVisual = captureCurrentVisual();
             transitionState.fromWorld = prevWorld;
@@ -7526,8 +7526,17 @@
             hemiLight.intensity = THREE.MathUtils.lerp(fromV.hemiIntensity, toV.hemiIntensity, easeP);
             boardLantern.intensity = THREE.MathUtils.lerp(fromV.lanternIntensity, toV.lanternIntensity, easeP);
 
-            const postInt = THREE.MathUtils.lerp(fromV.postLanternIntensity, toV.postLanternIntensity, easeP);
-            lanternLights.forEach(l => { l.userData.baseIntensity = postInt; });
+            const isNightMode = currentThemeIdx === 2;
+            const isDuskMode = currentThemeIdx === 1;
+            const postBoost = isNightMode ? 3.6 : (isDuskMode ? 1.4 : 0.0);
+            const postInt = THREE.MathUtils.lerp(fromV.postLanternIntensity, toV.postLanternIntensity, easeP) * postBoost;
+            lanternLights.forEach(l => {
+                l.userData.baseIntensity = postInt;
+                if (l.userData.haloSphere) {
+                    l.userData.haloSphere.visible = isNightMode || isDuskMode;
+                    l.userData.haloMat.opacity = isNightMode ? 0.62 : (isDuskMode ? 0.28 : 0.0);
+                }
+            });
             lanternGlowMats.forEach(m => { m.emissiveIntensity = 0.4 + postInt * 0.8; });
 
             const mGlow = THREE.MathUtils.lerp(fromV.mushroomGlow, toV.mushroomGlow, easeP);
