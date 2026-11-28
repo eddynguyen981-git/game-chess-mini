@@ -9239,56 +9239,14 @@
                         colosseumSpectators.push({
                             mesh: sp,
                             baseY: row.y,
+                            baseRotY: sp.rotation.y,
                             phase: ang * 2.2 + rIdx * 1.4,
-                            speed: 4.2 + (i % 3) * 0.5
+                            speed: 2.6 + (i % 3) * 0.35,
+                            velX: 0,
+                            leanX: 0
                         });
                     }
                 });
-                prepareGroupForWave(colosseumOnlyGroup);
-                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
-            });
-
-            // 5B. 12 khán giả ĐỨNG cổ vũ có xương (roman_spectator_rigged.glb) trên bậc 3 — giấu gọn phần đế vào mặt bậc đá
-            royal3dLoader.load('models/roman_spectator_rigged.glb', (gltf) => {
-                const spRoot = gltf.scene;
-                preUploadGLBTextures(spRoot);
-                const box = new THREE.Box3().setFromObject(spRoot);
-                const size = new THREE.Vector3();
-                box.getSize(size);
-                const targetH = 2.05;
-                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
-
-                const clips = gltf.animations || [];
-                const numTiers = 12;
-                const radius = 14.5;
-                const y = 2.58; // Hạ nhẹ để phần đế mỏng chìm gọn vào mặt bậc đá
-                for (let i = 0; i < numTiers; i++) {
-                    const ang = (i / numTiers) * Math.PI * 2 + Math.PI / numTiers;
-                    const cloned = SkeletonUtils.clone(spRoot);
-                    cloned.scale.setScalar(s);
-                    cloned.traverse(ch => {
-                        if (ch.isMesh) {
-                            ch.castShadow = false;
-                            ch.receiveShadow = false;
-                            if (ch.material && typeof ch.material.metalness === 'number') {
-                                ch.material.metalness = Math.min(ch.material.metalness, 0.15);
-                            }
-                        }
-                    });
-                    cloned.position.set(Math.sin(ang) * radius, y, Math.cos(ang) * radius);
-                    cloned.lookAt(0, y, 0);
-                    colosseumOnlyGroup.add(cloned);
-
-                    if (clips.length > 0) {
-                        const mixer = new THREE.AnimationMixer(cloned);
-                        const clip = clips[i % clips.length];
-                        const action = mixer.clipAction(clip);
-                        action.play();
-                        action.time = (i * 0.45) % Math.max(0.5, clip.duration);
-                        action.timeScale = 0.85 + (i % 4) * 0.08;
-                        colosseumMixers.push(mixer);
-                    }
-                }
                 prepareGroupForWave(colosseumOnlyGroup);
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
@@ -10932,8 +10890,15 @@
                 }
                 for (let i = 0; i < colosseumSpectators.length; i++) {
                     const sp = colosseumSpectators[i];
-                    const cheer = Math.max(0, Math.sin(elapsed * sp.speed + sp.phase));
-                    sp.mesh.position.y = sp.baseY + cheer * cheer * 0.28;
+                    // Giữ phần ngồi bám chặt bậc đá, dùng vật lý lò xo giảm chấn (spring-damper) cho nhịp cổ vũ mượt mà
+                    const excite = defeatFXList.length > 0 ? 1.85 : 1.0;
+                    const targetLean = Math.sin(elapsed * sp.speed + sp.phase) * 0.085 * excite;
+                    const accel = (targetLean - sp.leanX) * 28.0 - sp.velX * 6.5;
+                    sp.velX += accel * dt;
+                    sp.leanX += sp.velX * dt;
+                    sp.mesh.position.y = sp.baseY;
+                    sp.mesh.rotation.x = sp.leanX;
+                    sp.mesh.rotation.z = Math.cos(elapsed * (sp.speed * 0.85) + sp.phase) * 0.055 * excite;
                 }
             }
 
