@@ -5938,6 +5938,50 @@
             group.add(unit);
         }
 
+        const PIECE_RIM_GEO = new THREE.TorusGeometry(0.415, 0.024, 6, 24);
+        const pieceRimMatW = new THREE.MeshBasicMaterial({
+            color: 0xffe8a3,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const pieceRimMatB = new THREE.MeshBasicMaterial({
+            color: 0x4ce8ff,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        function attachPieceNightRim(group, color) {
+            const rim = new THREE.Mesh(PIECE_RIM_GEO, color === 'w' ? pieceRimMatW : pieceRimMatB);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = 0.042;
+            rim.userData.isPieceRim = true;
+            rim.visible = (currentThemeIdx === 2 || worldTheme === 'fire');
+            group.add(rim);
+        }
+
+        function updatePieceNightRims() {
+            const showRim = (currentThemeIdx === 2 || worldTheme === 'fire');
+            if (worldTheme === 'fire') {
+                pieceRimMatW.color.setHex(0xffe07a);
+                pieceRimMatB.color.setHex(0xff521a);
+            } else if (worldTheme === 'christmas') {
+                pieceRimMatW.color.setHex(0xfff2c2);
+                pieceRimMatB.color.setHex(0x6beeff);
+            } else {
+                pieceRimMatW.color.setHex(0xffe8a3);
+                pieceRimMatB.color.setHex(0x4ce8ff);
+            }
+            piecesGroup.children.forEach(p => {
+                p.children.forEach(ch => {
+                    if (ch.userData && ch.userData.isPieceRim) ch.visible = showRim;
+                });
+            });
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
 
@@ -5954,6 +5998,7 @@
                         child.receiveShadow = true;
                     }
                 });
+                attachPieceNightRim(group, color);
                 group.userData = { isPiece: true, type, color };
                 return group;
             }
@@ -6145,6 +6190,7 @@
                     child.receiveShadow = true;
                 }
             });
+            attachPieceNightRim(group, color);
             group.userData = { isPiece: true, type, color };
             return group;
         }
@@ -7615,6 +7661,7 @@
             lanternGlowMats.forEach(m => {
                 m.emissiveIntensity = isNightMode ? 2.2 : (isDuskMode ? 1.05 : 0.08);
             });
+            updatePieceNightRims();
 
             if (sunbeamGroup) {
                 sunbeamGroup.visible = v.sunbeamOpacity > 0.001;
