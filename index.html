@@ -7796,6 +7796,109 @@
                 return;
             }
 
+            // Hiệu ứng diệt quân riêng cho từng bộ cờ (Giấy Cắt 3D / Thạch Màu / Holographic / Line Art)
+            if (pieceStyle === 'papercraft') {
+                // ✂️ Giấy Cắt 3D: Gập phẳng & bung 22 mảnh giấy thủ công bay lượn
+                triggerImpactFeel(pos, 0xf4ebd8, 3.8, 0.20);
+                spawnAftermathScorch(pos, 0xc97b54);
+                const fx = { kind: 'paper_confetti', elapsed: 0, duration: 1.15, pos: pos.clone(), items: [], shaderMats: [], piece: capturedMesh };
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                const pCols = [0xf4ebd8, 0xc97b54, 0x6f8b74, 0xd4a459, 0x3b2c22];
+                const pGeo = new THREE.PlaneGeometry(0.22, 0.16);
+                for (let i = 0; i < 22; i++) {
+                    const m = new THREE.Mesh(pGeo, new THREE.MeshStandardMaterial({ color: pCols[i % pCols.length], roughness: 0.94, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+                    m.position.set(pos.x, pos.y + 0.4 + Math.random() * 0.6, pos.z);
+                    const a = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
+                    const spd = 1.6 + Math.random() * 2.4;
+                    m.userData = { vx: Math.cos(a) * spd, vy: 2.8 + Math.random() * 2.6, vz: Math.sin(a) * spd, spin: (Math.random() - 0.5) * 14, phase: i * 0.7 };
+                    scene.add(m); fx.items.push(m);
+                }
+                defeatFXList.push(fx);
+                return;
+            }
+
+            if (pieceStyle === 'jelly') {
+                // 🍮 Thạch Màu: Phồng ép nổ thạch & bắn 18 giọt thạch pastel nảy vật lý Rapier3D
+                triggerImpactFeel(pos, 0xff8eb4, 4.2, 0.22);
+                spawnAftermathScorch(pos, 0xff9b76);
+                const fx = { kind: 'jelly_splat', elapsed: 0, duration: 1.05, pos: pos.clone(), items: [], shaderMats: [], piece: capturedMesh };
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                const jCols = [0xff9b76, 0xffb86c, 0xff8eb4, 0xe04868, 0x8496db];
+                const dGeo = new THREE.SphereGeometry(0.11, 10, 8);
+                for (let i = 0; i < 18; i++) {
+                    const col = jCols[i % jCols.length];
+                    const d = new THREE.Mesh(dGeo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.12, transparent: true, opacity: 0.9 }));
+                    d.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.5, pos.z);
+                    const a = (i / 18) * Math.PI * 2 + Math.random() * 0.25;
+                    const spd = 2.0 + Math.random() * 2.8;
+                    const vx = Math.cos(a) * spd, vy = 3.6 + Math.random() * 3.2, vz = Math.sin(a) * spd;
+                    d.userData = { vx, vy, vz };
+                    attachRapierBody(d, { hx: 0.09, hy: 0.09, hz: 0.09, linvel: { x: vx, y: vy, z: vz }, restitution: 0.72, friction: 0.25 });
+                    scene.add(d); fx.items.push(d);
+                }
+                defeatFXList.push(fx);
+                return;
+            }
+
+            if (pieceStyle === 'hologram') {
+                // 🔷 Holographic: Nhiễu Glitch + Cột xói mòn TSL + 18 khối dữ liệu số bay lên
+                const pal = HOLO_THEME_PALETTES[worldTheme] || HOLO_THEME_PALETTES.forest;
+                triggerImpactFeel(pos, pal.wM, 4.8, 0.22);
+                spawnAftermathScorch(pos, pal.bM);
+                const fx = { kind: 'holo_glitch', elapsed: 0, duration: 0.95, pos: pos.clone(), items: [], shaderMats: [], piece: capturedMesh };
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                const eroMat = createErosionVfxMat(pal.wM, pal.bM);
+                fx.shaderMats.push(eroMat);
+                const colBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.2, 16, 1, true), eroMat);
+                colBeam.position.set(pos.x, pos.y + 1.6, pos.z);
+                colBeam.userData = { isHoloCol: true };
+                scene.add(colBeam); fx.items.push(colBeam);
+                const vGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+                for (let i = 0; i < 18; i++) {
+                    const v = new THREE.Mesh(vGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? pal.wM : pal.bM, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+                    const a = (i / 18) * Math.PI * 2;
+                    v.position.set(pos.x + Math.cos(a) * 0.35, pos.y + 0.2 + Math.random() * 0.8, pos.z + Math.sin(a) * 0.35);
+                    v.userData = { isVoxel: true, vy: 2.2 + Math.random() * 2.8, phase: i * 0.6 };
+                    scene.add(v); fx.items.push(v);
+                }
+                defeatFXList.push(fx);
+                return;
+            }
+
+            if (pieceStyle === 'lineart') {
+                // ✒️ Line Art: Bùng 3 vòng thiên cầu Da Vinci & 16 đa diện nét mực phân rã
+                const pal = LINEART_THEME_PALETTES[worldTheme] || LINEART_THEME_PALETTES.forest;
+                triggerImpactFeel(pos, pal.wA, 4.0, 0.20);
+                spawnAftermathScorch(pos, pal.wI);
+                const fx = { kind: 'ink_dissolve', elapsed: 0, duration: 0.98, pos: pos.clone(), items: [], shaderMats: [], piece: capturedMesh };
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                for (let r = 0; r < 3; r++) {
+                    const ring = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.38, 0.016, 6, 24),
+                        new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? pal.wA : pal.bA, transparent: true, opacity: 0.92 })
+                    );
+                    ring.position.set(pos.x, pos.y + 0.65, pos.z);
+                    ring.rotation.set(r * 0.8, r * 0.6, r * 0.5);
+                    ring.userData = { isInkRing: true, spin: 4 + r * 2 };
+                    scene.add(ring); fx.items.push(ring);
+                }
+                const octEdges = new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.14, 0));
+                for (let i = 0; i < 16; i++) {
+                    const ln = new THREE.LineSegments(octEdges, new THREE.LineBasicMaterial({ color: i % 2 === 0 ? pal.wA : pal.bA, transparent: true, opacity: 0.95 }));
+                    ln.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.6, pos.z);
+                    const a = (i / 16) * Math.PI * 2;
+                    const spd = 2.0 + Math.random() * 2.2;
+                    ln.userData = { isInkPoly: true, vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 2.4, vz: Math.sin(a) * spd, spin: (Math.random() - 0.5) * 12 };
+                    scene.add(ln); fx.items.push(ln);
+                }
+                defeatFXList.push(fx);
+                return;
+            }
+
             let idx = Math.floor(Math.random() * DEFEAT_EFFECT_TYPES.length);
             if (idx === lastDefeatIdx) idx = (idx + 1 + Math.floor(Math.random() * (DEFEAT_EFFECT_TYPES.length - 1))) % DEFEAT_EFFECT_TYPES.length;
             lastDefeatIdx = idx;
@@ -10054,6 +10157,78 @@
                         fx.piece.position.x = fx.pos.x + j;
                         fx.piece.scale.setScalar(Math.max(0.01, 1 - p));
                     }
+                } else if (fx.kind === 'paper_confetti') {
+                    if (fx.piece) {
+                        fx.piece.rotation.x = Math.min(Math.PI / 2, p * Math.PI * 1.4);
+                        fx.piece.scale.set(1, Math.max(0.01, 1 - p * 2.2), 1);
+                        fx.piece.visible = p < 0.45;
+                    }
+                    fx.items.forEach(m => {
+                        m.position.x += (m.userData.vx + Math.sin(elapsed * 7 + m.userData.phase) * 0.9) * dt;
+                        m.position.y = Math.max(BOARD_TOP_Y + 0.04, m.position.y + m.userData.vy * dt);
+                        m.position.z += (m.userData.vz + Math.cos(elapsed * 6 + m.userData.phase) * 0.9) * dt;
+                        m.userData.vy -= 5.2 * dt;
+                        m.rotation.x += m.userData.spin * dt;
+                        m.rotation.z += m.userData.spin * 0.7 * dt;
+                        m.material.opacity = Math.max(0, 1 - p);
+                    });
+                } else if (fx.kind === 'jelly_splat') {
+                    if (fx.piece) {
+                        const sp = Math.min(1, p * 3.5);
+                        fx.piece.scale.set(1 + sp * 0.8, Math.max(0.02, 1 - sp * 0.95), 1 + sp * 0.8);
+                        fx.piece.visible = p < 0.32;
+                    }
+                    fx.items.forEach(d => {
+                        if (d.userData.rapierBody) {
+                            const t = d.userData.rapierBody.translation();
+                            d.position.set(t.x, t.y, t.z);
+                        } else {
+                            d.position.x += d.userData.vx * dt;
+                            d.position.y = Math.max(BOARD_TOP_Y + 0.08, d.position.y + d.userData.vy * dt);
+                            d.position.z += d.userData.vz * dt;
+                            d.userData.vy -= 14 * dt;
+                        }
+                        d.scale.setScalar(Math.max(0.05, 1 - p * 0.75));
+                        d.material.opacity = (1 - p) * 0.9;
+                    });
+                } else if (fx.kind === 'holo_glitch') {
+                    if (fx.piece) {
+                        fx.piece.position.x = fx.pos.x + (Math.random() - 0.5) * 0.22 * (1 - p);
+                        fx.piece.scale.set(1 + p * 0.3, Math.max(0.01, 1 - p * 1.4), 1 + p * 0.3);
+                        fx.piece.visible = p < 0.7;
+                    }
+                    fx.items.forEach(it => {
+                        if (it.userData.isHoloCol) {
+                            it.rotation.y += dt * 6;
+                            it.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
+                        } else if (it.userData.isVoxel) {
+                            it.position.y += it.userData.vy * dt;
+                            it.rotation.x += dt * 5;
+                            it.rotation.y += dt * 6;
+                            it.material.opacity = (1 - p) * 0.95;
+                        }
+                    });
+                } else if (fx.kind === 'ink_dissolve') {
+                    if (fx.piece) {
+                        fx.piece.rotation.y += dt * 10;
+                        fx.piece.scale.setScalar(Math.max(0.01, 1 - p * 1.6));
+                        fx.piece.visible = p < 0.65;
+                    }
+                    fx.items.forEach(it => {
+                        if (it.userData.isInkRing) {
+                            it.scale.setScalar(1 + p * 3.8);
+                            it.rotation.x += it.userData.spin * dt;
+                            it.rotation.y += it.userData.spin * 0.8 * dt;
+                            it.material.opacity = (1 - p) * 0.92;
+                        } else if (it.userData.isInkPoly) {
+                            it.position.x += it.userData.vx * dt;
+                            it.position.y += it.userData.vy * dt;
+                            it.position.z += it.userData.vz * dt;
+                            it.rotation.x += it.userData.spin * dt;
+                            it.rotation.y += it.userData.spin * dt;
+                            it.material.opacity = (1 - p) * 0.95;
+                        }
+                    });
                 }
 
                 if (p >= 1.0) {
