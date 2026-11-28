@@ -9246,13 +9246,14 @@
                 const box = new THREE.Box3().setFromObject(seatRoot);
                 const size = new THREE.Vector3();
                 box.getSize(size);
-                const targetH = 1.72;
+                const targetH = 2.05;
                 const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+                const footOffsetY = -box.min.y * s;
 
                 const clips = gltf.animations || [];
                 const seatedRows = [
-                    { radius: 11.7, y: 0.72, offsetAng: 0.08 },
-                    { radius: 13.1, y: 1.72, offsetAng: -0.08 }
+                    { radius: 11.4, y: 1.05, offsetAng: 0.08 },
+                    { radius: 13.0, y: 2.15, offsetAng: -0.08 }
                 ];
                 const numTiers = 12;
                 let spIdx = 0;
@@ -9270,8 +9271,8 @@
                                 }
                             }
                         });
-                        sp.position.set(Math.sin(ang) * row.radius, row.y, Math.cos(ang) * row.radius);
-                        sp.lookAt(0, row.y, 0);
+                        sp.position.set(Math.sin(ang) * row.radius, row.y + footOffsetY, Math.cos(ang) * row.radius);
+                        sp.lookAt(0, row.y + footOffsetY, 0);
                         sp.rotateY(Math.PI); // Xoay 180° để toàn bộ khán giả quay mặt thẳng vào bàn cờ
                         colosseumOnlyGroup.add(sp);
 
