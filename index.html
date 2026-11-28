@@ -9012,6 +9012,22 @@
         function buildColosseumEnvironment() {
             colosseumFlameMeshes.length = 0;
 
+            // Sàn cát đấu trường sáng rõ ngay quanh bàn cờ
+            const sandFloor = new THREE.Mesh(
+                new THREE.CircleGeometry(12.2, 48),
+                new THREE.MeshStandardMaterial({
+                    color: 0xe8cfa0,
+                    roughness: 0.88,
+                    metalness: 0.02,
+                    emissive: 0x4d3d24,
+                    emissiveIntensity: 0.25
+                })
+            );
+            sandFloor.rotation.x = -Math.PI / 2;
+            sandFloor.position.y = 0.04;
+            sandFloor.receiveShadow = true;
+            colosseumOnlyGroup.add(sandFloor);
+
             // Nạp nguyên khối Đấu Trường La Mã phục chế 3 tầng (models/colosseum_full.glb — 1.03 MB WebP 1K)
             royal3dLoader.load('models/colosseum_full.glb', (gltf) => {
                 const colRoot = gltf.scene;
@@ -9022,25 +9038,25 @@
                 box.getSize(size);
                 box.getCenter(center);
 
-                // Phóng to đấu trường để sân cát trung tâm ôm trọn bàn cờ 8x8 (~54 đơn vị đường kính ngoài)
+                // Mở rộng đường kính ngoài ~68 đơn vị để khán đài 3 bậc ghế đá bên trong không bị cắt lẹm
                 const maxXZ = Math.max(size.x, size.z, 0.001);
-                const targetDiameter = 54.0;
+                const targetDiameter = 68.0;
                 const s = targetDiameter / maxXZ;
 
                 const colWrapper = new THREE.Group();
                 colRoot.scale.setScalar(s);
-                // Căn tâm tại (0, 0) và hạ sàn cát đấu trường xuống dưới mặt bàn cờ để không che bàn cờ
-                colRoot.position.set(-center.x * s, -box.min.y * s - 3.6, -center.z * s);
+                colRoot.position.set(-center.x * s, -box.min.y * s - 4.4, -center.z * s);
                 colRoot.traverse(ch => {
                     if (ch.isMesh) {
                         ch.castShadow = false;
-                        ch.receiveShadow = true;
+                        ch.receiveShadow = false;
                         if (ch.material) {
-                            ch.material.metalness = 0.08;
+                            if (ch.material.color) ch.material.color.setHex(0xfff4df).multiplyScalar(1.32);
+                            ch.material.metalness = 0.04;
                             ch.material.roughness = 0.78;
                             if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0x4a3822);
-                                ch.material.emissiveIntensity = 0.16;
+                                ch.material.emissive.setHex(0x7a6240);
+                                ch.material.emissiveIntensity = 0.42;
                             }
                         }
                     }
@@ -9073,11 +9089,12 @@
                         ch.castShadow = false;
                         ch.receiveShadow = true;
                         if (ch.material) {
-                            ch.material.metalness = 0.25;
-                            ch.material.roughness = 0.52;
+                            if (ch.material.color) ch.material.color.setHex(0xffe8cc).multiplyScalar(1.15);
+                            ch.material.metalness = 0.22;
+                            ch.material.roughness = 0.48;
                             if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0x452b14);
-                                ch.material.emissiveIntensity = 0.2;
+                                ch.material.emissive.setHex(0x5c3c1e);
+                                ch.material.emissiveIntensity = 0.32;
                             }
                         }
                     }
@@ -9086,7 +9103,7 @@
 
                 brazierCorners.forEach(([cx, cz]) => {
                     const br = brTemplate.clone(true);
-                    br.position.set(cx, 0.02, cz);
+                    br.position.set(cx, 0.04, cz);
                     colosseumOnlyGroup.add(br);
                 });
                 prepareGroupForWave(colosseumOnlyGroup);
@@ -9117,7 +9134,7 @@
                             ch.material.roughness = 0.35;
                             if (ch.material.emissive) {
                                 ch.material.emissive.setHex(0xff7a14);
-                                ch.material.emissiveIntensity = 0.72;
+                                ch.material.emissiveIntensity = 0.78;
                             }
                         }
                     }
@@ -9134,25 +9151,43 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 3 bậc ghế đá khán đài thật (Cavea) bao quanh đấu trường
-            const benchMat = new THREE.MeshStandardMaterial({ color: 0xd6bfa0, roughness: 0.82, metalness: 0.05 });
-            const cushionMat = new THREE.MeshStandardMaterial({ color: 0x8f2424, roughness: 0.78 });
+            // 3 bậc ghế đá khán đài thật (Cavea) sáng rõ, không bị vướng tường đấu trường
+            const benchMat = new THREE.MeshStandardMaterial({
+                color: 0xf0dfc4,
+                roughness: 0.78,
+                metalness: 0.04,
+                emissive: 0x524432,
+                emissiveIntensity: 0.28
+            });
+            const riserMat = new THREE.MeshStandardMaterial({
+                color: 0xcfb692,
+                roughness: 0.84,
+                metalness: 0.04,
+                emissive: 0x3d3020,
+                emissiveIntensity: 0.22,
+                side: THREE.DoubleSide
+            });
+            const cushionMat = new THREE.MeshStandardMaterial({
+                color: 0xb82828,
+                roughness: 0.72,
+                emissive: 0x420e0e,
+                emissiveIntensity: 0.26
+            });
             const seatTiers = [
-                { rIn: 11.4, rOut: 13.4, y: 0.95, count: 10 },
-                { rIn: 13.6, rOut: 15.8, y: 2.35, count: 14 },
-                { rIn: 16.0, rOut: 18.4, y: 3.75, count: 16 }
+                { rIn: 10.2, rOut: 12.4, y: 0.95 },
+                { rIn: 12.6, rOut: 14.8, y: 2.35 },
+                { rIn: 15.0, rOut: 17.2, y: 3.75 }
             ];
             seatTiers.forEach((st) => {
-                // Bậc đá tròn liền khối
                 const stepRing = new THREE.Mesh(
-                    new THREE.CylinderGeometry(st.rOut, st.rOut + 0.3, 1.35, 40, 1, true),
-                    benchMat
+                    new THREE.CylinderGeometry(st.rIn, st.rIn, 1.38, 48, 1, true),
+                    riserMat
                 );
-                stepRing.position.y = st.y - 0.65;
+                stepRing.position.y = st.y - 0.69;
                 colosseumOnlyGroup.add(stepRing);
 
                 const topRing = new THREE.Mesh(
-                    new THREE.RingGeometry(st.rIn, st.rOut, 40),
+                    new THREE.RingGeometry(st.rIn, st.rOut, 48),
                     benchMat
                 );
                 topRing.rotation.x = -Math.PI / 2;
@@ -9160,17 +9195,16 @@
                 topRing.receiveShadow = true;
                 colosseumOnlyGroup.add(topRing);
 
-                // Dải đệm đỏ hoàng gia chạy dọc hàng ghế
                 const cushRing = new THREE.Mesh(
-                    new THREE.RingGeometry(st.rIn + 0.35, st.rIn + 1.05, 40),
+                    new THREE.RingGeometry(st.rIn + 0.35, st.rIn + 1.15, 48),
                     cushionMat
                 );
                 cushRing.rotation.x = -Math.PI / 2;
-                cushRing.position.y = st.y + 0.02;
+                cushRing.position.y = st.y + 0.03;
                 colosseumOnlyGroup.add(cushRing);
             });
 
-            // Khán giả La Mã 3D có xương & động tác cổ vũ từ Hyper3D Rigging (roman_spectator_rigged.glb)
+            // 28 khán giả La Mã 3D có xương & động tác cổ vũ — tô màu sáng nổi bật trên khán đài
             colosseumSpectators.length = 0;
             colosseumMixers.length = 0;
             royal3dLoader.load('models/roman_spectator_rigged.glb', (gltf) => {
@@ -9179,14 +9213,14 @@
                 const box = new THREE.Box3().setFromObject(spRoot);
                 const size = new THREE.Vector3();
                 box.getSize(size);
-                const targetH = 1.95;
+                const targetH = 2.35;
                 const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
 
                 const clips = gltf.animations || [];
                 const crowdTiers = [
-                    { count: 8,  radius: 12.3, y: 0.96 },
-                    { count: 10, radius: 14.6, y: 2.36 },
-                    { count: 10, radius: 17.1, y: 3.76 }
+                    { count: 8,  radius: 11.2, y: 0.98 },
+                    { count: 10, radius: 13.6, y: 2.38 },
+                    { count: 10, radius: 16.0, y: 3.78 }
                 ];
                 let spCounter = 0;
                 crowdTiers.forEach((tier, tIdx) => {
@@ -9199,11 +9233,13 @@
                                 ch.castShadow = false;
                                 ch.receiveShadow = false;
                                 if (ch.material) {
-                                    ch.material.metalness = 0.14;
-                                    ch.material.roughness = 0.5;
+                                    ch.material = ch.material.clone();
+                                    if (ch.material.color) ch.material.color.setHex(0xfff6e8).multiplyScalar(1.42);
+                                    ch.material.metalness = 0.08;
+                                    ch.material.roughness = 0.45;
                                     if (ch.material.emissive) {
-                                        ch.material.emissive.setHex(0x4d3a24);
-                                        ch.material.emissiveIntensity = 0.22;
+                                        ch.material.emissive.setHex(0x7a6244);
+                                        ch.material.emissiveIntensity = 0.44;
                                     }
                                 }
                             }
