@@ -6727,21 +6727,21 @@
         }
 
         const ROYAL3D_THEME_PALETTES = {
-            forest:     { wTint: 0xf4fff6, wEmit: 0x3a5c47, bTint: 0x5c7a67, bEmit: 0x1a3326 },
-            spring:     { wTint: 0xfff0f7, wEmit: 0x6b3f57, bTint: 0x8a5272, bEmit: 0x3b1c2e },
-            summer:     { wTint: 0xfffbe6, wEmit: 0x595232, bTint: 0x45738c, bEmit: 0x16364a },
-            christmas:  { wTint: 0xf2faff, wEmit: 0x486278, bTint: 0x993d47, bEmit: 0x45151a },
-            metal:      { wTint: 0xf5f8fc, wEmit: 0x505c6e, bTint: 0x5a687d, bEmit: 0x202938 },
-            wood:       { wTint: 0xf8ffe8, wEmit: 0x525e36, bTint: 0x736345, bEmit: 0x2e2616 },
-            water:      { wTint: 0xebfbff, wEmit: 0x366578, bTint: 0x3d6d8f, bEmit: 0x14334d },
-            fire:       { wTint: 0xfff0db, wEmit: 0x7d451e, bTint: 0x8c402b, bEmit: 0x5c1a0a },
-            earth:      { wTint: 0xfff6e0, wEmit: 0x695432, bTint: 0x85603d, bEmit: 0x382411 },
-            persia:     { wTint: 0xfff7db, wEmit: 0x735b28, bTint: 0x3d6678, bEmit: 0x1f3c4a },
-            papercraft: { wTint: 0xfffaf0, wEmit: 0x665947, bTint: 0x876a52, bEmit: 0x36261a },
-            jelly:      { wTint: 0xfff2ff, wEmit: 0x6b4770, bTint: 0x7a5796, bEmit: 0x351e4a }
+            forest:     { wTint: 0xd6f5e0, wEmit: 0x2d6a4f, bTint: 0x3a6b4c, bEmit: 0x143824 },
+            spring:     { wTint: 0xffd6ea, wEmit: 0x8c3b63, bTint: 0x7d3b66, bEmit: 0x3d142e },
+            summer:     { wTint: 0xfff0b8, wEmit: 0x7a621c, bTint: 0x2b6e94, bEmit: 0x0e3854 },
+            christmas:  { wTint: 0xd4f1ff, wEmit: 0x356b8c, bTint: 0x9e2a35, bEmit: 0x4d0e14 },
+            metal:      { wTint: 0xe2ecfa, wEmit: 0x4a5d75, bTint: 0x465870, bEmit: 0x1c2838 },
+            wood:       { wTint: 0xebdcb8, wEmit: 0x6b5628, bTint: 0x634527, bEmit: 0x2b1a0a },
+            water:      { wTint: 0xc9f4ff, wEmit: 0x246b82, bTint: 0x265c87, bEmit: 0x0c2c4a },
+            fire:       { wTint: 0xffd2a6, wEmit: 0x994214, bTint: 0x872d1b, bEmit: 0x5e1505 },
+            earth:      { wTint: 0xf5dfb8, wEmit: 0x755622, bTint: 0x784f2b, bEmit: 0x361e0a },
+            persia:     { wTint: 0xffeaad, wEmit: 0x856318, bTint: 0x29667a, bEmit: 0x103645 },
+            papercraft: { wTint: 0xf7ebd2, wEmit: 0x705d3f, bTint: 0x7d5a3c, bEmit: 0x362212 },
+            jelly:      { wTint: 0xfcd4ff, wEmit: 0x803e8a, bTint: 0x6b4294, bEmit: 0x2f154d }
         };
 
-        const ROYAL3D_BASE_YAW = { k: 0, q: Math.PI, r: 0, b: Math.PI, n: 0, p: Math.PI };
+        const ROYAL3D_BASE_YAW = { k: Math.PI, q: Math.PI, r: 0, b: Math.PI, n: Math.PI, p: Math.PI };
 
         function buildRoyal3DPieceBody(group, type, color, theme) {
             if (ROYAL3D_FILES[type]) {
