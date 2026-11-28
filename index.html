@@ -5915,7 +5915,9 @@
         const piecesGroup = new THREE.Group();
         const highlightGroup = new THREE.Group();
         const captured3DGroup = new THREE.Group();
-        scene.add(piecesGroup, highlightGroup, captured3DGroup);
+        const boardFlipPivot = new THREE.Group();
+        scene.add(boardFlipPivot);
+        boardFlipPivot.add(piecesGroup, highlightGroup, captured3DGroup);
 
         const squareMeshes = [];
         const squareBaseMats = [];
@@ -6144,36 +6146,24 @@
                     squareBaseMats[r][c] = mat;
                 }
             }
-            scene.add(boardGroup);
+            boardFlipPivot.add(boardGroup);
         }
 
         // =========================================================================
-        // 10A. HIỆU ỨNG LẬT ĐỔI 3D THEO LÀN SÓNG KHI ĐỔI MẪU CỜ HOẶC CHỦ ĐỀ
+        // 10A. HIỆU ỨNG LẬT CẢ BÀN CỜ 3D KHI ĐỔI MẪU CỜ HOẶC CHỦ ĐỀ
         // =========================================================================
         const pieceFlipState = {
             active: false,
-            phase: 0, // 1 = lật úp cũ, 2 = lật ngửa mới
+            phase: 0, // 1 = nhấc & lật 90° úp, 2 = lật ngửa & hạ cánh
             elapsed: 0,
-            radial: false,
             onMidpoint: null
         };
 
-        function computeFlipDelay(r, c, radial) {
-            return radial ? Math.hypot(r - 3.5, c - 3.5) * 0.055 : (r + c) * 0.022;
-        }
-
-        function triggerPiecesFlipSwap(onMidpoint = null, radial = false) {
+        function triggerPiecesFlipSwap(onMidpoint = null) {
             pieceFlipState.active = true;
             pieceFlipState.phase = 1;
             pieceFlipState.elapsed = 0;
-            pieceFlipState.radial = radial;
             pieceFlipState.onMidpoint = onMidpoint;
-            piecesGroup.children.forEach(mesh => {
-                const r = mesh.userData.r ?? 0;
-                const c = mesh.userData.c ?? 0;
-                mesh.userData.flipDelay = computeFlipDelay(r, c, radial);
-                mesh.position.y = BOARD_TOP_Y;
-            });
             SoundFX.playSelect();
         }
 
@@ -6181,23 +6171,15 @@
             if (!pieceFlipState.active) return;
             const safeDt = Math.min(dt, 0.033);
             pieceFlipState.elapsed += safeDt;
-            const halfDur = pieceFlipState.radial ? 0.22 : 0.24;
-            const maxDelay = pieceFlipState.radial ? (5.0 * 0.055) : (14 * 0.022);
+            const halfDur = 0.34;
 
             if (pieceFlipState.phase === 1) {
-                let allDone = true;
-                piecesGroup.children.forEach(mesh => {
-                    const delay = mesh.userData.flipDelay || 0;
-                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / halfDur));
-                    if (t < 1) allDone = false;
-                    const ease = t * t;
-                    mesh.rotation.x = ease * (Math.PI * 0.5);
-                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI * 0.5) * 0.45;
-                    const sc = Math.max(0.06, 1 - ease * 0.85);
-                    mesh.scale.set(1, sc, 1);
-                });
+                const t = Math.min(1, pieceFlipState.elapsed / halfDur);
+                const ease = t * t * (3 - 2 * t);
+                boardFlipPivot.rotation.x = ease * (Math.PI * 0.5);
+                boardFlipPivot.position.y = Math.sin(t * Math.PI * 0.5) * 1.75;
 
-                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.04) {
+                if (t >= 1) {
                     if (typeof pieceFlipState.onMidpoint === 'function') {
                         pieceFlipState.onMidpoint();
                         pieceFlipState.onMidpoint = null;
@@ -6205,41 +6187,18 @@
                     }
                     pieceFlipState.phase = 2;
                     pieceFlipState.elapsed = 0;
-                    piecesGroup.children.forEach(mesh => {
-                        const r = mesh.userData.r ?? 0;
-                        const c = mesh.userData.c ?? 0;
-                        mesh.userData.flipDelay = computeFlipDelay(r, c, pieceFlipState.radial);
-                        mesh.position.y = BOARD_TOP_Y;
-                        mesh.rotation.x = -Math.PI * 0.5;
-                        mesh.scale.set(1, 0.08, 1);
-                    });
+                    boardFlipPivot.rotation.x = -Math.PI * 0.5;
                 }
             } else if (pieceFlipState.phase === 2) {
-                let allDone = true;
-                piecesGroup.children.forEach(mesh => {
-                    const delay = mesh.userData.flipDelay || 0;
-                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / (halfDur + 0.06)));
-                    if (t < 1) allDone = false;
-                    const inv = 1 - t;
-                    const ease = 1 - inv * inv * inv;
-                    const overshoot = Math.sin(t * Math.PI) * 0.12;
-                    mesh.rotation.x = -Math.PI * 0.5 * (1 - ease);
-                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.38;
-                    const scY = Math.min(1.12, 0.08 + ease * 0.92 + overshoot);
-                    mesh.scale.set(1, t >= 1 ? 1 : scY, 1);
-                    if (t >= 1) {
-                        mesh.rotation.x = 0;
-                        mesh.position.y = BOARD_TOP_Y;
-                        mesh.scale.set(1, 1, 1);
-                    }
-                });
+                const t = Math.min(1, pieceFlipState.elapsed / (halfDur + 0.04));
+                const inv = 1 - t;
+                const ease = 1 - inv * inv * inv;
+                boardFlipPivot.rotation.x = -Math.PI * 0.5 * (1 - ease);
+                boardFlipPivot.position.y = Math.cos(t * Math.PI * 0.5) * 1.75;
 
-                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.12) {
-                    piecesGroup.children.forEach(mesh => {
-                        mesh.rotation.x = 0;
-                        mesh.position.y = BOARD_TOP_Y;
-                        mesh.scale.set(1, 1, 1);
-                    });
+                if (t >= 1) {
+                    boardFlipPivot.rotation.x = 0;
+                    boardFlipPivot.position.y = 0;
                     pieceFlipState.active = false;
                     pieceFlipState.phase = 0;
                     requestShadowUpdate();
