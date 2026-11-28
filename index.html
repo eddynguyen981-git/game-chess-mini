@@ -191,6 +191,70 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 136, 48, 0.48);
         }
 
+        /* Giao diện Hành Kim (Bạch kim & Vàng ánh kim) */
+        body.metal-ui { background-color: #141921; }
+        body.metal-ui .forest-glass {
+            background: linear-gradient(145deg, rgba(32, 40, 52, 0.88), rgba(18, 22, 30, 0.85));
+            border-color: rgba(215, 228, 245, 0.42);
+        }
+        body.metal-ui .forest-btn {
+            background: linear-gradient(180deg, rgba(72, 86, 108, 0.92), rgba(42, 52, 68, 0.96));
+            border-color: rgba(226, 236, 250, 0.45);
+        }
+        body.metal-ui .forest-btn:hover {
+            background: linear-gradient(180deg, rgba(94, 112, 138, 0.96), rgba(56, 68, 88, 0.96));
+            border-color: #ffe8a3;
+        }
+        body.metal-ui .forest-btn.active {
+            background: linear-gradient(180deg, #c9972c, #8c6212);
+            border-color: #fff0b8;
+        }
+
+        /* Giao diện Hành Mộc (Ngọc bích linh mộc) */
+        body.wood-ui { background-color: #0b1f15; }
+        body.wood-ui .forest-glass {
+            background: linear-gradient(145deg, rgba(16, 48, 30, 0.88), rgba(10, 28, 18, 0.84));
+            border-color: rgba(110, 235, 148, 0.42);
+        }
+        body.wood-ui .forest-btn {
+            background: linear-gradient(180deg, rgba(28, 104, 62, 0.92), rgba(16, 64, 38, 0.96));
+            border-color: rgba(132, 245, 168, 0.45);
+        }
+        body.wood-ui .forest-btn.active {
+            background: linear-gradient(180deg, #27a85c, #156e39);
+            border-color: #b8ffcf;
+        }
+
+        /* Giao diện Hành Thủy (Lam ngọc đại dương) */
+        body.water-ui { background-color: #071b2e; }
+        body.water-ui .forest-glass {
+            background: linear-gradient(145deg, rgba(12, 42, 74, 0.88), rgba(8, 24, 46, 0.84));
+            border-color: rgba(104, 212, 255, 0.45);
+        }
+        body.water-ui .forest-btn {
+            background: linear-gradient(180deg, rgba(20, 96, 156, 0.92), rgba(11, 56, 96, 0.96));
+            border-color: rgba(135, 224, 255, 0.48);
+        }
+        body.water-ui .forest-btn.active {
+            background: linear-gradient(180deg, #0096c7, #023e8a);
+            border-color: #aef0ff;
+        }
+
+        /* Giao diện Hành Thổ (Hoàng thổ & Hổ phách) */
+        body.earth-ui { background-color: #21170e; }
+        body.earth-ui .forest-glass {
+            background: linear-gradient(145deg, rgba(58, 38, 22, 0.88), rgba(34, 22, 12, 0.84));
+            border-color: rgba(235, 192, 118, 0.45);
+        }
+        body.earth-ui .forest-btn {
+            background: linear-gradient(180deg, rgba(132, 86, 44, 0.92), rgba(82, 50, 22, 0.96));
+            border-color: rgba(245, 206, 138, 0.48);
+        }
+        body.earth-ui .forest-btn.active {
+            background: linear-gradient(180deg, #c9862c, #855012);
+            border-color: #ffe3a8;
+        }
+
         /* Menu xổ danh sách chọn mùa / chủ đề */
         .world-dropdown {
             transform-origin: bottom center;
@@ -300,26 +364,44 @@
             </button>
 
             <div id="world-selector" class="relative">
-                <div id="world-dropdown" class="world-dropdown closed absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-48 forest-glass rounded-2xl p-1.5 z-30 flex flex-col gap-1 border border-amber-200/35">
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-1 pb-0.5">Chọn chủ đề mùa</div>
-                    <button type="button" data-world="forest" class="world-option selected w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-emerald-50 border border-transparent cursor-pointer">
+                <div id="world-dropdown" class="world-dropdown closed absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-52 max-h-[62vh] overflow-y-auto forest-glass rounded-2xl p-1.5 z-30 flex flex-col gap-1 border border-amber-200/35">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-1 pb-0.5">Bốn Mùa</div>
+                    <button type="button" data-world="forest" class="world-option selected w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-emerald-50 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🌲</span><span>Rừng Cổ Thụ</span></span>
                         <span class="world-check text-amber-300 text-xs">✓</span>
                     </button>
-                    <button type="button" data-world="spring" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-pink-50 border border-transparent cursor-pointer">
+                    <button type="button" data-world="spring" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-pink-50 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🌸</span><span>Mùa Xuân</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
-                    <button type="button" data-world="summer" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-sky-50 border border-transparent cursor-pointer">
+                    <button type="button" data-world="summer" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-sky-50 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>☀️</span><span>Mùa Hè</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
-                    <button type="button" data-world="christmas" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
+                    <button type="button" data-world="christmas" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🎄</span><span>Giáng Sinh</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
-                    <button type="button" data-world="fire" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-orange-100 border border-transparent cursor-pointer">
-                        <span class="flex items-center gap-2"><span>🔥</span><span>Vùng Đất Lửa</span></span>
+                    <div class="border-t border-white/10 my-0.5"></div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-0.5 pb-0.5">Ngũ Hành</div>
+                    <button type="button" data-world="metal" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-slate-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>⚔️</span><span>Hành Kim</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="wood" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-emerald-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🌿</span><span>Hành Mộc</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="water" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-cyan-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>💧</span><span>Hành Thủy</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="fire" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-orange-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🔥</span><span>Hành Hỏa</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="earth" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🪨</span><span>Hành Thổ</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
                 </div>
@@ -528,6 +610,10 @@
                         summer: ['F4', 'A4', 'C5', 'E5', 'G5', 'C6'],
                         spring: ['E5', 'G#5', 'B5', 'C#6', 'E6', 'G#6'],
                         fire: ['A4', 'C#5', 'E5', 'G5', 'A5', 'E6'],
+                        metal: ['E5', 'B5', 'E6', 'F#6', 'B6', 'E6'],
+                        wood: ['G4', 'B4', 'D5', 'F#5', 'A5', 'D6'],
+                        water: ['C5', 'D5', 'G5', 'A5', 'C6', 'G6'],
+                        earth: ['D4', 'A4', 'D5', 'F5', 'A5', 'D6'],
                         forest: ['D5', 'F#5', 'A5', 'D6', 'E6', 'A6']
                     };
                     const notes = noteSets[targetWorld] || noteSets.forest;
@@ -1409,8 +1495,30 @@
             }
         ];
 
-        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'fire'];
-        let worldTheme = 'forest'; // 'forest' | 'spring' | 'summer' | 'christmas' | 'fire'
+        // Bảng ánh sáng 3 thời điểm cho Hành Kim, Mộc, Thủy, Thổ
+        const METAL_THEMES = [
+            { name: 'Ánh Bạch Kim', icon: '⚙️', sky: 0x263142, fogDensity: 0.015, sunColor: 0xfff4d6, sunIntensity: 1.55, sunPos: [15, 22, 12], hemiSky: 0xdbe7f5, hemiGround: 0x252d38, hemiIntensity: 0.9, lanternIntensity: 0.7, postLanternIntensity: 1.1, mushroomGlow: 0.6, sunbeamOpacity: 0.08, particleColor: 0xffe699 },
+            { name: 'Hoàng hôn thép', icon: '⚔️', sky: 0x3b2c35, fogDensity: 0.018, sunColor: 0xffb36b, sunIntensity: 1.45, sunPos: [-19, 10, 14], hemiSky: 0xe6c8b8, hemiGround: 0x242029, hemiIntensity: 0.72, lanternIntensity: 1.15, postLanternIntensity: 1.55, mushroomGlow: 0.9, sunbeamOpacity: 0.06, particleColor: 0xffd166 },
+            { name: 'Đêm kim loại', icon: '🛡️', sky: 0x0d131c, fogDensity: 0.022, sunColor: 0x9ec5ff, sunIntensity: 0.78, sunPos: [10, 18, -14], hemiSky: 0x455c7a, hemiGround: 0x10151c, hemiIntensity: 0.58, lanternIntensity: 1.75, postLanternIntensity: 2.1, mushroomGlow: 1.3, sunbeamOpacity: 0.0, particleColor: 0xdbeeff }
+        ];
+        const WOOD_THEMES = [
+            { name: 'Rừng Linh Mộc', icon: '🌿', sky: 0x4d8c68, fogDensity: 0.015, sunColor: 0xeaffd0, sunIntensity: 1.48, sunPos: [14, 22, 12], hemiSky: 0xc8f7d4, hemiGround: 0x183822, hemiIntensity: 0.95, lanternIntensity: 0.45, postLanternIntensity: 0.75, mushroomGlow: 0.65, sunbeamOpacity: 0.09, particleColor: 0x80ff9e },
+            { name: 'Chiều cổ thụ', icon: '🍂', sky: 0x36593e, fogDensity: 0.019, sunColor: 0xffd17a, sunIntensity: 1.4, sunPos: [-18, 11, 14], hemiSky: 0xb8e6b0, hemiGround: 0x172b1c, hemiIntensity: 0.75, lanternIntensity: 1.0, postLanternIntensity: 1.45, mushroomGlow: 1.0, sunbeamOpacity: 0.08, particleColor: 0xb8ff7a },
+            { name: 'Đêm đom đóm', icon: '✨', sky: 0x091c12, fogDensity: 0.023, sunColor: 0x6ef2a8, sunIntensity: 0.72, sunPos: [10, 18, -14], hemiSky: 0x225c3e, hemiGround: 0x09170f, hemiIntensity: 0.58, lanternIntensity: 1.7, postLanternIntensity: 2.0, mushroomGlow: 1.65, sunbeamOpacity: 0.0, particleColor: 0x7dff9e }
+        ];
+        const WATER_THEMES = [
+            { name: 'Thủy Cung Xanh', icon: '💧', sky: 0x1c6b94, fogDensity: 0.014, sunColor: 0xd9f7ff, sunIntensity: 1.52, sunPos: [15, 23, 12], hemiSky: 0xb8f0ff, hemiGround: 0x0d3652, hemiIntensity: 0.96, lanternIntensity: 0.5, postLanternIntensity: 0.85, mushroomGlow: 0.65, sunbeamOpacity: 0.095, particleColor: 0x80ecff },
+            { name: 'Hoàng hôn sóng', icon: '🌊', sky: 0x26466d, fogDensity: 0.018, sunColor: 0xffb38a, sunIntensity: 1.38, sunPos: [-19, 10, 14], hemiSky: 0xa8d8ff, hemiGround: 0x10243d, hemiIntensity: 0.72, lanternIntensity: 1.15, postLanternIntensity: 1.6, mushroomGlow: 0.95, sunbeamOpacity: 0.06, particleColor: 0xa6f2ff },
+            { name: 'Đêm biển sâu', icon: '🌌', sky: 0x061326, fogDensity: 0.022, sunColor: 0x52c7ff, sunIntensity: 0.72, sunPos: [10, 18, -14], hemiSky: 0x1a4d7a, hemiGround: 0x071526, hemiIntensity: 0.58, lanternIntensity: 1.8, postLanternIntensity: 2.15, mushroomGlow: 1.45, sunbeamOpacity: 0.0, particleColor: 0x6be8ff }
+        ];
+        const EARTH_THEMES = [
+            { name: 'Hoàng Thổ Nắng', icon: '🪨', sky: 0xa87e4c, fogDensity: 0.014, sunColor: 0xffe6b3, sunIntensity: 1.58, sunPos: [16, 22, 12], hemiSky: 0xffe8c2, hemiGround: 0x4a3319, hemiIntensity: 0.92, lanternIntensity: 0.35, postLanternIntensity: 0.6, mushroomGlow: 0.45, sunbeamOpacity: 0.085, particleColor: 0xffd166 },
+            { name: 'Hẻm núi chiều', icon: '🏜️', sky: 0x7a4228, fogDensity: 0.018, sunColor: 0xff9a4d, sunIntensity: 1.5, sunPos: [-19, 10, 14], hemiSky: 0xffcca3, hemiGround: 0x361e12, hemiIntensity: 0.72, lanternIntensity: 1.05, postLanternIntensity: 1.45, mushroomGlow: 0.8, sunbeamOpacity: 0.075, particleColor: 0xffb35c },
+            { name: 'Đêm sa mạc', icon: '🌠', sky: 0x17100a, fogDensity: 0.022, sunColor: 0xffc266, sunIntensity: 0.72, sunPos: [10, 18, -14], hemiSky: 0x593d24, hemiGround: 0x140d07, hemiIntensity: 0.56, lanternIntensity: 1.75, postLanternIntensity: 2.1, mushroomGlow: 1.35, sunbeamOpacity: 0.0, particleColor: 0xffe08a }
+        ];
+
+        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth'];
+        let worldTheme = 'forest';
         let currentThemeIdx = 0;
         let currentIceFactor = 0.0; // 0 = nước/dung nham chảy, 1 = đóng băng (Giáng Sinh)
         const mushroomGlowMats = [];
@@ -1430,6 +1538,10 @@
         const fireFlameMeshes = [];
         const fireGlowLights = [];
         const fireFloatingRocks = [];
+        const metalSpinObjs = [];
+        const woodGlowOrbs = [];
+        const waterFloatObjs = [];
+        const earthFloatCrystals = [];
         let xmasFireLight = null;
         let xmasFlameMeshes = [];
 
@@ -1438,40 +1550,60 @@
         const summerOnlyGroup = new THREE.Group();
         const springOnlyGroup = new THREE.Group();
         const fireOnlyGroup = new THREE.Group();
-        scene.add(forestOnlyGroup);
-        scene.add(christmasOnlyGroup);
-        scene.add(summerOnlyGroup);
-        scene.add(springOnlyGroup);
-        scene.add(fireOnlyGroup);
+        const metalOnlyGroup = new THREE.Group();
+        const woodOnlyGroup = new THREE.Group();
+        const waterOnlyGroup = new THREE.Group();
+        const earthOnlyGroup = new THREE.Group();
+        scene.add(forestOnlyGroup, christmasOnlyGroup, summerOnlyGroup, springOnlyGroup, fireOnlyGroup, metalOnlyGroup, woodOnlyGroup, waterOnlyGroup, earthOnlyGroup);
         christmasOnlyGroup.visible = false;
         summerOnlyGroup.visible = false;
         springOnlyGroup.visible = false;
         fireOnlyGroup.visible = false;
+        metalOnlyGroup.visible = false;
+        woodOnlyGroup.visible = false;
+        waterOnlyGroup.visible = false;
+        earthOnlyGroup.visible = false;
         const worldGroups = {
             forest: forestOnlyGroup,
             spring: springOnlyGroup,
             summer: summerOnlyGroup,
             christmas: christmasOnlyGroup,
-            fire: fireOnlyGroup
+            metal: metalOnlyGroup,
+            wood: woodOnlyGroup,
+            water: waterOnlyGroup,
+            fire: fireOnlyGroup,
+            earth: earthOnlyGroup
         };
 
-        // Tham chiếu vật liệu & texture để chuyển đổi mượt giữa 5 chủ đề
+        // Tham chiếu vật liệu & texture để chuyển đổi mượt giữa 9 chủ đề
         const themeAssets = {
             groundMat: null, grassTex: null, snowTex: null, sandTex: null, springGrassTex: null, fireGroundTex: null,
+            metalGroundTex: null, woodGroundTex: null, waterGroundTex: null, earthGroundTex: null,
             streamMat: null, iceTex: null, tropicalWaterTex: null, springWaterTex: null, fireLavaTex: null,
+            metalStreamTex: null, earthStreamTex: null,
             frameMat: null, forestFrameTex: null, xmasFrameTex: null, summerFrameTex: null, springFrameTex: null, fireFrameTex: null,
+            metalFrameTex: null, woodFrameTex: null, waterFrameTex: null, earthFrameTex: null,
             trayMat: null, forestTrayTex: null, xmasTrayTex: null, summerTrayTex: null, springTrayTex: null, fireTrayTex: null,
+            metalTrayTex: null, woodTrayTex: null, waterTrayTex: null, earthTrayTex: null,
             lightSqMats: [], darkSqMats: [],
             forestLightSqTex: null, forestDarkSqTex: null,
             xmasLightSqTex: null, xmasDarkSqTex: null,
             summerLightSqTex: null, summerDarkSqTex: null,
             springLightSqTex: null, springDarkSqTex: null,
             fireLightSqTex: null, fireDarkSqTex: null,
+            metalLightSqTex: null, metalDarkSqTex: null,
+            woodLightSqTex: null, woodDarkSqTex: null,
+            waterLightSqTex: null, waterDarkSqTex: null,
+            earthLightSqTex: null, earthDarkSqTex: null,
             forestWhitePieceTex: null, forestBlackPieceTex: null,
             xmasWhitePieceTex: null, xmasBlackPieceTex: null,
             summerWhitePieceTex: null, summerBlackPieceTex: null,
             springWhitePieceTex: null, springBlackPieceTex: null,
-            fireWhitePieceTex: null, fireBlackPieceTex: null
+            fireWhitePieceTex: null, fireBlackPieceTex: null,
+            metalWhitePieceTex: null, metalBlackPieceTex: null,
+            woodWhitePieceTex: null, woodBlackPieceTex: null,
+            waterWhitePieceTex: null, waterBlackPieceTex: null,
+            earthWhitePieceTex: null, earthBlackPieceTex: null
         };
 
         let sunbeamGroup = null;
@@ -2050,6 +2182,14 @@
         themeAssets.springBlackPieceTex = createThemedPieceTexture('#591a33', '#2e0a18', '#ffb7d5', 'petals');
         themeAssets.fireWhitePieceTex = createThemedPieceTexture('#fce3be', '#d99a52', '#ff6e1a', 'veins');
         themeAssets.fireBlackPieceTex = createThemedPieceTexture('#1c0d0c', '#0a0404', '#ff4d00', 'veins');
+        themeAssets.metalWhitePieceTex = createThemedPieceTexture('#eef3f8', '#b8c4d4', '#e6b83a', 'veins');
+        themeAssets.metalBlackPieceTex = createThemedPieceTexture('#202733', '#0e1218', '#b8d0eb', 'veins');
+        themeAssets.woodWhitePieceTex = createThemedPieceTexture('#e8f5e0', '#b3d4a3', '#2eb85c', 'petals');
+        themeAssets.woodBlackPieceTex = createThemedPieceTexture('#1b2e1a', '#0c170b', '#62eb8c', 'veins');
+        themeAssets.waterWhitePieceTex = createThemedPieceTexture('#e0f7ff', '#a3d9f0', '#0096c7', 'waves');
+        themeAssets.waterBlackPieceTex = createThemedPieceTexture('#0c2540', '#051221', '#5ce1ff', 'waves');
+        themeAssets.earthWhitePieceTex = createThemedPieceTexture('#f7e5c3', '#cfa972', '#b86b24', 'veins');
+        themeAssets.earthBlackPieceTex = createThemedPieceTexture('#362317', '#1a100a', '#e8a848', 'veins');
 
         const lightWoodMat = new THREE.MeshStandardMaterial({
             map: themeAssets.forestWhitePieceTex,
@@ -2061,7 +2201,11 @@
             spring: themeAssets.springWhitePieceTex,
             summer: themeAssets.summerWhitePieceTex,
             christmas: themeAssets.xmasWhitePieceTex,
-            fire: themeAssets.fireWhitePieceTex
+            metal: themeAssets.metalWhitePieceTex,
+            wood: themeAssets.woodWhitePieceTex,
+            water: themeAssets.waterWhitePieceTex,
+            fire: themeAssets.fireWhitePieceTex,
+            earth: themeAssets.earthWhitePieceTex
         });
 
         const lightAccentMat = new THREE.MeshStandardMaterial({
@@ -2079,7 +2223,11 @@
             spring: themeAssets.springBlackPieceTex,
             summer: themeAssets.summerBlackPieceTex,
             christmas: themeAssets.xmasBlackPieceTex,
-            fire: themeAssets.fireBlackPieceTex
+            metal: themeAssets.metalBlackPieceTex,
+            wood: themeAssets.woodBlackPieceTex,
+            water: themeAssets.waterBlackPieceTex,
+            fire: themeAssets.fireBlackPieceTex,
+            earth: themeAssets.earthBlackPieceTex
         });
 
         const darkAccentMat = new THREE.MeshStandardMaterial({
@@ -2140,6 +2288,14 @@
             themeAssets.sandTex = createSandTexture();
             themeAssets.springGrassTex = createSpringGrassTexture();
             themeAssets.fireGroundTex = createVolcanicGroundTexture();
+            themeAssets.metalGroundTex = createThemedPieceTexture('#2a3442', '#1b222c', '#e6b83a', 'veins');
+            themeAssets.metalGroundTex.repeat.set(8, 8);
+            themeAssets.woodGroundTex = createThemedPieceTexture('#1b4024', '#102916', '#5ce68a', 'petals');
+            themeAssets.woodGroundTex.repeat.set(8, 8);
+            themeAssets.waterGroundTex = createThemedPieceTexture('#0e3c5c', '#07243b', '#5ce1ff', 'waves');
+            themeAssets.waterGroundTex.repeat.set(8, 8);
+            themeAssets.earthGroundTex = createThemedPieceTexture('#855830', '#59371a', '#e8b666', 'veins');
+            themeAssets.earthGroundTex.repeat.set(8, 8);
             const groundMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.grassTex,
                 roughness: 0.95,
@@ -2150,7 +2306,11 @@
                 spring: themeAssets.springGrassTex,
                 summer: themeAssets.sandTex,
                 christmas: themeAssets.snowTex,
-                fire: themeAssets.fireGroundTex
+                metal: themeAssets.metalGroundTex,
+                wood: themeAssets.woodGroundTex,
+                water: themeAssets.waterGroundTex,
+                fire: themeAssets.fireGroundTex,
+                earth: themeAssets.earthGroundTex
             });
             themeAssets.groundMat = groundMat;
             const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -2189,6 +2349,10 @@
             themeAssets.tropicalWaterTex = createTropicalWaterTexture();
             themeAssets.springWaterTex = createSpringWaterTexture();
             themeAssets.fireLavaTex = createLavaStreamTexture();
+            themeAssets.metalStreamTex = createThemedPieceTexture('#9bb0c7', '#677b91', '#fff4cc', 'waves');
+            themeAssets.metalStreamTex.repeat.set(6, 1.5);
+            themeAssets.earthStreamTex = createThemedPieceTexture('#c99449', '#8f5e24', '#ffe099', 'waves');
+            themeAssets.earthStreamTex.repeat.set(6, 1.5);
             const streamMat = new THREE.MeshStandardMaterial({
                 map: streamTex,
                 color: 0x67d4dc,
@@ -2202,7 +2366,11 @@
                 spring: themeAssets.springWaterTex,
                 summer: themeAssets.tropicalWaterTex,
                 christmas: themeAssets.iceTex,
-                fire: themeAssets.fireLavaTex
+                metal: themeAssets.metalStreamTex,
+                wood: themeAssets.springWaterTex,
+                water: themeAssets.tropicalWaterTex,
+                fire: themeAssets.fireLavaTex,
+                earth: themeAssets.earthStreamTex
             });
             themeAssets.streamMat = streamMat;
             const streamMesh = new THREE.Mesh(streamGeo, streamMat);
@@ -2510,6 +2678,10 @@
             const summerFoliageColors = [0x2a8c3c, 0x3da849, 0x56bd50, 0x76cc49, 0x1f7334];
             const springFoliageColors = [0x4da852, 0x67c260, 0xf2a7c3, 0xffc2d4, 0x3b8c48];
             const fireFoliageColors = [0x4a1c14, 0x6b2416, 0x8c3219, 0x331614, 0xa8431b];
+            const metalFoliageColors = [0x6e7d8f, 0x8a99ab, 0xb89b52, 0x526070, 0xd4b668];
+            const woodFoliageColors = [0x1c7a3b, 0x2ba852, 0x45c96e, 0x145c2c, 0x6ee38a];
+            const waterFoliageColors = [0x16688c, 0x228bb5, 0x38b6d9, 0x104d6e, 0x5cd4eb];
+            const earthFoliageColors = [0x8c6239, 0xa67c4e, 0x6e4a26, 0xc2985c, 0x573a1e];
 
             for (let i = 0; i < 66; i++) {
                 const angle = (i / 66) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
@@ -2543,7 +2715,11 @@
                             spring: new THREE.Color(springFoliageColors[cIdx]),
                             summer: new THREE.Color(summerFoliageColors[cIdx]),
                             christmas: new THREE.Color(xmasFoliageColors[cIdx]),
-                            fire: new THREE.Color(fireFoliageColors[cIdx])
+                            metal: new THREE.Color(metalFoliageColors[cIdx]),
+                            wood: new THREE.Color(woodFoliageColors[cIdx]),
+                            water: new THREE.Color(waterFoliageColors[cIdx]),
+                            fire: new THREE.Color(fireFoliageColors[cIdx]),
+                            earth: new THREE.Color(earthFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -2577,7 +2753,11 @@
                             spring: new THREE.Color(springFoliageColors[cIdx]),
                             summer: new THREE.Color(summerFoliageColors[cIdx]),
                             christmas: new THREE.Color(xmasFoliageColors[cIdx]),
-                            fire: new THREE.Color(fireFoliageColors[cIdx])
+                            metal: new THREE.Color(metalFoliageColors[cIdx]),
+                            wood: new THREE.Color(woodFoliageColors[cIdx]),
+                            water: new THREE.Color(waterFoliageColors[cIdx]),
+                            fire: new THREE.Color(fireFoliageColors[cIdx]),
+                            earth: new THREE.Color(earthFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -3675,6 +3855,158 @@
             });
         }
 
+        // =========================================================================
+        // 7E. XÂY DỰNG KHUNG CẢNH HÀNH KIM, MỘC, THỦY, THỔ 3D
+        // =========================================================================
+        function buildMetalEnvironment() {
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x8a9bb0, roughness: 0.28, metalness: 0.85 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, emissive: 0x7a5600, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.88 });
+            const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.38, metalness: 0.78 });
+
+            // 2 Tháp Kiếm Kim Loại khổng lồ với vòng năng lượng xoay
+            [[-11.2, -9.8, 1.15], [10.8, -10.4, 1.0]].forEach(([x, z, s], idx) => {
+                const tower = new THREE.Group();
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * s, 2.2 * s, 1.2 * s, 8), darkSteelMat);
+                base.position.y = 0.6 * s;
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 7.2 * s, 6), steelMat);
+                spire.position.y = 4.6 * s; spire.castShadow = true;
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55 * s, 0.12 * s, 8, 24), goldMat);
+                ring.position.y = 5.4 * s;
+                ring.userData = { speed: idx === 0 ? 0.9 : -0.9 };
+                metalSpinObjs.push(ring);
+                tower.add(base, spire, ring);
+                tower.position.set(x, -0.88, z);
+                metalOnlyGroup.add(tower);
+            });
+
+            // 8 Thanh Kiếm Bạch Kim cắm quanh vòng ngoài bàn cờ
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2 + 0.3;
+                const sx = Math.cos(a) * 9.3, sz = Math.sin(a) * 9.3;
+                if (distToStream(sx, sz) < 2.6) continue;
+                const sword = new THREE.Group();
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.0, 0.05), steelMat);
+                blade.position.y = 1.0; blade.castShadow = true;
+                const guard = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.14), goldMat);
+                guard.position.y = 2.02;
+                const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), darkSteelMat);
+                hilt.position.y = 2.28;
+                const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), goldMat);
+                pommel.position.y = 2.55;
+                sword.add(blade, guard, hilt, pommel);
+                sword.position.set(sx, -0.86, sz);
+                sword.rotation.set(0.08, -a, 0.1);
+                metalOnlyGroup.add(sword);
+            }
+        }
+
+        function buildWoodEnvironment() {
+            const barkMat = new THREE.MeshStandardMaterial({ map: createWoodTexture('#3b281a', '#1c110a', 0.5), roughness: 0.92 });
+            const jadeMat = new THREE.MeshStandardMaterial({ color: 0x38d97c, emissive: 0x168044, emissiveIntensity: 0.85, roughness: 0.25 });
+            const canopyMat = new THREE.MeshStandardMaterial({ color: 0x248f48, roughness: 0.78 });
+
+            // 4 Cây Linh Mộc cổ thụ mang quả cầu ngọc bích phát sáng
+            [[-11.2, -9.8, 1.15], [10.8, -10.4, 1.05], [-10.4, 5.2, 0.95], [10.2, 6.8, 0.98]].forEach(([x, z, s], idx) => {
+                const tr = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.38 * s, 0.65 * s, 4.4 * s, 9), barkMat);
+                trunk.position.y = 2.2 * s; trunk.castShadow = true;
+                const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3 * s, 1), canopyMat);
+                crown.position.y = 5.0 * s; crown.scale.set(1.2, 0.85, 1.2); crown.castShadow = true;
+                const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * s, 0), jadeMat);
+                orb.position.set(0, 3.2 * s, 0.75 * s);
+                orb.userData = { baseY: 3.2 * s, phase: idx * 1.5 };
+                woodGlowOrbs.push(orb);
+                tr.add(trunk, crown, orb);
+                tr.position.set(x, -0.88, z);
+                woodOnlyGroup.add(tr);
+            });
+
+            // Cụm tinh thể ngọc mộc quanh gốc đại thụ
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                const gx = Math.cos(a) * 9.1, gz = Math.sin(a) * 9.1;
+                if (distToStream(gx, gz) < 2.6) continue;
+                const sprout = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 5), jadeMat);
+                sprout.position.set(gx, -0.45, gz);
+                woodOnlyGroup.add(sprout);
+            }
+        }
+
+        function buildWaterEnvironment() {
+            const aquaCrystalMat = new THREE.MeshStandardMaterial({ color: 0x4de8ff, emissive: 0x0b7ea8, emissiveIntensity: 0.75, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.88 });
+            const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6b8b, roughness: 0.55 });
+            const pearlMat = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.15, metalness: 0.35 });
+
+            // 2 Cột Xoáy Nước & Ngọc Trai khổng lồ phía sau
+            [[-11.2, -9.8, 1.15], [10.8, -10.4, 1.0]].forEach(([x, z, s], idx) => {
+                const col = new THREE.Group();
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.65 * s, 1.45 * s, 6.2 * s, 12), aquaCrystalMat);
+                pillar.position.y = 3.1 * s;
+                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65 * s, 14, 12), pearlMat);
+                orb.position.y = 6.8 * s;
+                orb.userData = { baseY: 6.8 * s, phase: idx * 2.0 };
+                waterFloatObjs.push(orb);
+                col.add(pillar, orb);
+                col.position.set(x, -0.88, z);
+                waterOnlyGroup.add(col);
+            });
+
+            // Cụm San Hô & Bong Bóng Ngọc Lam quanh bờ
+            for (let i = 0; i < 18; i++) {
+                const a = (i / 18) * Math.PI * 2 + 0.1;
+                const wx = Math.cos(a) * (8.9 + (i % 3) * 1.1), wz = Math.sin(a) * (8.9 + (i % 3) * 1.1);
+                if (distToStream(wx, wz) < 2.5) continue;
+                const mesh = new THREE.Mesh(
+                    i % 2 === 0 ? new THREE.DodecahedronGeometry(0.38, 0) : new THREE.SphereGeometry(0.28, 10, 10),
+                    i % 2 === 0 ? coralMat : aquaCrystalMat
+                );
+                mesh.position.set(wx, -0.58, wz);
+                if (i % 2 === 1) {
+                    mesh.userData = { baseY: -0.3 + Math.random() * 0.6, phase: i * 0.9 };
+                    waterFloatObjs.push(mesh);
+                }
+                waterOnlyGroup.add(mesh);
+            }
+        }
+
+        function buildEarthEnvironment() {
+            const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0xb88246, roughness: 0.92 });
+            const amberMat = new THREE.MeshStandardMaterial({ color: 0xffb733, emissive: 0xa85d00, emissiveIntensity: 0.7, roughness: 0.22, metalness: 0.35 });
+
+            // 2 Kim Tự Tháp Sa Thạch bậc thang ở 2 góc sau
+            [[-11.2, -9.8, 1.15], [10.8, -10.4, 1.0]].forEach(([x, z, s], idx) => {
+                const pyr = new THREE.Group();
+                for (let lv = 0; lv < 4; lv++) {
+                    const sz = (4.6 - lv * 1.0) * s;
+                    const step = new THREE.Mesh(new THREE.BoxGeometry(sz, 1.15 * s, sz), sandstoneMat);
+                    step.position.y = (0.58 + lv * 1.15) * s;
+                    step.castShadow = true; step.receiveShadow = true;
+                    pyr.add(step);
+                }
+                const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.65 * s, 0), amberMat);
+                gem.position.y = 5.8 * s;
+                gem.userData = { baseY: 5.8 * s, phase: idx * 1.8 };
+                earthFloatCrystals.push(gem);
+                pyr.add(gem);
+                pyr.position.set(x, -0.9, z);
+                earthOnlyGroup.add(pyr);
+            });
+
+            // 4 Cột Đá Cổ Đại (Monoliths) & Tinh Thể Hổ Phách quanh bàn cờ
+            [[-9.4, 4.2], [8.8, 5.2], [-6.8, 8.6], [5.8, 9.0]].forEach(([ex, ez], idx) => {
+                const mono = new THREE.Group();
+                const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.8, 0.85), sandstoneMat);
+                pillar.position.y = 1.4; pillar.castShadow = true;
+                const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), amberMat);
+                crystal.position.y = 3.35;
+                crystal.userData = { baseY: 3.35, phase: idx * 1.3 };
+                earthFloatCrystals.push(crystal);
+                mono.add(pillar, crystal);
+                mono.position.set(ex, -0.88, ez);
+                earthOnlyGroup.add(mono);
+            });
+        }
+
         function buildForestParticles() {
             const count = 170;
             const positions = new Float32Array(count * 3);
@@ -3906,7 +4238,15 @@
             christmasW: new THREE.MeshStandardMaterial({ color: 0x8be4ff, emissive: 0x2a88b5, emissiveIntensity: 0.4, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.9 }),
             christmasB: new THREE.MeshStandardMaterial({ color: 0xffd55c, emissive: 0x8a5a00, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.7 }),
             fireW: new THREE.MeshStandardMaterial({ color: 0xff8c24, emissive: 0xff4500, emissiveIntensity: 0.65, roughness: 0.22, metalness: 0.35 }),
-            fireB: new THREE.MeshStandardMaterial({ color: 0xff5100, emissive: 0xff2a00, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0.3 })
+            fireB: new THREE.MeshStandardMaterial({ color: 0xff5100, emissive: 0xff2a00, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0.3 }),
+            metalW: new THREE.MeshStandardMaterial({ color: 0xffd15c, emissive: 0x7a5600, emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.88 }),
+            metalB: new THREE.MeshStandardMaterial({ color: 0xc2d4eb, emissive: 0x3b4d63, emissiveIntensity: 0.28, roughness: 0.22, metalness: 0.85 }),
+            woodW: new THREE.MeshStandardMaterial({ color: 0x38d97c, emissive: 0x126e3a, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.2 }),
+            woodB: new THREE.MeshStandardMaterial({ color: 0x7dff9e, emissive: 0x1f8c4d, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.2 }),
+            waterW: new THREE.MeshStandardMaterial({ color: 0x38d4ff, emissive: 0x0a6c94, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.9 }),
+            waterB: new THREE.MeshStandardMaterial({ color: 0x80ecff, emissive: 0x1284b5, emissiveIntensity: 0.6, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.92 }),
+            earthW: new THREE.MeshStandardMaterial({ color: 0xd98c2b, emissive: 0x6e3f00, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.4 }),
+            earthB: new THREE.MeshStandardMaterial({ color: 0xffc24d, emissive: 0x8c5200, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.45 })
         };
 
         function addThemePieceOrnaments(group, type, color, theme) {
@@ -3916,17 +4256,23 @@
             const collarY = type === 'p' ? 0.24 : 0.26;
             const topY = type === 'k' ? 1.56 : (type === 'q' ? 1.46 : (type === 'b' ? 1.38 : (type === 'r' ? 1.05 : 0.92)));
 
-            if (theme === 'forest') {
-                // Vòng lá ngọc bích / lá vàng ôm quanh đế quân cờ
+            if (theme === 'forest' || theme === 'wood') {
+                // Vòng lá ngọc bích / chồi linh mộc ôm quanh đế quân cờ
                 const leafCount = isRoyal ? 6 : 4;
                 for (let i = 0; i < leafCount; i++) {
                     const a = (i / leafCount) * Math.PI * 2;
-                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.18, 4), decoMat);
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.20, 4), decoMat);
                     leaf.scale.set(1, 1, 0.35);
-                    leaf.position.set(Math.cos(a) * 0.31, collarY + 0.05, Math.sin(a) * 0.31);
-                    leaf.rotation.z = -Math.cos(a) * 0.7;
-                    leaf.rotation.x = Math.sin(a) * 0.7;
+                    leaf.position.set(Math.cos(a) * 0.31, collarY + 0.06, Math.sin(a) * 0.31);
+                    leaf.rotation.z = -Math.cos(a) * 0.65;
+                    leaf.rotation.x = Math.sin(a) * 0.65;
                     group.add(leaf);
+                }
+                if (theme === 'wood' && isRoyal) {
+                    const vineRing = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 6, 16), decoMat);
+                    vineRing.rotation.x = Math.PI / 2;
+                    vineRing.position.y = topY - 0.16;
+                    group.add(vineRing);
                 }
             } else if (theme === 'spring') {
                 // Vòng 5 cánh hoa anh đào nở quanh cổ đế + nhụy hoa trên quân hoàng gia
@@ -3944,13 +4290,13 @@
                     halo.position.y = topY - 0.16;
                     group.add(halo);
                 }
-            } else if (theme === 'summer') {
-                // Chuỗi hạt ngọc trai xanh biển / vỏ sò quanh đế + vầng sóng trên đỉnh
+            } else if (theme === 'summer' || theme === 'water') {
+                // Chuỗi hạt ngọc trai / giọt nước xanh lam quanh đế + vầng sóng trên đỉnh
                 const beadCount = isRoyal ? 8 : 6;
                 for (let i = 0; i < beadCount; i++) {
                     const a = (i / beadCount) * Math.PI * 2;
-                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), decoMat);
-                    pearl.position.set(Math.cos(a) * 0.32, collarY + 0.02, Math.sin(a) * 0.32);
+                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), decoMat);
+                    pearl.position.set(Math.cos(a) * 0.32, collarY + 0.03, Math.sin(a) * 0.32);
                     group.add(pearl);
                 }
                 if (isRoyal) {
@@ -3959,12 +4305,12 @@
                     waveRing.position.y = topY - 0.18;
                     group.add(waveRing);
                 }
-            } else if (theme === 'christmas') {
-                // Tinh thể băng sắc nét (Trắng) / Gai vương miện vàng Noel (Đen) quanh đế
+            } else if (theme === 'christmas' || theme === 'metal' || theme === 'earth') {
+                // Tinh thể băng / Lưỡi kiếm vàng (Kim) / Tinh thể hổ phách (Thổ) quanh đế
                 const spikeCount = isRoyal ? 6 : 4;
                 for (let i = 0; i < spikeCount; i++) {
                     const a = (i / spikeCount) * Math.PI * 2;
-                    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), decoMat);
+                    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), decoMat);
                     crystal.scale.set(0.75, 1.55, 0.75);
                     crystal.position.set(Math.cos(a) * 0.31, collarY + 0.08, Math.sin(a) * 0.31);
                     crystal.rotation.z = -Math.cos(a) * 0.35;
@@ -3972,7 +4318,7 @@
                     group.add(crystal);
                 }
                 if (isRoyal) {
-                    const starRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.025, 6, 6), decoMat);
+                    const starRing = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.026, 6, 6), decoMat);
                     starRing.rotation.x = Math.PI / 2;
                     starRing.position.y = topY - 0.15;
                     group.add(starRing);
@@ -4205,6 +4551,10 @@
             themeAssets.summerFrameTex = createWoodTexture('#c79452', '#8f602a', 0);
             themeAssets.springFrameTex = createWoodTexture('#6b2d42', '#3d1523', 0);
             themeAssets.fireFrameTex = createWoodTexture('#241210', '#0f0706', 0);
+            themeAssets.metalFrameTex = createWoodTexture('#2b3545', '#151b24', 0);
+            themeAssets.woodFrameTex = createWoodTexture('#1f3b26', '#0e1f12', 0.5);
+            themeAssets.waterFrameTex = createWoodTexture('#0d3152', '#06192b', 0);
+            themeAssets.earthFrameTex = createWoodTexture('#6b4423', '#3b220d', 0);
             const frameMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestFrameTex,
                 roughness: 0.72,
@@ -4215,7 +4565,11 @@
                 spring: themeAssets.springFrameTex,
                 summer: themeAssets.summerFrameTex,
                 christmas: themeAssets.xmasFrameTex,
-                fire: themeAssets.fireFrameTex
+                metal: themeAssets.metalFrameTex,
+                wood: themeAssets.woodFrameTex,
+                water: themeAssets.waterFrameTex,
+                fire: themeAssets.fireFrameTex,
+                earth: themeAssets.earthFrameTex
             });
             themeAssets.frameMat = frameMat;
             const frame = new THREE.Mesh(new THREE.BoxGeometry(frameOuterSize, 0.34, frameOuterSize), frameMat);
@@ -4237,6 +4591,10 @@
             themeAssets.summerTrayTex = createWoodTexture('#b58246', '#7d5223', 0);
             themeAssets.springTrayTex = createWoodTexture('#5c2538', '#33111d', 0);
             themeAssets.fireTrayTex = createWoodTexture('#1f100e', '#0d0605', 0);
+            themeAssets.metalTrayTex = createWoodTexture('#242d3b', '#121821', 0);
+            themeAssets.woodTrayTex = createWoodTexture('#1a3320', '#0c1c10', 0.4);
+            themeAssets.waterTrayTex = createWoodTexture('#0b2a47', '#051526', 0);
+            themeAssets.earthTrayTex = createWoodTexture('#5c391c', '#331d0b', 0);
             const trayMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestTrayTex,
                 roughness: 0.78
@@ -4246,7 +4604,11 @@
                 spring: themeAssets.springTrayTex,
                 summer: themeAssets.summerTrayTex,
                 christmas: themeAssets.xmasTrayTex,
-                fire: themeAssets.fireTrayTex
+                metal: themeAssets.metalTrayTex,
+                wood: themeAssets.woodTrayTex,
+                water: themeAssets.waterTrayTex,
+                fire: themeAssets.fireTrayTex,
+                earth: themeAssets.earthTrayTex
             });
             themeAssets.trayMat = trayMat;
             [-6.65, 6.65].forEach(tx => {
@@ -4261,7 +4623,7 @@
                 boardGroup.add(trayRim);
             });
 
-            // 64 ô cờ dùng 2 vật liệu chia sẻ gắn Shader Morphing 5 thế giới
+            // 64 ô cờ dùng 2 vật liệu chia sẻ gắn Shader Morphing 9 thế giới
             const lightSqTex = createWoodTexture('#dfd0ae', '#b89f74', 0.18);
             const darkSqTex = createWoodTexture('#3b5239', '#1f301e', 0.45);
             themeAssets.forestLightSqTex = lightSqTex;
@@ -4274,6 +4636,14 @@
             themeAssets.springDarkSqTex = createWoodTexture('#4e7d52', '#2d5232', 0);
             themeAssets.fireLightSqTex = createWoodTexture('#d9b493', '#a67b58', 0);
             themeAssets.fireDarkSqTex = createWoodTexture('#2e1513', '#170908', 0);
+            themeAssets.metalLightSqTex = createWoodTexture('#dce5f0', '#b0bfd1', 0);
+            themeAssets.metalDarkSqTex = createWoodTexture('#334052', '#1c2430', 0);
+            themeAssets.woodLightSqTex = createWoodTexture('#dcedcf', '#adc99b', 0.15);
+            themeAssets.woodDarkSqTex = createWoodTexture('#245433', '#12301b', 0.35);
+            themeAssets.waterLightSqTex = createWoodTexture('#d4f2ff', '#9dd3eb', 0);
+            themeAssets.waterDarkSqTex = createWoodTexture('#124b75', '#082a45', 0);
+            themeAssets.earthLightSqTex = createWoodTexture('#ebcfa6', '#c49f6c', 0);
+            themeAssets.earthDarkSqTex = createWoodTexture('#5c3b20', '#36200e', 0);
 
             const sharedLightSqMat = new THREE.MeshStandardMaterial({
                 map: lightSqTex,
@@ -4285,7 +4655,11 @@
                 spring: themeAssets.springLightSqTex,
                 summer: themeAssets.summerLightSqTex,
                 christmas: themeAssets.xmasLightSqTex,
-                fire: themeAssets.fireLightSqTex
+                metal: themeAssets.metalLightSqTex,
+                wood: themeAssets.woodLightSqTex,
+                water: themeAssets.waterLightSqTex,
+                fire: themeAssets.fireLightSqTex,
+                earth: themeAssets.earthLightSqTex
             });
 
             const sharedDarkSqMat = new THREE.MeshStandardMaterial({
@@ -4298,7 +4672,11 @@
                 spring: themeAssets.springDarkSqTex,
                 summer: themeAssets.summerDarkSqTex,
                 christmas: themeAssets.xmasDarkSqTex,
-                fire: themeAssets.fireDarkSqTex
+                metal: themeAssets.metalDarkSqTex,
+                wood: themeAssets.woodDarkSqTex,
+                water: themeAssets.waterDarkSqTex,
+                fire: themeAssets.fireDarkSqTex,
+                earth: themeAssets.earthDarkSqTex
             });
 
             themeAssets.lightSqMats.push(sharedLightSqMat);
@@ -4624,6 +5002,34 @@
                     ai: 'Chúa Tể Lửa AI (Đen)',
                     thinking: 'Chúa Tể Lửa đang suy tính nước đi...',
                     blackDot: 'w-3.5 h-3.5 rounded-full bg-stone-950 border-2 border-orange-500 shadow-sm shrink-0'
+                },
+                metal: {
+                    white: 'Bạch Kim (Trắng)',
+                    black: 'Thép Huyền (Đen)',
+                    ai: 'Kiếm Thần AI (Đen)',
+                    thinking: 'Kiếm Thần đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-amber-300 shadow-sm shrink-0'
+                },
+                wood: {
+                    white: 'Ngọc Mộc (Trắng)',
+                    black: 'Hắc Mộc (Đen)',
+                    ai: 'Linh Mộc AI (Đen)',
+                    thinking: 'Linh Mộc đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-emerald-950 border-2 border-emerald-400 shadow-sm shrink-0'
+                },
+                water: {
+                    white: 'Thủy Ngọc (Trắng)',
+                    black: 'Hải Lam (Đen)',
+                    ai: 'Thủy Thần AI (Đen)',
+                    thinking: 'Thủy Thần đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-sky-950 border-2 border-cyan-300 shadow-sm shrink-0'
+                },
+                earth: {
+                    white: 'Sa Thạch (Trắng)',
+                    black: 'Bazan Cổ (Đen)',
+                    ai: 'Sơn Thần AI (Đen)',
+                    thinking: 'Sơn Thần đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-amber-950 border-2 border-amber-400 shadow-sm shrink-0'
                 }
             }[worldTheme];
 
@@ -4696,6 +5102,30 @@
                     wWin: 'Phe Hỏa Dương (Trắng) đã chinh phục vùng đất núi lửa!',
                     bWin: 'Phe Hắc Nham (Đen) đã thống trị ngọn lửa bất diệt!',
                     draw: 'Dung nham tạm lắng — không bên nào có thể chiếu bí.'
+                },
+                metal: {
+                    winEmoji: '⚔️', drawEmoji: '🛡️',
+                    wWin: 'Phe Bạch Kim (Trắng) đã toàn thắng trên đấu trường thép!',
+                    bWin: 'Phe Thép Huyền (Đen) đã giành chiến thắng sắc bén!',
+                    draw: 'Kiếm khí tạm lắng — không bên nào có thể chiếu bí.'
+                },
+                wood: {
+                    winEmoji: '🌿', drawEmoji: '✨',
+                    wWin: 'Phe Ngọc Mộc (Trắng) đã làm chủ khu rừng linh mộc!',
+                    bWin: 'Phe Hắc Mộc (Đen) đã giành chiến thắng đầy sức sống!',
+                    draw: 'Rừng linh mộc yên bình — không bên nào có thể chiếu bí.'
+                },
+                water: {
+                    winEmoji: '💧', drawEmoji: '🌊',
+                    wWin: 'Phe Thủy Ngọc (Trắng) đã thống lĩnh đại dương xanh!',
+                    bWin: 'Phe Hải Lam (Đen) đã làm chủ thủy cung sâu thẳm!',
+                    draw: 'Mặt biển êm ả — không bên nào có thể chiếu bí.'
+                },
+                earth: {
+                    winEmoji: '🪨', drawEmoji: '🏜️',
+                    wWin: 'Phe Sa Thạch (Trắng) đã chinh phục kim tự tháp cổ đại!',
+                    bWin: 'Phe Bazan Cổ (Đen) đã giữ vững ngôi vương hoàng thổ!',
+                    draw: 'Sa mạc tĩnh lặng — không bên nào có thể chiếu bí.'
                 }
             }[worldTheme];
 
@@ -4720,71 +5150,82 @@
             if (mode === 'summer') return SUMMER_THEMES;
             if (mode === 'spring') return SPRING_THEMES;
             if (mode === 'fire') return FIRE_THEMES;
+            if (mode === 'metal') return METAL_THEMES;
+            if (mode === 'wood') return WOOD_THEMES;
+            if (mode === 'water') return WATER_THEMES;
+            if (mode === 'earth') return EARTH_THEMES;
             return THEMES;
         }
 
         function getWorldHUDMeta(mode) {
             if (mode === 'christmas') {
                 return {
-                    title: 'Cờ Vua Đêm Giáng Sinh',
-                    icon: '🎄',
-                    label: 'Giáng Sinh',
-                    capW: 'Tuyết Ngà bắt được:',
-                    capB: 'Nhung Đỏ bắt được:',
-                    defaultThemeIdx: 2,
-                    edgeHex: 0x6be8ff,
-                    particlePalette: [0x7beeff, 0xffffff, 0xffd86b],
+                    title: 'Cờ Vua Đêm Giáng Sinh', icon: '🎄', label: 'Giáng Sinh',
+                    capW: 'Tuyết Ngà bắt được:', capB: 'Nhung Đỏ bắt được:', defaultThemeIdx: 2,
+                    edgeHex: 0x6be8ff, particlePalette: [0x7beeff, 0xffffff, 0xffd86b],
                     toast: '✨ Phép thuật mùa đông đang phủ tuyết lên khu rừng...'
                 };
             }
             if (mode === 'summer') {
                 return {
-                    title: 'Cờ Vua Đảo Mùa Hè',
-                    icon: '☀️',
-                    label: 'Mùa Hè',
-                    capW: 'Vỏ Sò bắt được:',
-                    capB: 'San Hô bắt được:',
-                    defaultThemeIdx: 0,
-                    edgeHex: 0xffd15c,
-                    particlePalette: [0xffe66d, 0x38e4f5, 0xff8c42],
+                    title: 'Cờ Vua Đảo Mùa Hè', icon: '☀️', label: 'Mùa Hè',
+                    capW: 'Vỏ Sò bắt được:', capB: 'San Hô bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xffd15c, particlePalette: [0xffe66d, 0x38e4f5, 0xff8c42],
                     toast: '🌴 Nắng gió nhiệt đới đang hóa khu rừng thành đảo mùa hè!'
                 };
             }
             if (mode === 'spring') {
                 return {
-                    title: 'Cờ Vua Vườn Mùa Xuân',
-                    icon: '🌸',
-                    label: 'Mùa Xuân',
-                    capW: 'Hoa Anh Đào bắt được:',
-                    capB: 'Gỗ Mận Đỏ bắt được:',
-                    defaultThemeIdx: 0,
-                    edgeHex: 0xff9ec7,
-                    particlePalette: [0xffb7d5, 0xffe6f0, 0xffe680],
+                    title: 'Cờ Vua Vườn Mùa Xuân', icon: '🌸', label: 'Mùa Xuân',
+                    capW: 'Hoa Anh Đào bắt được:', capB: 'Gỗ Mận Đỏ bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xff9ec7, particlePalette: [0xffb7d5, 0xffe6f0, 0xffe680],
                     toast: '🌸 Gió xuân mang cánh hoa anh đào nở rộ khắp khu vườn!'
                 };
             }
             if (mode === 'fire') {
                 return {
-                    title: 'Cờ Vua Vùng Đất Lửa',
-                    icon: '🔥',
-                    label: 'Vùng Đất Lửa',
-                    capW: 'Hỏa Dương bắt được:',
-                    capB: 'Hắc Nham bắt được:',
-                    defaultThemeIdx: 0,
-                    edgeHex: 0xff5a1a,
-                    particlePalette: [0xff4500, 0xff9500, 0xffe066],
+                    title: 'Cờ Vua Hành Hỏa', icon: '🔥', label: 'Hành Hỏa',
+                    capW: 'Hỏa Dương bắt được:', capB: 'Hắc Nham bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xff5a1a, particlePalette: [0xff4500, 0xff9500, 0xffe066],
                     toast: '🔥 Dung nham núi lửa đang bùng cháy khắp đấu trường!'
                 };
             }
+            if (mode === 'metal') {
+                return {
+                    title: 'Cờ Vua Hành Kim', icon: '⚔️', label: 'Hành Kim',
+                    capW: 'Bạch Kim bắt được:', capB: 'Thép Huyền bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xffe082, particlePalette: [0xffe082, 0xe2ecf7, 0xb8c9db],
+                    toast: '⚔️ Ánh sáng bạch kim & kiếm khí đang hội tụ!'
+                };
+            }
+            if (mode === 'wood') {
+                return {
+                    title: 'Cờ Vua Hành Mộc', icon: '🌿', label: 'Hành Mộc',
+                    capW: 'Ngọc Mộc bắt được:', capB: 'Hắc Mộc bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0x52ff96, particlePalette: [0x52ff96, 0xa8ff78, 0xffe680],
+                    toast: '🌿 Linh khí cổ mộc đang lan tỏa sức sống xanh biếc!'
+                };
+            }
+            if (mode === 'water') {
+                return {
+                    title: 'Cờ Vua Hành Thủy', icon: '💧', label: 'Hành Thủy',
+                    capW: 'Thủy Ngọc bắt được:', capB: 'Hải Lam bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0x4de8ff, particlePalette: [0x4de8ff, 0x99f2ff, 0xffffff],
+                    toast: '💧 Dòng chảy thủy cung đang bao phủ đấu trường!'
+                };
+            }
+            if (mode === 'earth') {
+                return {
+                    title: 'Cờ Vua Hành Thổ', icon: '🪨', label: 'Hành Thổ',
+                    capW: 'Sa Thạch bắt được:', capB: 'Bazan Cổ bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xffc24d, particlePalette: [0xffc24d, 0xe8a848, 0xfff0b8],
+                    toast: '🪨 Sức mạnh hoàng thổ & kim tự tháp cổ đang trỗi dậy!'
+                };
+            }
             return {
-                title: 'Cờ Vua Rừng Cổ Thụ',
-                icon: '🌲',
-                label: 'Rừng Cổ Thụ',
-                capW: 'Bạch Dương bắt được:',
-                capB: 'Gỗ Mun bắt được:',
-                defaultThemeIdx: 0,
-                edgeHex: 0x7dff78,
-                particlePalette: [0x69ff88, 0xc8ff66, 0xffe17a],
+                title: 'Cờ Vua Rừng Cổ Thụ', icon: '🌲', label: 'Rừng Cổ Thụ',
+                capW: 'Bạch Dương bắt được:', capB: 'Gỗ Mun bắt được:', defaultThemeIdx: 0,
+                edgeHex: 0x7dff78, particlePalette: [0x69ff88, 0xc8ff66, 0xffe17a],
                 toast: '🌿 Khu rừng cổ thụ xanh mát đang bừng tỉnh!'
             };
         }
@@ -4796,6 +5237,10 @@
             const isSummer = (mode === 'summer');
             const isSpring = (mode === 'spring');
             const isFire = (mode === 'fire');
+            const isMetal = (mode === 'metal');
+            const isWater = (mode === 'water');
+            const isEarth = (mode === 'earth');
+            const isWood = (mode === 'wood');
             const fogBoost = isRaining ? 0.007 : 0;
             return {
                 themeObj: t,
@@ -4812,14 +5257,14 @@
                 mushroomGlow: t.mushroomGlow,
                 sunbeamOpacity: isRaining ? 0 : t.sunbeamOpacity,
                 particleColor: new THREE.Color(t.particleColor),
-                particleSize: isXmas ? 0.24 : (isFire ? 0.23 : (isSpring ? 0.22 : (isSummer ? 0.2 : 0.16))),
-                streamColor: new THREE.Color(isXmas ? 0xc2ecff : (isFire ? 0xff7722 : (isSummer ? 0x3ee2f2 : (isSpring ? 0x7bdce6 : 0x67d4dc)))),
-                groundRoughness: isXmas ? 0.72 : (isFire ? 0.85 : (isSummer ? 0.88 : (isSpring ? 0.9 : 0.95))),
-                streamRoughness: isXmas ? 0.08 : (isFire ? 0.22 : (isSummer ? 0.1 : 0.14)),
-                streamMetalness: isXmas ? 0.45 : (isFire ? 0.15 : (isSummer ? 0.28 : 0.35)),
-                streamOpacity: isXmas ? 0.92 : (isFire ? 0.96 : (isSummer ? 0.88 : 0.86)),
-                lightAccent: new THREE.Color(isXmas ? 0xf6c94c : (isFire ? 0xff7b29 : (isSummer ? 0x2ec4b6 : (isSpring ? 0xf28cb3 : 0xd9b159)))),
-                darkAccent: new THREE.Color(isXmas ? 0xffd269 : (isFire ? 0xff4500 : (isSummer ? 0xffca3a : (isSpring ? 0xffd166 : 0x52a86b))))
+                particleSize: isXmas ? 0.24 : (isFire || isWater ? 0.23 : (isSpring ? 0.22 : (isSummer ? 0.2 : 0.18))),
+                streamColor: new THREE.Color(isXmas ? 0xc2ecff : (isFire ? 0xff7722 : (isMetal ? 0xc7d9eb : (isEarth ? 0xe0a852 : (isWater || isSummer ? 0x3ee2f2 : (isSpring || isWood ? 0x7bdce6 : 0x67d4dc)))))),
+                groundRoughness: isMetal ? 0.35 : (isXmas ? 0.72 : (isWater ? 0.45 : 0.9)),
+                streamRoughness: isMetal ? 0.12 : (isXmas ? 0.08 : (isFire ? 0.22 : 0.12)),
+                streamMetalness: isMetal ? 0.85 : (isXmas ? 0.45 : (isFire ? 0.15 : 0.32)),
+                streamOpacity: isFire || isMetal || isEarth ? 0.96 : (isXmas ? 0.92 : 0.88),
+                lightAccent: new THREE.Color(isMetal ? 0xffd15c : (isWood ? 0x45e082 : (isWater ? 0x38d4ff : (isEarth ? 0xe6a139 : (isXmas ? 0xf6c94c : (isFire ? 0xff7b29 : (isSummer ? 0x2ec4b6 : (isSpring ? 0xf28cb3 : 0xd9b159)))))))),
+                darkAccent: new THREE.Color(isMetal ? 0xc2d4eb : (isWood ? 0x7dff9e : (isWater ? 0x80ecff : (isEarth ? 0xffc85c : (isXmas ? 0xffd269 : (isFire ? 0xff4500 : (isSummer ? 0xffca3a : (isSpring ? 0xffd166 : 0x52a86b))))))))
             };
         }
 
@@ -4908,6 +5353,18 @@
             } else if (worldTheme === 'fire') {
                 document.getElementById('weather-icon').textContent = isRaining ? '☄️' : '🔥';
                 document.getElementById('weather-label').textContent = isRaining ? 'Mưa thiên thạch' : 'Gió nóng';
+            } else if (worldTheme === 'metal') {
+                document.getElementById('weather-icon').textContent = isRaining ? '⚡' : '⚔️';
+                document.getElementById('weather-label').textContent = isRaining ? 'Mưa kiếm khí' : 'Trời trong';
+            } else if (worldTheme === 'wood') {
+                document.getElementById('weather-icon').textContent = isRaining ? '🌧️' : '🌿';
+                document.getElementById('weather-label').textContent = isRaining ? 'Mưa linh mộc' : 'Gió rừng';
+            } else if (worldTheme === 'water') {
+                document.getElementById('weather-icon').textContent = isRaining ? '🌊' : '💧';
+                document.getElementById('weather-label').textContent = isRaining ? 'Bão đại dương' : 'Biển êm';
+            } else if (worldTheme === 'earth') {
+                document.getElementById('weather-icon').textContent = isRaining ? '🌪️' : '🪨';
+                document.getElementById('weather-label').textContent = isRaining ? 'Bão cát' : 'Nắng khô';
             } else {
                 document.getElementById('weather-icon').textContent = isRaining ? '🌧️' : '🍃';
                 document.getElementById('weather-label').textContent = isRaining ? 'Mưa rừng' : 'Quang đãng';
@@ -4930,6 +5387,10 @@
             document.body.classList.toggle('summer-ui', mode === 'summer');
             document.body.classList.toggle('spring-ui', mode === 'spring');
             document.body.classList.toggle('fire-ui', mode === 'fire');
+            document.body.classList.toggle('metal-ui', mode === 'metal');
+            document.body.classList.toggle('wood-ui', mode === 'wood');
+            document.body.classList.toggle('water-ui', mode === 'water');
+            document.body.classList.toggle('earth-ui', mode === 'earth');
         }
 
         function syncWorldDropdownUI(mode) {
@@ -5706,6 +6167,28 @@
                 });
             }
 
+            // Hoạt ảnh riêng cho Hành Kim, Mộc, Thủy, Thổ
+            if (metalOnlyGroup.visible) {
+                metalSpinObjs.forEach(obj => { obj.rotation.y += dt * (obj.userData.speed || 0.8); obj.rotation.x = Math.sin(elapsed * 0.8) * 0.35; });
+            }
+            if (woodOnlyGroup.visible) {
+                woodGlowOrbs.forEach(orb => {
+                    orb.position.y = orb.userData.baseY + Math.sin(elapsed * 2.2 + orb.userData.phase) * 0.25;
+                    orb.rotation.y = elapsed * 0.9 + orb.userData.phase;
+                });
+            }
+            if (waterOnlyGroup.visible) {
+                waterFloatObjs.forEach(obj => {
+                    obj.position.y = obj.userData.baseY + Math.sin(elapsed * 1.9 + obj.userData.phase) * 0.22;
+                });
+            }
+            if (earthOnlyGroup.visible) {
+                earthFloatCrystals.forEach(c => {
+                    c.position.y = c.userData.baseY + Math.sin(elapsed * 1.8 + c.userData.phase) * 0.18;
+                    c.rotation.y = elapsed * 0.75 + c.userData.phase;
+                });
+            }
+
             // Nước suối / dung nham chảy và chậm dần rồi đóng băng khi sang Giáng Sinh
             const flowFactor = 1.0 - currentIceFactor;
             if (flowFactor > 0.01) {
@@ -5713,6 +6196,8 @@
                 if (themeAssets.tropicalWaterTex) themeAssets.tropicalWaterTex.offset.x -= dt * 0.18 * flowFactor;
                 if (themeAssets.springWaterTex) themeAssets.springWaterTex.offset.x -= dt * 0.16 * flowFactor;
                 if (themeAssets.fireLavaTex) themeAssets.fireLavaTex.offset.x -= dt * 0.11 * flowFactor;
+                if (themeAssets.metalStreamTex) themeAssets.metalStreamTex.offset.x -= dt * 0.15 * flowFactor;
+                if (themeAssets.earthStreamTex) themeAssets.earthStreamTex.offset.x -= dt * 0.12 * flowFactor;
                 waterRipples.forEach(rip => {
                     const cycle = (elapsed * 0.55 + rip.userData.phase) % 1;
                     rip.scale.setScalar(0.6 + cycle * 2.1);
@@ -5756,11 +6241,19 @@
             buildSummerEnvironment();
             buildSpringEnvironment();
             buildFireEnvironment();
+            buildMetalEnvironment();
+            buildWoodEnvironment();
+            buildWaterEnvironment();
+            buildEarthEnvironment();
             prepareGroupForWave(forestOnlyGroup);
             prepareGroupForWave(christmasOnlyGroup);
             prepareGroupForWave(summerOnlyGroup);
             prepareGroupForWave(springOnlyGroup);
             prepareGroupForWave(fireOnlyGroup);
+            prepareGroupForWave(metalOnlyGroup);
+            prepareGroupForWave(woodOnlyGroup);
+            prepareGroupForWave(waterOnlyGroup);
+            prepareGroupForWave(earthOnlyGroup);
             buildTransitionFX();
             buildChessBoard();
             buildForestParticles();
