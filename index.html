@@ -6941,7 +6941,7 @@
 
             statusBar.classList.remove('check-pulse');
 
-            const sideMeta = {
+            const sideMetaMap = {
                 forest: {
                     white: 'Gỗ Bạch Dương (Trắng)',
                     black: 'Gỗ Mun (Đen)',
@@ -7011,8 +7011,16 @@
                     ai: 'Vua Ba Tư AI (Đen)',
                     thinking: 'Vua Ba Tư đang suy tính nước đi...',
                     blackDot: 'w-3.5 h-3.5 rounded-full bg-indigo-950 border-2 border-amber-300 shadow-sm shrink-0'
+                },
+                papercraft: {
+                    white: 'Giấy Kem (Trắng)',
+                    black: 'Giấy Than (Đen)',
+                    ai: 'Nghệ Nhân AI (Đen)',
+                    thinking: 'Nghệ Nhân AI đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-amber-300 shadow-sm shrink-0'
                 }
-            }[worldTheme];
+            };
+            const sideMeta = sideMetaMap[worldTheme] || sideMetaMap.forest;
 
             if (engine.turn === 'w') {
                 turnDot.className = 'w-3.5 h-3.5 rounded-full bg-amber-100 border-2 border-amber-400 shadow-sm shrink-0';
@@ -7053,7 +7061,7 @@
             const desc = document.getElementById('gameover-desc');
             const emoji = document.getElementById('gameover-emoji');
 
-            const copy = {
+            const copyMap = {
                 forest: {
                     winEmoji: '👑', drawEmoji: '🌿',
                     wWin: 'Phe Gỗ Bạch Dương (Trắng) đã làm chủ khu rừng cổ thụ!',
@@ -7113,8 +7121,15 @@
                     wWin: 'Phe Ngọc Hoàng Kim (Trắng) đã làm chủ cung điện Ba Tư!',
                     bWin: 'Phe Lam Lưu Ly (Đen) đã giành chiến thắng huyền thoại!',
                     draw: 'Đêm Nghìn Lẻ Một Đêm yên bình — không bên nào có thể chiếu bí.'
+                },
+                papercraft: {
+                    winEmoji: '✂️', drawEmoji: '📖',
+                    wWin: 'Phe Giấy Kem (Trắng) đã làm chủ cuốn sách Pop-Up 3D!',
+                    bWin: 'Phe Giấy Than (Đen) đã giành chiến thắng thủ công tuyệt đẹp!',
+                    draw: 'Trang truyện giấy khép lại hòa bình — không bên nào có thể chiếu bí.'
                 }
-            }[worldTheme];
+            };
+            const copy = copyMap[worldTheme] || copyMap.forest;
 
             if (engine.status === 'checkmate') {
                 emoji.textContent = copy.winEmoji;
