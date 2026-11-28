@@ -711,6 +711,7 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
     import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
     (function() {
         'use strict';
@@ -6821,6 +6822,8 @@
         const ROYAL3D_CACHE = {};
         const ROYAL3D_LOADING = {};
         const ROYAL3D_MAT_CACHE = {};
+        const ROYAL3D_QUEUE = [];
+        let royal3dQueueRunning = false;
         let royal3dRefreshTimer = null;
 
         function scheduleRoyal3DRefresh() {
@@ -6832,14 +6835,65 @@
                     if (typeof rebuildKnollingIfActive === 'function') {
                         rebuildKnollingIfActive(worldTheme, 'royal3d');
                     }
+                    if (typeof renderer.compileAsync === 'function') {
+                        try { renderer.compileAsync(scene, camera).catch(() => {}); } catch (_) {}
+                    }
                 }
             }, 80);
         }
 
-        function ensureRoyal3DModelLoaded(type) {
+        function tryMergeRoyal3DMeshes(root) {
+            root.updateMatrixWorld(true);
+            const geos = [];
+            let firstMat = null;
+            let canMerge = true;
+            root.traverse(ch => {
+                if (!ch.isMesh || !ch.geometry) return;
+                if (Array.isArray(ch.material)) { canMerge = false; return; }
+                if (!firstMat) firstMat = ch.material;
+                else if (ch.material !== firstMat) { canMerge = false; return; }
+                let g = ch.geometry.clone();
+                if (g.index) g = g.toNonIndexed();
+                g.applyMatrix4(ch.matrixWorld);
+                if (!g.attributes.normal) g.computeVertexNormals();
+                geos.push(g);
+            });
+            if (!canMerge || geos.length <= 1 || !firstMat) {
+                geos.forEach(g => g.dispose());
+                return root;
+            }
+            try {
+                // Giữ các thuộc tính chung (position, normal, uv) để mergeGeometries luôn thành công
+                const commonKeys = ['position', 'normal', 'uv'].filter(k => geos.every(g => !!g.attributes[k]));
+                geos.forEach(g => {
+                    Object.keys(g.attributes).forEach(k => {
+                        if (!commonKeys.includes(k)) g.deleteAttribute(k);
+                    });
+                });
+                const merged = mergeGeometries(geos, false);
+                geos.forEach(g => g.dispose());
+                if (merged) {
+                    const mergedMesh = new THREE.Mesh(merged, firstMat);
+                    const grp = new THREE.Group();
+                    grp.add(mergedMesh);
+                    return grp;
+                }
+            } catch (e) {
+                geos.forEach(g => g.dispose());
+            }
+            return root;
+        }
+
+        function pumpRoyal3DQueue() {
+            if (royal3dQueueRunning || ROYAL3D_QUEUE.length === 0) return;
+            royal3dQueueRunning = true;
+            const type = ROYAL3D_QUEUE.shift();
             const url = ROYAL3D_FILES[type];
-            if (!url || ROYAL3D_CACHE[type] || ROYAL3D_LOADING[type]) return;
-            ROYAL3D_LOADING[type] = true;
+            if (!url || ROYAL3D_CACHE[type]) {
+                royal3dQueueRunning = false;
+                setTimeout(pumpRoyal3DQueue, 70);
+                return;
+            }
             royal3dLoader.load(
                 url,
                 (gltf) => {
@@ -6858,16 +6912,30 @@
                     root.scale.setScalar(s);
                     root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
                     wrapper.add(root);
-                    ROYAL3D_CACHE[type] = wrapper;
+
+                    // Hợp nhất các lưới con thành 1 Mesh duy nhất để giảm Draw Calls
+                    ROYAL3D_CACHE[type] = tryMergeRoyal3DMeshes(wrapper);
                     ROYAL3D_LOADING[type] = false;
                     scheduleRoyal3DRefresh();
+                    royal3dQueueRunning = false;
+                    setTimeout(pumpRoyal3DQueue, 70);
                 },
                 undefined,
                 (err) => {
                     ROYAL3D_LOADING[type] = false;
+                    royal3dQueueRunning = false;
                     console.warn('Royal 3D GLB load failed:', url, err);
+                    setTimeout(pumpRoyal3DQueue, 70);
                 }
             );
+        }
+
+        function ensureRoyal3DModelLoaded(type) {
+            const url = ROYAL3D_FILES[type];
+            if (!url || ROYAL3D_CACHE[type] || ROYAL3D_LOADING[type]) return;
+            ROYAL3D_LOADING[type] = true;
+            ROYAL3D_QUEUE.push(type);
+            pumpRoyal3DQueue();
         }
 
         const ROYAL3D_THEME_PALETTES = {
@@ -6917,8 +6985,8 @@
                                 ROYAL3D_MAT_CACHE[matKey] = sharedMat;
                             }
                             ch.material = sharedMat;
-                            ch.castShadow = true;
-                            ch.receiveShadow = true;
+                            ch.castShadow = !deviceProfile.isMobile;
+                            ch.receiveShadow = false;
                         }
                     });
                     // Căn chuẩn hướng quay mặt cho từng quân để 2 phe luôn đối diện nhau
