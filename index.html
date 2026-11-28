@@ -6082,6 +6082,100 @@
             scene.add(boardGroup);
         }
 
+        // =========================================================================
+        // 10A. HIỆU ỨNG LẬT ĐỔI 3D THEO LÀN SÓNG KHI ĐỔI MẪU CỜ HOẶC CHỦ ĐỀ
+        // =========================================================================
+        const pieceFlipState = {
+            active: false,
+            phase: 0, // 1 = lật úp cũ, 2 = lật ngửa mới
+            elapsed: 0,
+            onMidpoint: null
+        };
+
+        function triggerPiecesFlipSwap(onMidpoint = null) {
+            pieceFlipState.active = true;
+            pieceFlipState.phase = 1;
+            pieceFlipState.elapsed = 0;
+            pieceFlipState.onMidpoint = onMidpoint;
+            piecesGroup.children.forEach(mesh => {
+                const r = mesh.userData.r ?? 0;
+                const c = mesh.userData.c ?? 0;
+                mesh.userData.flipDelay = (r + c) * 0.022;
+                mesh.userData.flipBaseY = mesh.position.y;
+            });
+            SoundFX.playSelect();
+        }
+
+        function updatePieceFlipSwap(dt) {
+            if (!pieceFlipState.active) return;
+            pieceFlipState.elapsed += dt;
+            const halfDur = 0.24;
+            const maxDelay = 14 * 0.022;
+
+            if (pieceFlipState.phase === 1) {
+                let allDone = true;
+                piecesGroup.children.forEach(mesh => {
+                    const delay = mesh.userData.flipDelay || 0;
+                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / halfDur));
+                    if (t < 1) allDone = false;
+                    const ease = t * t;
+                    mesh.rotation.x = ease * (Math.PI * 0.5);
+                    mesh.position.y = (mesh.userData.flipBaseY ?? BOARD_TOP_Y) + Math.sin(t * Math.PI * 0.5) * 0.52;
+                    const sc = Math.max(0.06, 1 - ease * 0.85);
+                    mesh.scale.set(1, sc, 1);
+                });
+
+                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.04) {
+                    if (typeof pieceFlipState.onMidpoint === 'function') {
+                        pieceFlipState.onMidpoint();
+                        pieceFlipState.onMidpoint = null;
+                    }
+                    pieceFlipState.phase = 2;
+                    pieceFlipState.elapsed = 0;
+                    piecesGroup.children.forEach(mesh => {
+                        const r = mesh.userData.r ?? 0;
+                        const c = mesh.userData.c ?? 0;
+                        mesh.userData.flipDelay = (r + c) * 0.022;
+                        mesh.userData.flipBaseY = mesh.position.y;
+                        mesh.rotation.x = -Math.PI * 0.5;
+                        mesh.scale.set(1, 0.08, 1);
+                    });
+                }
+            } else if (pieceFlipState.phase === 2) {
+                let allDone = true;
+                piecesGroup.children.forEach(mesh => {
+                    const delay = mesh.userData.flipDelay || 0;
+                    const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / (halfDur + 0.06)));
+                    if (t < 1) allDone = false;
+                    // Ease-out back (nảy nhẹ kiểu pop-up khi đứng thẳng)
+                    const inv = 1 - t;
+                    const ease = 1 - inv * inv * inv;
+                    const overshoot = Math.sin(t * Math.PI) * 0.12;
+                    mesh.rotation.x = -Math.PI * 0.5 * (1 - ease);
+                    mesh.position.y = (mesh.userData.flipBaseY ?? BOARD_TOP_Y) + Math.sin(t * Math.PI) * 0.42;
+                    const scY = Math.min(1.12, 0.08 + ease * 0.92 + overshoot);
+                    mesh.scale.set(1, t >= 1 ? 1 : scY, 1);
+                    if (t >= 1) {
+                        mesh.rotation.x = 0;
+                        mesh.position.y = mesh.userData.flipBaseY ?? BOARD_TOP_Y;
+                        mesh.scale.set(1, 1, 1);
+                    }
+                });
+
+                if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.12) {
+                    piecesGroup.children.forEach(mesh => {
+                        mesh.rotation.x = 0;
+                        mesh.position.y = mesh.userData.flipBaseY ?? BOARD_TOP_Y;
+                        mesh.scale.set(1, 1, 1);
+                    });
+                    pieceFlipState.active = false;
+                    pieceFlipState.phase = 0;
+                    requestShadowUpdate();
+                }
+            }
+            requestShadowUpdate();
+        }
+
         function syncPiecesFromEngine() {
             // Xóa toàn bộ mesh cũ và dựng lại theo trạng thái engine
             while (piecesGroup.children.length > 0) {
@@ -7317,6 +7411,7 @@
             transitionState.elapsed = 0;
             transitionState.piecesRebuilt = false;
             transitionState.active = true;
+            triggerPiecesFlipSwap(null);
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
             setMorphMaterialsPair(prevWorld, nextMode);
@@ -8264,7 +8359,10 @@
                     const chk = btn.querySelector('.piece-style-check');
                     if (chk) chk.classList.toggle('hidden', !isSel);
                 });
-                syncPiecesFromEngine();
+                triggerPiecesFlipSwap(() => {
+                    pieceStyle = chosen;
+                    syncPiecesFromEngine();
+                });
                 showToast(meta.toast);
             });
         });
@@ -8392,6 +8490,9 @@
                     burstParticles.splice(i, 1);
                 }
             }
+
+            // Hiệu ứng lật đổi 3D theo làn sóng khi đổi mẫu cờ / chủ đề
+            updatePieceFlipSwap(dt);
 
             // Bước mô phỏng vật lý cứng Rapier3D (chỉ chạy on-demand khi có mảnh vỡ / quân cờ đang bay)
             if (rapierWorld && activeRapierBodies.size > 0) {
