@@ -4759,9 +4759,8 @@
                 const z = Math.sin(a) * dist;
                 const tree = new THREE.Group();
                 const faceMat = treeMats[idx % treeMats.length];
-                const pair = [faceMat, cutEdgeMat];
-                const c1 = new THREE.Mesh(pineGeo, pair);
-                const c2 = new THREE.Mesh(pineGeo, pair);
+                const c1 = new THREE.Mesh(pineGeo, faceMat);
+                const c2 = new THREE.Mesh(pineGeo, faceMat);
                 c2.rotation.y = Math.PI / 2;
                 tree.add(c1, c2);
                 const s = 0.85 + ((idx * 13) % 10) * 0.08;
@@ -5481,7 +5480,7 @@
                 metalness: 0.0
             });
 
-            const bundle = { faceMat, cutEdgeMat, baseMat, accentPaperMat, cardPair: [faceMat, cutEdgeMat], basePair: [baseMat, cutEdgeMat], accentPair: [accentPaperMat, cutEdgeMat] };
+            const bundle = { faceMat, cutEdgeMat, baseMat, accentPaperMat, cardPair: faceMat, basePair: baseMat, accentPair: accentPaperMat };
             PAPERCRAFT_CACHE.mats.set(key, bundle);
             return bundle;
         }
@@ -9127,7 +9126,11 @@
                 rainSystem.geometry.attributes.position.needsUpdate = true;
             }
 
-            renderer.render(scene, camera);
+            try {
+                renderer.render(scene, camera);
+            } catch (e) {
+                console.warn('WebGPU render frame skipped:', e);
+            }
         }
 
         // Khởi tạo WebGPU Renderer (tự động fallback WebGL2 nếu trình duyệt chưa hỗ trợ)
