@@ -8917,66 +8917,34 @@
         }
 
         // =========================================================================
-        // 11B. THẾ GIỚI 3D: ĐẤU TRƯỜNG LA MÃ (COLOSSEUM — GLB + TỐI ƯU 60 FPS)
+        // 11B. THẾ GIỚI 3D: ĐẤU TRƯỜNG LA MÃ NGUYÊN KHỐI (HYPER3D 1K GLB — 60 FPS)
         // =========================================================================
         const colosseumFlameMeshes = [];
         function buildColosseumEnvironment() {
             colosseumFlameMeshes.length = 0;
 
-            // Sàn cát đấu trường tròn + tường rào đá cẩm thạch thấp quanh bàn cờ
-            const arenaRing = new THREE.Mesh(
-                new THREE.RingGeometry(6.8, 17.5, 48),
-                new THREE.MeshStandardMaterial({ color: 0xd9b882, roughness: 0.92, metalness: 0.04 })
-            );
-            arenaRing.rotation.x = -Math.PI / 2;
-            arenaRing.position.y = 0.02;
-            arenaRing.receiveShadow = true;
-            colosseumOnlyGroup.add(arenaRing);
-
-            const podiumWall = new THREE.Mesh(
-                new THREE.CylinderGeometry(14.6, 15.0, 1.35, 36, 1, true),
-                new THREE.MeshStandardMaterial({ color: 0xcab08a, roughness: 0.85, side: THREE.DoubleSide })
-            );
-            podiumWall.position.y = 0.67;
-            colosseumOnlyGroup.add(podiumWall);
-
-            // Cờ hiệu Đế Quốc La Mã (đỏ thẫm + viền vàng) treo quanh đấu trường
-            const bannerGeo = new THREE.PlaneGeometry(0.95, 2.3);
-            const bannerMat = new THREE.MeshStandardMaterial({ color: 0x8c1919, roughness: 0.72, side: THREE.DoubleSide });
-            const trimGeo = new THREE.PlaneGeometry(1.0, 0.14);
-            const trimMat = new THREE.MeshStandardMaterial({ color: 0xe8b948, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide });
-            for (let i = 0; i < 8; i++) {
-                const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
-                const bGroup = new THREE.Group();
-                const b = new THREE.Mesh(bannerGeo, bannerMat);
-                const t1 = new THREE.Mesh(trimGeo, trimMat);
-                t1.position.y = 1.05;
-                const t2 = new THREE.Mesh(trimGeo, trimMat);
-                t2.position.y = -1.05;
-                bGroup.add(b, t1, t2);
-                bGroup.position.set(Math.sin(ang) * 14.35, 2.6, Math.cos(ang) * 14.35);
-                bGroup.lookAt(0, 2.6, 0);
-                colosseumOnlyGroup.add(bGroup);
-            }
-
-            // Nạp lười 2 mẫu GLB tối ưu (tổng chỉ 1.5 MB): 16 vòm đấu trường 2 tầng + 4 đài lửa đồng
-            royal3dLoader.load('models/colosseum_arch.glb', (gltf) => {
-                const archRoot = gltf.scene;
-                const box = new THREE.Box3().setFromObject(archRoot);
+            // Nạp nguyên khối Đấu Trường La Mã phục chế 3 tầng (models/colosseum_full.glb — 1.03 MB WebP 1K)
+            royal3dLoader.load('models/colosseum_full.glb', (gltf) => {
+                const colRoot = gltf.scene;
+                const box = new THREE.Box3().setFromObject(colRoot);
                 const size = new THREE.Vector3();
                 const center = new THREE.Vector3();
                 box.getSize(size);
                 box.getCenter(center);
-                const targetH = 5.8;
-                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
 
-                const archTemplate = new THREE.Group();
-                archRoot.scale.setScalar(s);
-                archRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-                archRoot.traverse(ch => {
+                // Phóng to đấu trường để sân cát trung tâm ôm trọn bàn cờ 8x8 (~46 đơn vị đường kính ngoài)
+                const maxXZ = Math.max(size.x, size.z, 0.001);
+                const targetDiameter = 46.0;
+                const s = targetDiameter / maxXZ;
+
+                const colWrapper = new THREE.Group();
+                colRoot.scale.setScalar(s);
+                // Căn tâm tại (0, 0) và hạ sàn cát đấu trường ngay dưới mặt bàn cờ
+                colRoot.position.set(-center.x * s, -box.min.y * s - 0.55, -center.z * s);
+                colRoot.traverse(ch => {
                     if (ch.isMesh) {
                         ch.castShadow = false;
-                        ch.receiveShadow = false;
+                        ch.receiveShadow = true;
                         if (ch.material) {
                             ch.material.metalness = 0.08;
                             ch.material.roughness = 0.78;
@@ -8987,28 +8955,13 @@
                         }
                     }
                 });
-                archTemplate.add(archRoot);
-
-                // Tầng 1: 16 vòm đá bao quanh bán kính 15.6
-                const numArches = 16;
-                for (let i = 0; i < numArches; i++) {
-                    const ang = (i / numArches) * Math.PI * 2;
-                    const arch1 = archTemplate.clone(true);
-                    arch1.position.set(Math.sin(ang) * 15.6, 0.0, Math.cos(ang) * 15.6);
-                    arch1.lookAt(0, 0, 0);
-                    colosseumOnlyGroup.add(arch1);
-
-                    // Tầng 2: 16 vòm xếp tầng cao tạo dáng Colosseum 2 tầng hùng vĩ
-                    const arch2 = archTemplate.clone(true);
-                    arch2.position.set(Math.sin(ang) * 16.2, 5.55, Math.cos(ang) * 16.2);
-                    arch2.lookAt(0, 5.55, 0);
-                    arch2.scale.setScalar(0.96);
-                    colosseumOnlyGroup.add(arch2);
-                }
+                colWrapper.add(colRoot);
+                colosseumOnlyGroup.add(colWrapper);
                 prepareGroupForWave(colosseumOnlyGroup);
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
+            // Giữ 4 đài lửa đồng La Mã (350 KB) đặt ở 4 góc bàn cờ kèm lửa bập bùng
             royal3dLoader.load('models/roman_brazier.glb', (gltf) => {
                 const brRoot = gltf.scene;
                 const box = new THREE.Box3().setFromObject(brRoot);
@@ -9038,7 +8991,6 @@
                 });
                 brTemplate.add(brRoot);
 
-                // 4 đài lửa ở 4 góc đấu trường kèm ngọn lửa phát sáng
                 const flameGeo = new THREE.ConeGeometry(0.36, 0.95, 7);
                 const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.9 });
                 const coreGeo = new THREE.ConeGeometry(0.2, 0.62, 6);
