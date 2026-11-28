@@ -6741,6 +6741,8 @@
             jelly:      { wTint: 0xfff2ff, wEmit: 0x6b4770, bTint: 0x7a5796, bEmit: 0x351e4a }
         };
 
+        const ROYAL3D_BASE_YAW = { k: 0, q: Math.PI, r: 0, b: Math.PI, n: 0, p: Math.PI };
+
         function buildRoyal3DPieceBody(group, type, color, theme) {
             if (ROYAL3D_FILES[type]) {
                 ensureRoyal3DModelLoaded(type);
@@ -6748,6 +6750,7 @@
                 if (cached) {
                     const pal = ROYAL3D_THEME_PALETTES[theme] || ROYAL3D_THEME_PALETTES.forest;
                     const clone = cached.clone(true);
+                    const isKing = (type === 'k');
                     clone.traverse(ch => {
                         if (ch.isMesh && ch.material) {
                             ch.material = ch.material.clone();
@@ -6755,29 +6758,33 @@
                             const tintHex = isWhite ? pal.wTint : pal.bTint;
                             const emitHex = isWhite ? pal.wEmit : pal.bEmit;
 
-                            // Tăng độ sáng & phủ tông màu theo từng chủ đề (giữ nguyên vân điêu khắc GLB)
+                            // Đồng bộ độ sáng giữa king.glb (TRELLIS) và 5 quân Hyper3D để không bị cháy sáng hay lệch tông
                             if (ch.material.color) {
                                 ch.material.color.setHex(tintHex);
-                                if (isWhite) ch.material.color.multiplyScalar(1.38);
-                                else ch.material.color.multiplyScalar(0.92);
+                                if (isWhite) {
+                                    ch.material.color.multiplyScalar(isKing ? 1.24 : 0.92);
+                                } else {
+                                    ch.material.color.multiplyScalar(isKing ? 1.05 : 0.78);
+                                }
                             }
                             if (ch.material.emissive) {
                                 ch.material.emissive.setHex(emitHex);
-                                ch.material.emissiveIntensity = isWhite ? 0.34 : 0.28;
+                                ch.material.emissiveIntensity = isWhite ? (isKing ? 0.24 : 0.14) : (isKing ? 0.22 : 0.15);
                             }
-                            // Giảm metalness quá cao từ GLB để không bị tối khi không có HDR envMap
+                            // Giữ độ bóng vừa phải để nổi rõ chi tiết điêu khắc & ánh kim
                             if (typeof ch.material.metalness === 'number') {
-                                ch.material.metalness = isWhite ? 0.16 : 0.28;
+                                ch.material.metalness = isWhite ? 0.18 : 0.28;
                             }
                             if (typeof ch.material.roughness === 'number') {
-                                ch.material.roughness = isWhite ? 0.42 : 0.36;
+                                ch.material.roughness = isWhite ? 0.44 : 0.38;
                             }
                             ch.castShadow = true;
                             ch.receiveShadow = true;
                         }
                     });
-                    // Phe Đen quay mặt đối diện Phe Trắng
-                    if (color === 'b') clone.rotation.y = Math.PI;
+                    // Căn chuẩn hướng quay mặt cho từng quân để 2 phe luôn đối diện nhau
+                    const baseYaw = ROYAL3D_BASE_YAW[type] || 0;
+                    clone.rotation.y = baseYaw + (color === 'b' ? Math.PI : 0);
                     group.add(clone);
                     return;
                 }
