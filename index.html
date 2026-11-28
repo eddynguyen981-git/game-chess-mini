@@ -168,6 +168,29 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38), 0 0 14px rgba(255, 160, 204, 0.4);
         }
 
+        /* Giao diện rực cháy khi chuyển sang chủ đề Lửa */
+        body.fire-ui {
+            background-color: #1a0906;
+        }
+        body.fire-ui .forest-glass {
+            background: linear-gradient(145deg, rgba(46, 16, 10, 0.88), rgba(24, 10, 8, 0.84));
+            border-color: rgba(255, 138, 66, 0.45);
+        }
+        body.fire-ui .forest-btn {
+            background: linear-gradient(180deg, rgba(153, 45, 18, 0.92), rgba(94, 22, 10, 0.96));
+            border-color: rgba(255, 166, 92, 0.48);
+        }
+        body.fire-ui .forest-btn:hover {
+            background: linear-gradient(180deg, rgba(194, 58, 22, 0.96), rgba(122, 28, 12, 0.96));
+            border-color: rgba(255, 212, 140, 0.88);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48), 0 0 16px rgba(255, 112, 42, 0.45);
+        }
+        body.fire-ui .forest-btn.active {
+            background: linear-gradient(180deg, #e85d04, #9d0208);
+            border-color: #ffdd8a;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 136, 48, 0.48);
+        }
+
         /* Menu xổ danh sách chọn mùa / chủ đề */
         .world-dropdown {
             transform-origin: bottom center;
@@ -293,6 +316,10 @@
                     </button>
                     <button type="button" data-world="christmas" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🎄</span><span>Giáng Sinh</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="fire" class="world-option w-full text-left rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-orange-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🔥</span><span>Vùng Đất Lửa</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
                 </div>
@@ -500,6 +527,7 @@
                         christmas: ['C5', 'E5', 'G5', 'B5', 'E6', 'G6'],
                         summer: ['F4', 'A4', 'C5', 'E5', 'G5', 'C6'],
                         spring: ['E5', 'G#5', 'B5', 'C#6', 'E6', 'G#6'],
+                        fire: ['A4', 'C#5', 'E5', 'G5', 'A5', 'E6'],
                         forest: ['D5', 'F#5', 'A5', 'D6', 'E6', 'A6']
                     };
                     const notes = noteSets[targetWorld] || noteSets.forest;
@@ -507,8 +535,8 @@
                         this.chimeSynth.triggerAttackRelease(n, '8n', now + idx * 0.082);
                     });
                     // Tiếng luồng gió biển / gió phép quét ngang ngắn
-                    const startFreq = targetWorld === 'christmas' ? 1800 : (targetWorld === 'summer' ? 950 : (targetWorld === 'spring' ? 1400 : 1200));
-                    const endFreq = targetWorld === 'christmas' ? 3600 : (targetWorld === 'summer' ? 2200 : (targetWorld === 'spring' ? 2800 : 650));
+                    const startFreq = targetWorld === 'christmas' ? 1800 : (targetWorld === 'summer' ? 950 : (targetWorld === 'spring' ? 1400 : (targetWorld === 'fire' ? 600 : 1200)));
+                    const endFreq = targetWorld === 'christmas' ? 3600 : (targetWorld === 'summer' ? 2200 : (targetWorld === 'spring' ? 2800 : (targetWorld === 'fire' ? 1600 : 650)));
                     const swooshFilter = new Tone.Filter(startFreq, 'bandpass').toDestination();
                     const swooshEnv = new Tone.AmplitudeEnvelope({
                         attack: 0.22, decay: 0.75, sustain: 0.0, release: 0.4
@@ -1326,10 +1354,65 @@
             }
         ];
 
-        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas'];
-        let worldTheme = 'forest'; // 'forest' | 'spring' | 'summer' | 'christmas'
+        // Bảng ánh sáng 3 thời điểm riêng cho chủ đề Vùng Đất Lửa
+        const FIRE_THEMES = [
+            {
+                name: 'Dung nham rực',
+                icon: '🔥',
+                sky: 0x3b130c,
+                fogDensity: 0.017,
+                sunColor: 0xff7b33,
+                sunIntensity: 1.55,
+                sunPos: [14, 18, 12],
+                hemiSky: 0xff9f68,
+                hemiGround: 0x330d07,
+                hemiIntensity: 0.78,
+                lanternIntensity: 1.25,
+                postLanternIntensity: 1.65,
+                mushroomGlow: 0.9,
+                sunbeamOpacity: 0.07,
+                particleColor: 0xff8c2b
+            },
+            {
+                name: 'Bão tro núi lửa',
+                icon: '🌋',
+                sky: 0x240b09,
+                fogDensity: 0.022,
+                sunColor: 0xff4d1f,
+                sunIntensity: 1.35,
+                sunPos: [-18, 10, 14],
+                hemiSky: 0xd95338,
+                hemiGround: 0x210805,
+                hemiIntensity: 0.65,
+                lanternIntensity: 1.55,
+                postLanternIntensity: 2.0,
+                mushroomGlow: 1.2,
+                sunbeamOpacity: 0.04,
+                particleColor: 0xff5a1f
+            },
+            {
+                name: 'Đêm hỏa ngục',
+                icon: '☄️',
+                sky: 0x0f0506,
+                fogDensity: 0.024,
+                sunColor: 0xff6229,
+                sunIntensity: 0.85,
+                sunPos: [10, 16, -14],
+                hemiSky: 0x7a2315,
+                hemiGround: 0x170604,
+                hemiIntensity: 0.55,
+                lanternIntensity: 1.95,
+                postLanternIntensity: 2.35,
+                mushroomGlow: 1.5,
+                sunbeamOpacity: 0.0,
+                particleColor: 0xffaa33
+            }
+        ];
+
+        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'fire'];
+        let worldTheme = 'forest'; // 'forest' | 'spring' | 'summer' | 'christmas' | 'fire'
         let currentThemeIdx = 0;
-        let currentIceFactor = 0.0; // 0 = nước chảy (Rừng/Xuân/Hè), 1 = đóng băng (Giáng Sinh)
+        let currentIceFactor = 0.0; // 0 = nước/dung nham chảy, 1 = đóng băng (Giáng Sinh)
         const mushroomGlowMats = [];
         const lanternLights = [];
         const lanternGlowMats = [];
@@ -1344,6 +1427,9 @@
         const summerPalmTrees = [];
         const springBlossomTrees = [];
         const springFloatingLanterns = [];
+        const fireFlameMeshes = [];
+        const fireGlowLights = [];
+        const fireFloatingRocks = [];
         let xmasFireLight = null;
         let xmasFlameMeshes = [];
 
@@ -1351,35 +1437,41 @@
         const christmasOnlyGroup = new THREE.Group();
         const summerOnlyGroup = new THREE.Group();
         const springOnlyGroup = new THREE.Group();
+        const fireOnlyGroup = new THREE.Group();
         scene.add(forestOnlyGroup);
         scene.add(christmasOnlyGroup);
         scene.add(summerOnlyGroup);
         scene.add(springOnlyGroup);
+        scene.add(fireOnlyGroup);
         christmasOnlyGroup.visible = false;
         summerOnlyGroup.visible = false;
         springOnlyGroup.visible = false;
+        fireOnlyGroup.visible = false;
         const worldGroups = {
             forest: forestOnlyGroup,
             spring: springOnlyGroup,
             summer: summerOnlyGroup,
-            christmas: christmasOnlyGroup
+            christmas: christmasOnlyGroup,
+            fire: fireOnlyGroup
         };
 
-        // Tham chiếu vật liệu & texture để chuyển đổi mượt giữa 4 chủ đề
+        // Tham chiếu vật liệu & texture để chuyển đổi mượt giữa 5 chủ đề
         const themeAssets = {
-            groundMat: null, grassTex: null, snowTex: null, sandTex: null, springGrassTex: null,
-            streamMat: null, iceTex: null, tropicalWaterTex: null, springWaterTex: null,
-            frameMat: null, forestFrameTex: null, xmasFrameTex: null, summerFrameTex: null, springFrameTex: null,
-            trayMat: null, forestTrayTex: null, xmasTrayTex: null, summerTrayTex: null, springTrayTex: null,
+            groundMat: null, grassTex: null, snowTex: null, sandTex: null, springGrassTex: null, fireGroundTex: null,
+            streamMat: null, iceTex: null, tropicalWaterTex: null, springWaterTex: null, fireLavaTex: null,
+            frameMat: null, forestFrameTex: null, xmasFrameTex: null, summerFrameTex: null, springFrameTex: null, fireFrameTex: null,
+            trayMat: null, forestTrayTex: null, xmasTrayTex: null, summerTrayTex: null, springTrayTex: null, fireTrayTex: null,
             lightSqMats: [], darkSqMats: [],
             forestLightSqTex: null, forestDarkSqTex: null,
             xmasLightSqTex: null, xmasDarkSqTex: null,
             summerLightSqTex: null, summerDarkSqTex: null,
             springLightSqTex: null, springDarkSqTex: null,
+            fireLightSqTex: null, fireDarkSqTex: null,
             forestWhitePieceTex: null, forestBlackPieceTex: null,
             xmasWhitePieceTex: null, xmasBlackPieceTex: null,
             summerWhitePieceTex: null, summerBlackPieceTex: null,
-            springWhitePieceTex: null, springBlackPieceTex: null
+            springWhitePieceTex: null, springBlackPieceTex: null,
+            fireWhitePieceTex: null, fireBlackPieceTex: null
         };
 
         let sunbeamGroup = null;
@@ -1794,8 +1886,80 @@
             return tex;
         }
 
+        function createVolcanicGroundTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1f1413';
+            ctx.fillRect(0, 0, 512, 512);
+
+            const basalt = ['#2b1b19', '#170f0e', '#38211e', '#241614'];
+            for (let i = 0; i < 1600; i++) {
+                ctx.fillStyle = basalt[Math.floor(Math.random() * basalt.length)];
+                ctx.globalAlpha = 0.5;
+                ctx.beginPath();
+                ctx.arc(Math.random() * 512, Math.random() * 512, 3 + Math.random() * 11, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Khe nứt dung nham phát sáng rực rỡ trên nền đá núi lửa
+            for (let i = 0; i < 28; i++) {
+                ctx.strokeStyle = i % 2 === 0 ? '#ff4d1a' : '#ff9524';
+                ctx.globalAlpha = 0.42 + Math.random() * 0.35;
+                ctx.lineWidth = 1.5 + Math.random() * 2.5;
+                ctx.beginPath();
+                let x = Math.random() * 512;
+                let y = Math.random() * 512;
+                ctx.moveTo(x, y);
+                for (let s = 0; s < 4; s++) {
+                    x += (Math.random() - 0.5) * 85;
+                    y += (Math.random() - 0.5) * 85;
+                    ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(8, 8);
+            return tex;
+        }
+
+        function createLavaStreamTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0, '#b81d00');
+            grad.addColorStop(0.35, '#ff5900');
+            grad.addColorStop(0.5, '#ffbb29');
+            grad.addColorStop(0.65, '#ff5900');
+            grad.addColorStop(1, '#b81d00');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Vệt dung nham nóng chảy & vảy đá đen trôi trên dòng nham thạch
+            for (let i = 0; i < 55; i++) {
+                ctx.strokeStyle = i % 3 === 0 ? '#471006' : '#ffe37a';
+                ctx.globalAlpha = i % 3 === 0 ? 0.45 : 0.35;
+                ctx.lineWidth = 2 + Math.random() * 3.5;
+                ctx.beginPath();
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(x + 28, y + (Math.random() - 0.5) * 18, x + 60, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 1.5);
+            return tex;
+        }
+
         // =========================================================================
-        // 5. VẬT LIỆU QUÂN CỜ 2 PHE (RỪNG <-> XUÂN <-> HÈ <-> GIÁNG SINH)
+        // 5. VẬT LIỆU QUÂN CỜ 2 PHE (RỪNG <-> XUÂN <-> HÈ <-> GIÁNG SINH <-> LỬA)
         // =========================================================================
         themeAssets.forestWhitePieceTex = createWoodTexture('#f1e2c5', '#cfb486', 0);
         themeAssets.forestBlackPieceTex = createWoodTexture('#332018', '#170d09', 0.1);
@@ -1805,6 +1969,8 @@
         themeAssets.summerBlackPieceTex = createWoodTexture('#c74b30', '#852816', 0);
         themeAssets.springWhitePieceTex = createWoodTexture('#fff4f7', '#e8c5d1', 0);
         themeAssets.springBlackPieceTex = createWoodTexture('#5e1e36', '#330d1c', 0);
+        themeAssets.fireWhitePieceTex = createWoodTexture('#fae3c6', '#d69e66', 0);
+        themeAssets.fireBlackPieceTex = createWoodTexture('#1f100f', '#0d0606', 0);
 
         const lightWoodMat = new THREE.MeshStandardMaterial({
             map: themeAssets.forestWhitePieceTex,
@@ -1815,7 +1981,8 @@
             forest: themeAssets.forestWhitePieceTex,
             spring: themeAssets.springWhitePieceTex,
             summer: themeAssets.summerWhitePieceTex,
-            christmas: themeAssets.xmasWhitePieceTex
+            christmas: themeAssets.xmasWhitePieceTex,
+            fire: themeAssets.fireWhitePieceTex
         });
 
         const lightAccentMat = new THREE.MeshStandardMaterial({
@@ -1832,7 +1999,8 @@
             forest: themeAssets.forestBlackPieceTex,
             spring: themeAssets.springBlackPieceTex,
             summer: themeAssets.summerBlackPieceTex,
-            christmas: themeAssets.xmasBlackPieceTex
+            christmas: themeAssets.xmasBlackPieceTex,
+            fire: themeAssets.fireBlackPieceTex
         });
 
         const darkAccentMat = new THREE.MeshStandardMaterial({
@@ -1892,6 +2060,7 @@
             themeAssets.snowTex = createSnowTexture();
             themeAssets.sandTex = createSandTexture();
             themeAssets.springGrassTex = createSpringGrassTexture();
+            themeAssets.fireGroundTex = createVolcanicGroundTexture();
             const groundMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.grassTex,
                 roughness: 0.95,
@@ -1901,7 +2070,8 @@
                 forest: themeAssets.grassTex,
                 spring: themeAssets.springGrassTex,
                 summer: themeAssets.sandTex,
-                christmas: themeAssets.snowTex
+                christmas: themeAssets.snowTex,
+                fire: themeAssets.fireGroundTex
             });
             themeAssets.groundMat = groundMat;
             const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -1939,6 +2109,7 @@
             themeAssets.iceTex = createIceTexture();
             themeAssets.tropicalWaterTex = createTropicalWaterTexture();
             themeAssets.springWaterTex = createSpringWaterTexture();
+            themeAssets.fireLavaTex = createLavaStreamTexture();
             const streamMat = new THREE.MeshStandardMaterial({
                 map: streamTex,
                 color: 0x67d4dc,
@@ -1951,7 +2122,8 @@
                 forest: streamTex,
                 spring: themeAssets.springWaterTex,
                 summer: themeAssets.tropicalWaterTex,
-                christmas: themeAssets.iceTex
+                christmas: themeAssets.iceTex,
+                fire: themeAssets.fireLavaTex
             });
             themeAssets.streamMat = streamMat;
             const streamMesh = new THREE.Mesh(streamGeo, streamMat);
@@ -2258,6 +2430,7 @@
             const xmasFoliageColors = [0x1b4737, 0x235946, 0x2f6856, 0x89aba6, 0x163a2e];
             const summerFoliageColors = [0x2a8c3c, 0x3da849, 0x56bd50, 0x76cc49, 0x1f7334];
             const springFoliageColors = [0x4da852, 0x67c260, 0xf2a7c3, 0xffc2d4, 0x3b8c48];
+            const fireFoliageColors = [0x4a1c14, 0x6b2416, 0x8c3219, 0x331614, 0xa8431b];
 
             for (let i = 0; i < 66; i++) {
                 const angle = (i / 66) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
@@ -2290,7 +2463,8 @@
                             forest: new THREE.Color(foliageColors[cIdx]),
                             spring: new THREE.Color(springFoliageColors[cIdx]),
                             summer: new THREE.Color(summerFoliageColors[cIdx]),
-                            christmas: new THREE.Color(xmasFoliageColors[cIdx])
+                            christmas: new THREE.Color(xmasFoliageColors[cIdx]),
+                            fire: new THREE.Color(fireFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -2323,7 +2497,8 @@
                             forest: new THREE.Color(foliageColors[cIdx]),
                             spring: new THREE.Color(springFoliageColors[cIdx]),
                             summer: new THREE.Color(summerFoliageColors[cIdx]),
-                            christmas: new THREE.Color(xmasFoliageColors[cIdx])
+                            christmas: new THREE.Color(xmasFoliageColors[cIdx]),
+                            fire: new THREE.Color(fireFoliageColors[cIdx])
                         },
                         waveDist: Math.hypot(tx, tz)
                     };
@@ -3251,6 +3426,176 @@
             });
         }
 
+        // =========================================================================
+        // 7D. XÂY DỰNG KHUNG CẢNH VÙNG ĐẤT LỬA 3D (NÚI LỬA, CHẬU LỬA, TINH THỂ MAGMA)
+        // =========================================================================
+        function buildFireEnvironment() {
+            const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x1c1314, roughness: 0.72, metalness: 0.25 });
+            const basaltMat = new THREE.MeshStandardMaterial({ color: 0x2b1b19, roughness: 0.9 });
+            const lavaCoreMat = new THREE.MeshStandardMaterial({
+                color: 0xff6a1a,
+                emissive: 0xff4500,
+                emissiveIntensity: 1.65,
+                roughness: 0.25
+            });
+            const crystalMat = new THREE.MeshStandardMaterial({
+                color: 0xff7b29,
+                emissive: 0xff3b00,
+                emissiveIntensity: 1.2,
+                roughness: 0.2,
+                metalness: 0.35
+            });
+            const ironMat = new THREE.MeshStandardMaterial({ color: 0x292222, roughness: 0.55, metalness: 0.75 });
+
+            // 1. Hai Núi Lửa Mini 3D phun ánh sáng dung nham ở phía sau
+            function createVolcano(x, z, scale) {
+                const vGroup = new THREE.Group();
+                const cone = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.15 * scale, 3.6 * scale, 6.2 * scale, 11),
+                    basaltMat
+                );
+                cone.position.y = 3.1 * scale;
+                cone.castShadow = true;
+                cone.receiveShadow = true;
+                vGroup.add(cone);
+
+                // Miệng núi lửa rực sáng dung nham
+                const crater = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.95 * scale, 0.8 * scale, 0.35 * scale, 11),
+                    lavaCoreMat
+                );
+                crater.position.y = 6.1 * scale;
+                vGroup.add(crater);
+
+                // Ngọn lửa lớn trên đỉnh núi lửa
+                [
+                    { r: 0.65, h: 1.65, col: 0xff4500, y: 6.95 },
+                    { r: 0.42, h: 1.25, col: 0xff9500, y: 6.85 },
+                    { r: 0.24, h: 0.85, col: 0xffe066, y: 6.75 }
+                ].forEach((f, idx) => {
+                    const fl = new THREE.Mesh(
+                        new THREE.ConeGeometry(f.r * scale, f.h * scale, 7),
+                        new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.88 })
+                    );
+                    fl.position.y = f.y * scale;
+                    fl.userData = { baseY: f.y * scale, phase: idx * 1.6 + x };
+                    vGroup.add(fl);
+                    fireFlameMeshes.push(fl);
+                });
+
+                const vLight = new THREE.PointLight(0xff5a1a, 2.2, 18);
+                vLight.position.y = 7.4 * scale;
+                vLight.userData = { baseIntensity: 2.2, phase: x * 0.3 };
+                vGroup.add(vLight);
+                fireGlowLights.push(vLight);
+
+                vGroup.position.set(x, -0.9, z);
+                fireOnlyGroup.add(vGroup);
+            }
+
+            createVolcano(-11.2, -9.8, 1.15);
+            createVolcano(10.8, -10.4, 1.0);
+
+            // 2. Bốn Chậu Lửa Obsidian cháy bập bùng quanh khu vực bàn cờ
+            const brazierSpots = [
+                [-9.4, 4.2], [8.8, 5.2], [-6.8, 8.6], [5.8, 9.0]
+            ];
+            brazierSpots.forEach(([bx, bz], idx) => {
+                const br = new THREE.Group();
+                const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 1.35, 8), obsidianMat);
+                stand.position.y = 0.68;
+                stand.castShadow = true;
+                const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.38, 0.42, 8), ironMat);
+                bowl.position.y = 1.48;
+                bowl.castShadow = true;
+                const coals = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.55, 0.16, 8), lavaCoreMat);
+                coals.position.y = 1.66;
+                br.add(stand, bowl, coals);
+
+                [
+                    { r: 0.36, h: 0.95, col: 0xff4d00, y: 2.15 },
+                    { r: 0.24, h: 0.72, col: 0xff9e00, y: 2.08 },
+                    { r: 0.14, h: 0.48, col: 0xffe66d, y: 2.0 }
+                ].forEach((f, fIdx) => {
+                    const fl = new THREE.Mesh(
+                        new THREE.ConeGeometry(f.r, f.h, 6),
+                        new THREE.MeshBasicMaterial({ color: f.col, transparent: true, opacity: 0.92 })
+                    );
+                    fl.position.y = f.y;
+                    fl.userData = { baseY: f.y, phase: idx * 2.1 + fIdx * 1.4 };
+                    br.add(fl);
+                    fireFlameMeshes.push(fl);
+                });
+
+                const bLight = new THREE.PointLight(0xff6b1a, 1.4, 11);
+                bLight.position.y = 2.4;
+                bLight.userData = { baseIntensity: 1.4, phase: idx * 1.7 };
+                br.add(bLight);
+                fireGlowLights.push(bLight);
+
+                br.position.set(bx, -0.86, bz);
+                fireOnlyGroup.add(br);
+            });
+
+            // 3. Cụm Tinh Thể Đá Dung Nham phát sáng & Cột Đá Obsidian quanh gốc đại thụ
+            for (let i = 0; i < 18; i++) {
+                const a = (i / 18) * Math.PI * 2 + 0.15;
+                const r = 8.9 + (i % 3) * 1.2;
+                const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+                if (distToStream(cx, cz) < 2.6) continue;
+
+                const cluster = new THREE.Group();
+                for (let k = 0; k < 3; k++) {
+                    const h = 0.55 + Math.random() * 0.85;
+                    const shard = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.14 + Math.random() * 0.1, h, 5),
+                        k === 0 ? crystalMat : obsidianMat
+                    );
+                    shard.position.set((k - 1) * 0.22, h / 2, (Math.random() - 0.5) * 0.22);
+                    shard.rotation.z = (k - 1) * 0.25;
+                    shard.castShadow = true;
+                    cluster.add(shard);
+                }
+                cluster.position.set(cx, -0.86, cz);
+                fireOnlyGroup.add(cluster);
+            }
+
+            // 4. Dây Xích Sắt & Quả Cầu Lửa giăng giữa 4 trụ đèn lồng
+            const corners = [
+                new THREE.Vector3(-6.8, 2.85, -6.8),
+                new THREE.Vector3(6.8, 2.85, -6.8),
+                new THREE.Vector3(6.8, 2.85, 6.8),
+                new THREE.Vector3(-6.8, 2.85, 6.8)
+            ];
+            for (let s = 0; s < 4; s++) {
+                const pA = corners[s];
+                const pB = corners[(s + 1) % 4];
+                const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+                mid.y -= 0.72;
+                const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+                const chain = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.025, 5, false), ironMat);
+                fireOnlyGroup.add(chain);
+
+                for (let b = 1; b <= 5; b++) {
+                    const pt = curve.getPoint(b / 6);
+                    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), lavaCoreMat);
+                    orb.position.copy(pt).add(new THREE.Vector3(0, -0.14, 0));
+                    fireOnlyGroup.add(orb);
+                }
+            }
+
+            // 5. Đá Nham Thạch trôi nổi bập bềnh trên dòng sông dung nham
+            [0.22, 0.42, 0.72, 0.85].forEach((tVal, idx) => {
+                const pt = streamCenterCurve.getPoint(tVal);
+                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), obsidianMat);
+                rock.scale.set(1.3, 0.45, 1.1);
+                rock.position.set(pt.x + (idx % 2 === 0 ? 0.3 : -0.3), -0.8, pt.z);
+                rock.userData = { baseY: -0.8, phase: idx * 1.5 };
+                fireOnlyGroup.add(rock);
+                fireFloatingRocks.push(rock);
+            });
+        }
+
         function buildForestParticles() {
             const count = 170;
             const positions = new Float32Array(count * 3);
@@ -3644,7 +3989,9 @@
                         ? [0xffe66d, 0x48cae4, 0xff9f68]
                         : (worldTheme === 'spring'
                             ? [0xffb7d5, 0xffd6e8, 0xffe680]
-                            : [0x86efac, 0xd9f99d, 0xfde68a])));
+                            : (worldTheme === 'fire'
+                                ? [0xff4d00, 0xff9500, 0xffe066]
+                                : [0x86efac, 0xd9f99d, 0xfde68a]))));
             for (let i = 0; i < count; i++) {
                 const pMat = new THREE.MeshBasicMaterial({
                     color: colors[i % colors.length],
@@ -3667,12 +4014,13 @@
         }
 
         function buildChessBoard() {
-            // Khung viền gỗ cổ thụ chạm khắc (có bản Xuân gỗ anh đào, Hè gỗ tre, Noel gỗ gụ đỏ)
+            // Khung viền gỗ cổ thụ chạm khắc (có bản Xuân, Hè, Noel, Lửa)
             const frameOuterSize = SQ_SIZE * 8 + 1.15;
             themeAssets.forestFrameTex = createWoodTexture('#3a2417', '#1f120a', 0.45);
             themeAssets.xmasFrameTex = createWoodTexture('#52171d', '#2b090d', 0);
             themeAssets.summerFrameTex = createWoodTexture('#c79452', '#8f602a', 0);
             themeAssets.springFrameTex = createWoodTexture('#6b2d42', '#3d1523', 0);
+            themeAssets.fireFrameTex = createWoodTexture('#241210', '#0f0706', 0);
             const frameMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestFrameTex,
                 roughness: 0.72,
@@ -3682,7 +4030,8 @@
                 forest: themeAssets.forestFrameTex,
                 spring: themeAssets.springFrameTex,
                 summer: themeAssets.summerFrameTex,
-                christmas: themeAssets.xmasFrameTex
+                christmas: themeAssets.xmasFrameTex,
+                fire: themeAssets.fireFrameTex
             });
             themeAssets.frameMat = frameMat;
             const frame = new THREE.Mesh(new THREE.BoxGeometry(frameOuterSize, 0.34, frameOuterSize), frameMat);
@@ -3703,6 +4052,7 @@
             themeAssets.xmasTrayTex = createWoodTexture('#451419', '#24070b', 0);
             themeAssets.summerTrayTex = createWoodTexture('#b58246', '#7d5223', 0);
             themeAssets.springTrayTex = createWoodTexture('#5c2538', '#33111d', 0);
+            themeAssets.fireTrayTex = createWoodTexture('#1f100e', '#0d0605', 0);
             const trayMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestTrayTex,
                 roughness: 0.78
@@ -3711,7 +4061,8 @@
                 forest: themeAssets.forestTrayTex,
                 spring: themeAssets.springTrayTex,
                 summer: themeAssets.summerTrayTex,
-                christmas: themeAssets.xmasTrayTex
+                christmas: themeAssets.xmasTrayTex,
+                fire: themeAssets.fireTrayTex
             });
             themeAssets.trayMat = trayMat;
             [-6.65, 6.65].forEach(tx => {
@@ -3726,7 +4077,7 @@
                 boardGroup.add(trayRim);
             });
 
-            // 64 ô cờ dùng 2 vật liệu chia sẻ gắn Shader Morphing 4 thế giới
+            // 64 ô cờ dùng 2 vật liệu chia sẻ gắn Shader Morphing 5 thế giới
             const lightSqTex = createWoodTexture('#dfd0ae', '#b89f74', 0.18);
             const darkSqTex = createWoodTexture('#3b5239', '#1f301e', 0.45);
             themeAssets.forestLightSqTex = lightSqTex;
@@ -3737,6 +4088,8 @@
             themeAssets.summerDarkSqTex = createWoodTexture('#168b99', '#0b5b66', 0);
             themeAssets.springLightSqTex = createWoodTexture('#fff0f5', '#e6c5d2', 0);
             themeAssets.springDarkSqTex = createWoodTexture('#4e7d52', '#2d5232', 0);
+            themeAssets.fireLightSqTex = createWoodTexture('#d9b493', '#a67b58', 0);
+            themeAssets.fireDarkSqTex = createWoodTexture('#2e1513', '#170908', 0);
 
             const sharedLightSqMat = new THREE.MeshStandardMaterial({
                 map: lightSqTex,
@@ -3747,7 +4100,8 @@
                 forest: themeAssets.forestLightSqTex,
                 spring: themeAssets.springLightSqTex,
                 summer: themeAssets.summerLightSqTex,
-                christmas: themeAssets.xmasLightSqTex
+                christmas: themeAssets.xmasLightSqTex,
+                fire: themeAssets.fireLightSqTex
             });
 
             const sharedDarkSqMat = new THREE.MeshStandardMaterial({
@@ -3759,7 +4113,8 @@
                 forest: themeAssets.forestDarkSqTex,
                 spring: themeAssets.springDarkSqTex,
                 summer: themeAssets.summerDarkSqTex,
-                christmas: themeAssets.xmasDarkSqTex
+                christmas: themeAssets.xmasDarkSqTex,
+                fire: themeAssets.fireDarkSqTex
             });
 
             themeAssets.lightSqMats.push(sharedLightSqMat);
@@ -4078,6 +4433,13 @@
                     ai: 'Thần Xuân AI (Đen)',
                     thinking: 'Thần Xuân đang suy tính nước đi...',
                     blackDot: 'w-3.5 h-3.5 rounded-full bg-rose-900 border-2 border-pink-300 shadow-sm shrink-0'
+                },
+                fire: {
+                    white: 'Hỏa Dương (Trắng)',
+                    black: 'Hắc Nham (Đen)',
+                    ai: 'Chúa Tể Lửa AI (Đen)',
+                    thinking: 'Chúa Tể Lửa đang suy tính nước đi...',
+                    blackDot: 'w-3.5 h-3.5 rounded-full bg-stone-950 border-2 border-orange-500 shadow-sm shrink-0'
                 }
             }[worldTheme];
 
@@ -4144,6 +4506,12 @@
                     wWin: 'Phe Hoa Anh Đào (Trắng) đã giành chiến thắng rực rỡ giữa mùa xuân!',
                     bWin: 'Phe Gỗ Mận Đỏ (Đen) đã làm chủ khu vườn hoa anh đào!',
                     draw: 'Gió xuân nhẹ thổi — không bên nào có thể chiếu bí.'
+                },
+                fire: {
+                    winEmoji: '🔥', drawEmoji: '🌋',
+                    wWin: 'Phe Hỏa Dương (Trắng) đã chinh phục vùng đất núi lửa!',
+                    bWin: 'Phe Hắc Nham (Đen) đã thống trị ngọn lửa bất diệt!',
+                    draw: 'Dung nham tạm lắng — không bên nào có thể chiếu bí.'
                 }
             }[worldTheme];
 
@@ -4167,6 +4535,7 @@
             if (mode === 'christmas') return XMAS_THEMES;
             if (mode === 'summer') return SUMMER_THEMES;
             if (mode === 'spring') return SPRING_THEMES;
+            if (mode === 'fire') return FIRE_THEMES;
             return THEMES;
         }
 
@@ -4210,6 +4579,19 @@
                     toast: '🌸 Gió xuân mang cánh hoa anh đào nở rộ khắp khu vườn!'
                 };
             }
+            if (mode === 'fire') {
+                return {
+                    title: 'Cờ Vua Vùng Đất Lửa',
+                    icon: '🔥',
+                    label: 'Vùng Đất Lửa',
+                    capW: 'Hỏa Dương bắt được:',
+                    capB: 'Hắc Nham bắt được:',
+                    defaultThemeIdx: 0,
+                    edgeHex: 0xff5a1a,
+                    particlePalette: [0xff4500, 0xff9500, 0xffe066],
+                    toast: '🔥 Dung nham núi lửa đang bùng cháy khắp đấu trường!'
+                };
+            }
             return {
                 title: 'Cờ Vua Rừng Cổ Thụ',
                 icon: '🌲',
@@ -4229,6 +4611,7 @@
             const isXmas = (mode === 'christmas');
             const isSummer = (mode === 'summer');
             const isSpring = (mode === 'spring');
+            const isFire = (mode === 'fire');
             const fogBoost = isRaining ? 0.007 : 0;
             return {
                 themeObj: t,
@@ -4245,14 +4628,14 @@
                 mushroomGlow: t.mushroomGlow,
                 sunbeamOpacity: isRaining ? 0 : t.sunbeamOpacity,
                 particleColor: new THREE.Color(t.particleColor),
-                particleSize: isXmas ? 0.24 : (isSpring ? 0.22 : (isSummer ? 0.2 : 0.16)),
-                streamColor: new THREE.Color(isXmas ? 0xc2ecff : (isSummer ? 0x3ee2f2 : (isSpring ? 0x7bdce6 : 0x67d4dc))),
-                groundRoughness: isXmas ? 0.72 : (isSummer ? 0.88 : (isSpring ? 0.9 : 0.95)),
-                streamRoughness: isXmas ? 0.08 : (isSummer ? 0.1 : 0.14),
-                streamMetalness: isXmas ? 0.45 : (isSummer ? 0.28 : 0.35),
-                streamOpacity: isXmas ? 0.92 : (isSummer ? 0.88 : 0.86),
-                lightAccent: new THREE.Color(isXmas ? 0xf6c94c : (isSummer ? 0x2ec4b6 : (isSpring ? 0xf28cb3 : 0xd9b159))),
-                darkAccent: new THREE.Color(isXmas ? 0xffd269 : (isSummer ? 0xffca3a : (isSpring ? 0xffd166 : 0x52a86b)))
+                particleSize: isXmas ? 0.24 : (isFire ? 0.23 : (isSpring ? 0.22 : (isSummer ? 0.2 : 0.16))),
+                streamColor: new THREE.Color(isXmas ? 0xc2ecff : (isFire ? 0xff7722 : (isSummer ? 0x3ee2f2 : (isSpring ? 0x7bdce6 : 0x67d4dc)))),
+                groundRoughness: isXmas ? 0.72 : (isFire ? 0.85 : (isSummer ? 0.88 : (isSpring ? 0.9 : 0.95))),
+                streamRoughness: isXmas ? 0.08 : (isFire ? 0.22 : (isSummer ? 0.1 : 0.14)),
+                streamMetalness: isXmas ? 0.45 : (isFire ? 0.15 : (isSummer ? 0.28 : 0.35)),
+                streamOpacity: isXmas ? 0.92 : (isFire ? 0.96 : (isSummer ? 0.88 : 0.86)),
+                lightAccent: new THREE.Color(isXmas ? 0xf6c94c : (isFire ? 0xff7b29 : (isSummer ? 0x2ec4b6 : (isSpring ? 0xf28cb3 : 0xd9b159)))),
+                darkAccent: new THREE.Color(isXmas ? 0xffd269 : (isFire ? 0xff4500 : (isSummer ? 0xffca3a : (isSpring ? 0xffd166 : 0x52a86b))))
             };
         }
 
@@ -4318,8 +4701,8 @@
                 particleMat.size = v.particleSize;
             }
             if (rainSystem) {
-                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : 0xcbeeff);
-                rainSystem.material.opacity = worldTheme === 'christmas' ? 0.68 : 0.44;
+                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : 0xcbeeff));
+                rainSystem.material.opacity = worldTheme === 'christmas' ? 0.68 : (worldTheme === 'fire' ? 0.72 : 0.44);
             }
 
             document.getElementById('theme-icon').textContent = v.themeObj.icon;
@@ -4338,6 +4721,9 @@
             } else if (worldTheme === 'spring') {
                 document.getElementById('weather-icon').textContent = isRaining ? '🌧️' : '🌸';
                 document.getElementById('weather-label').textContent = isRaining ? 'Mưa phùn xuân' : 'Gió xuân';
+            } else if (worldTheme === 'fire') {
+                document.getElementById('weather-icon').textContent = isRaining ? '☄️' : '🔥';
+                document.getElementById('weather-label').textContent = isRaining ? 'Mưa thiên thạch' : 'Gió nóng';
             } else {
                 document.getElementById('weather-icon').textContent = isRaining ? '🌧️' : '🍃';
                 document.getElementById('weather-label').textContent = isRaining ? 'Mưa rừng' : 'Quang đãng';
@@ -4359,6 +4745,7 @@
             document.body.classList.toggle('xmas-ui', mode === 'christmas');
             document.body.classList.toggle('summer-ui', mode === 'summer');
             document.body.classList.toggle('spring-ui', mode === 'spring');
+            document.body.classList.toggle('fire-ui', mode === 'fire');
         }
 
         function syncWorldDropdownUI(mode) {
@@ -4933,6 +5320,8 @@
                 showToast(isRaining ? '🌦️ Cơn mưa rào mùa hè mát lành ghé qua...' : '☀️ Nắng hè rực rỡ trở lại!');
             } else if (worldTheme === 'spring') {
                 showToast(isRaining ? '🌧️ Cơn mưa phùn mùa xuân nhẹ rơi...' : '🌸 Gió xuân ấm áp thổi cánh hoa bay!');
+            } else if (worldTheme === 'fire') {
+                showToast(isRaining ? '☄️ Mưa thiên thạch rực lửa trút xuống!' : '🔥 Gió nóng núi lửa dịu xuống');
             } else {
                 showToast(isRaining ? '🌧️ Cơn mưa rừng nhẹ bắt đầu rơi...' : '🍃 Trời quang mây tạnh trở lại');
             }
@@ -5022,21 +5411,25 @@
                 l.intensity = base + Math.sin(elapsed * 7.2 + l.userData.phase) * base * 0.16;
             });
 
-            // Hoạt ảnh lá rơi, đom đóm (Rừng), hạt nắng (Hè) & bông tuyết rơi (Giáng Sinh)
+            // Hoạt ảnh lá rơi, đom đóm (Rừng), hạt nắng (Hè), tàn lửa bay lên (Lửa) & bông tuyết rơi (Giáng Sinh)
             if (forestParticles) {
                 const posArr = forestParticles.geometry.attributes.position.array;
                 const isFloating = (worldTheme === 'forest' && currentThemeIdx === 2) || (worldTheme === 'summer');
                 const isXmas = (worldTheme === 'christmas');
+                const isFire = (worldTheme === 'fire');
                 for (let i = 0; i < particleData.length; i++) {
                     const p = particleData[i];
                     let y = posArr[i * 3 + 1];
-                    if (isFloating) {
+                    if (isFire) {
+                        y += p.speedY * 1.45;
+                        if (y > 11.5) y = -0.3 + Math.random() * 1.5;
+                    } else if (isFloating) {
                         y += Math.sin(elapsed * p.swaySpeed + p.phase) * 0.008;
                     } else {
                         y -= p.speedY * (isXmas ? 1.55 : 1.0);
                         if (y < -0.5) y = 10.5 + Math.random() * 2;
                     }
-                    const swayMul = isXmas ? 1.35 : 1.0;
+                    const swayMul = isXmas ? 1.35 : (isFire ? 1.2 : 1.0);
                     posArr[i * 3] = p.baseX + Math.sin(elapsed * p.swaySpeed + p.phase) * p.swayAmp * swayMul;
                     posArr[i * 3 + 1] = y;
                     posArr[i * 3 + 2] = p.baseZ + Math.cos(elapsed * p.swaySpeed * 0.8 + p.phase) * p.swayAmp * swayMul;
@@ -5106,12 +5499,31 @@
                 });
             }
 
-            // Nước suối chảy (Rừng, Mùa Xuân & Mùa Hè) và chậm dần rồi đóng băng khi sang Giáng Sinh
+            // Hoạt ảnh riêng cho chủ đề Vùng Đất Lửa (ngọn lửa bập bùng, ánh sáng núi lửa, đá nham thạch trôi)
+            if (fireOnlyGroup.visible) {
+                fireFlameMeshes.forEach(fl => {
+                    const pulse = 0.85 + Math.sin(elapsed * 13.5 + fl.userData.phase) * 0.22;
+                    fl.scale.set(1, pulse, 1);
+                    fl.position.y = fl.userData.baseY + (pulse - 1) * 0.22;
+                });
+                fireGlowLights.forEach(lt => {
+                    const base = lt.userData.baseIntensity || 1.5;
+                    lt.intensity = base + Math.sin(elapsed * 10.5 + lt.userData.phase) * base * 0.22;
+                });
+                fireFloatingRocks.forEach(rk => {
+                    if (transitionState.active) return;
+                    rk.position.y = rk.userData.baseY + Math.sin(elapsed * 1.8 + rk.userData.phase) * 0.045;
+                    rk.rotation.y = elapsed * 0.2 + rk.userData.phase;
+                });
+            }
+
+            // Nước suối / dung nham chảy và chậm dần rồi đóng băng khi sang Giáng Sinh
             const flowFactor = 1.0 - currentIceFactor;
             if (flowFactor > 0.01) {
                 if (streamTex) streamTex.offset.x -= dt * 0.14 * flowFactor;
                 if (themeAssets.tropicalWaterTex) themeAssets.tropicalWaterTex.offset.x -= dt * 0.18 * flowFactor;
                 if (themeAssets.springWaterTex) themeAssets.springWaterTex.offset.x -= dt * 0.16 * flowFactor;
+                if (themeAssets.fireLavaTex) themeAssets.fireLavaTex.offset.x -= dt * 0.11 * flowFactor;
                 waterRipples.forEach(rip => {
                     const cycle = (elapsed * 0.55 + rip.userData.phase) % 1;
                     rip.scale.setScalar(0.6 + cycle * 2.1);
@@ -5154,10 +5566,12 @@
             buildChristmasEnvironment();
             buildSummerEnvironment();
             buildSpringEnvironment();
+            buildFireEnvironment();
             prepareGroupForWave(forestOnlyGroup);
             prepareGroupForWave(christmasOnlyGroup);
             prepareGroupForWave(summerOnlyGroup);
             prepareGroupForWave(springOnlyGroup);
+            prepareGroupForWave(fireOnlyGroup);
             buildTransitionFX();
             buildChessBoard();
             buildForestParticles();
