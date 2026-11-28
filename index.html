@@ -5579,16 +5579,37 @@
             updateUI();
         }
 
-        // Khởi chạy hoạt ảnh chuyển chủ đề (GLSL Shader Wave + Shockwave Ring + Particle Vortex)
+        function getTransitionStyle(mode) {
+            const styles = {
+                fire:      { motion: 'erupt',   waveWidth: 3.0, duration: 2.05, spinMul: 2.8, heightMul: 1.45, lightPeak: 4.2 },
+                water:     { motion: 'wave',    waveWidth: 5.2, duration: 2.30, spinMul: 1.5, heightMul: 0.72, lightPeak: 3.0 },
+                metal:     { motion: 'slash',   waveWidth: 2.4, duration: 1.85, spinMul: 4.4, heightMul: 0.45, lightPeak: 3.8 },
+                earth:     { motion: 'quake',   waveWidth: 4.6, duration: 2.45, spinMul: 1.1, heightMul: 0.55, lightPeak: 2.8 },
+                wood:      { motion: 'bloom',   waveWidth: 4.4, duration: 2.25, spinMul: 1.8, heightMul: 1.10, lightPeak: 3.2 },
+                forest:    { motion: 'bloom',   waveWidth: 4.2, duration: 2.20, spinMul: 1.8, heightMul: 1.05, lightPeak: 3.2 },
+                spring:    { motion: 'breeze',  waveWidth: 4.8, duration: 2.30, spinMul: 1.6, heightMul: 1.15, lightPeak: 3.1 },
+                summer:    { motion: 'sunburst',waveWidth: 4.2, duration: 2.10, spinMul: 1.4, heightMul: 1.00, lightPeak: 3.6 },
+                christmas: { motion: 'snow',    waveWidth: 4.5, duration: 2.35, spinMul: 2.5, heightMul: 1.25, lightPeak: 3.4 }
+            };
+            return styles[mode] || styles.forest;
+        }
+
+        // Khởi chạy hoạt ảnh chuyển chủ đề (hòa hợp màu sắc & chuyển động giữa chủ đề nguồn -> đích)
         function startWorldTransition(nextMode) {
             const prevWorld = worldTheme;
             if (prevWorld === nextMode) return;
+            const prevMeta = getWorldHUDMeta(prevWorld);
             const meta = getWorldHUDMeta(nextMode);
+            const style = getTransitionStyle(nextMode);
             const targetIdx = meta.defaultThemeIdx;
 
             transitionState.fromVisual = captureCurrentVisual();
             transitionState.fromWorld = prevWorld;
             transitionState.toWorld = nextMode;
+            transitionState.fromEdgeColor = new THREE.Color(prevMeta.edgeHex);
+            transitionState.toEdgeColor = new THREE.Color(meta.edgeHex);
+            transitionState.style = style;
+            transitionState.duration = style.duration;
             worldTheme = nextMode;
             currentThemeIdx = targetIdx;
             transitionState.toVisual = getThemeTargetVisual(nextMode, targetIdx);
@@ -5598,11 +5619,12 @@
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
             setMorphMaterialsPair(prevWorld, nextMode);
-            morphUniforms.uWaveRadius.value = -morphUniforms.uWaveWidth.value;
+            morphUniforms.uWaveWidth.value = style.waveWidth;
+            morphUniforms.uWaveRadius.value = -style.waveWidth;
             morphUniforms.uWaveMix.value = 1.0;
             morphUniforms.uWaveActive.value = 0.0;
             morphUniforms.uMorph.value = 0.0;
-            morphUniforms.uEdgeColor.value.setHex(meta.edgeHex);
+            morphUniforms.uEdgeColor.value.copy(transitionState.fromEdgeColor);
 
             // Chỉ bật 2 nhóm vật thể nguồn & đích để chúng thu/mọc theo sóng, ẩn các thế giới khác
             WORLD_ORDER.forEach(w => {
@@ -5616,24 +5638,28 @@
             waterRipples.forEach(rip => { rip.visible = true; });
             if (sunbeamGroup) sunbeamGroup.visible = true;
 
-            // Kích hoạt vòng sóng năng lượng 3D & đèn chuyển cảnh
+            // Kích hoạt vòng sóng năng lượng 3D & đèn chuyển cảnh (bắt đầu từ màu nguồn)
             if (shockwaveMesh && shockwaveUniforms) {
-                shockwaveUniforms.uColor.value.setHex(meta.edgeHex);
+                shockwaveUniforms.uColor.value.copy(transitionState.fromEdgeColor);
                 shockwaveUniforms.uOpacity.value = 0;
                 shockwaveMesh.scale.setScalar(0.5);
                 shockwaveMesh.visible = true;
             }
             if (transitionLight) {
-                transitionLight.color.setHex(meta.edgeHex);
+                transitionLight.color.copy(transitionState.fromEdgeColor);
                 transitionLight.intensity = 0;
             }
 
-            // Nạp bảng màu phép thuật cho 420 hạt Particle Transition
+            // Pha trộn hài hòa 420 hạt chuyển cảnh: 45% năng lượng chủ đề cũ tan dần + 55% năng lượng chủ đề mới
             if (transitionParticles) {
-                const palette = meta.particlePalette.map(hex => new THREE.Color(hex));
+                const fromPal = prevMeta.particlePalette.map(hex => new THREE.Color(hex));
+                const toPal = meta.particlePalette.map(hex => new THREE.Color(hex));
                 const colArr = transitionParticles.geometry.attributes.color.array;
                 for (let i = 0; i < transitionParticleMeta.length; i++) {
-                    const c = palette[i % palette.length];
+                    const useOld = (i % 9 < 4);
+                    const c = useOld
+                        ? fromPal[i % fromPal.length].clone().lerp(toPal[i % toPal.length], 0.25)
+                        : toPal[i % toPal.length];
                     colArr[i * 3] = c.r;
                     colArr[i * 3 + 1] = c.g;
                     colArr[i * 3 + 2] = c.b;
@@ -5654,8 +5680,8 @@
             document.getElementById('theme-icon').textContent = transitionState.toVisual.themeObj.icon;
             document.getElementById('theme-label').textContent = transitionState.toVisual.themeObj.name;
             if (rainSystem) {
-                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : 0xcbeeff);
-                rainSystem.material.opacity = nextMode === 'christmas' ? 0.68 : 0.44;
+                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : (nextMode === 'fire' ? 0xff6b24 : 0xcbeeff));
+                rainSystem.material.opacity = nextMode === 'christmas' ? 0.68 : (nextMode === 'fire' ? 0.72 : 0.44);
             }
 
             updateWeatherButtonUI();
@@ -5681,8 +5707,13 @@
             const toW = transitionState.toWorld;
             const fromV = transitionState.fromVisual;
             const toV = transitionState.toVisual;
+            const style = transitionState.style || getTransitionStyle(toW);
 
-            // 1. Sóng GLSL Texture Morphing mở rộng từ tâm (-3.8 -> 62.0)
+            // Chuyển sắc mượt mà viền sóng & ánh sáng từ màu chủ đề cũ sang màu chủ đề mới
+            const blendedEdge = transitionState.fromEdgeColor.clone().lerp(transitionState.toEdgeColor, easeP);
+            morphUniforms.uEdgeColor.value.copy(blendedEdge);
+
+            // 1. Sóng GLSL Texture Morphing mở rộng từ tâm
             const waveRadius = THREE.MathUtils.lerp(-morphUniforms.uWaveWidth.value, 62.0, easeP);
             const edgeEnvelope = Math.sin(Math.min(rawP / 0.14, 1.0) * Math.PI * 0.5) *
                                  (1.0 - THREE.MathUtils.smoothstep(rawP, 0.72, 1.0));
@@ -5690,7 +5721,7 @@
             morphUniforms.uWaveActive.value = edgeEnvelope;
             morphUniforms.uMorph.value = easeP;
 
-            // Hệ số đóng băng dòng suối (1 khi ở Giáng Sinh, 0 khi ở Rừng hoặc Mùa Hè)
+            // Hệ số đóng băng dòng suối (1 khi ở Giáng Sinh, 0 khi ở các chủ đề khác)
             const fromIce = (fromW === 'christmas') ? 1.0 : 0.0;
             const toIce = (toW === 'christmas') ? 1.0 : 0.0;
             currentIceFactor = THREE.MathUtils.lerp(fromIce, toIce, easeP);
@@ -5699,14 +5730,16 @@
             if (shockwaveMesh && shockwaveUniforms) {
                 const ringRad = Math.max(0.4, waveRadius * 1.32);
                 shockwaveMesh.scale.setScalar(ringRad);
+                shockwaveUniforms.uColor.value.copy(blendedEdge);
                 shockwaveUniforms.uOpacity.value = edgeEnvelope * 0.88;
                 shockwaveUniforms.uTime.value = elapsed;
             }
             if (transitionLight) {
-                transitionLight.intensity = Math.sin(rawP * Math.PI) * 3.4;
+                transitionLight.color.copy(blendedEdge);
+                transitionLight.intensity = Math.sin(rawP * Math.PI) * style.lightPeak;
             }
 
-            // 3. Cơn lốc 420 hạt phép thuật xoắn ốc theo mặt sóng
+            // 3. Chuyển động 420 hạt phép thuật biến hóa theo đặc trưng riêng của từng chủ đề đích
             if (transitionParticles) {
                 const posArr = transitionParticles.geometry.attributes.position.array;
                 for (let i = 0; i < transitionParticleMeta.length; i++) {
@@ -5714,11 +5747,29 @@
                     const lp = THREE.MathUtils.clamp((rawP - m.delay) / (1.0 - m.delay), 0, 1);
                     const pEase = 1 - Math.pow(1 - lp, 2.2);
                     const r = Math.max(0.2, THREE.MathUtils.lerp(0.6, 26.0, pEase) + m.radiusOffset * (0.4 + lp));
-                    const ang = m.angle + lp * m.angularSpeed * 2.4;
-                    const y = BOARD_TOP_Y + 0.25 + Math.sin(lp * Math.PI) * m.peakHeight + Math.sin(elapsed * 5 + m.phase) * 0.25;
-                    posArr[i * 3] = Math.cos(ang) * r;
-                    posArr[i * 3 + 1] = y;
-                    posArr[i * 3 + 2] = Math.sin(ang) * r;
+                    const ang = m.angle + lp * m.angularSpeed * style.spinMul;
+                    let px = Math.cos(ang) * r;
+                    let pz = Math.sin(ang) * r;
+                    let py = BOARD_TOP_Y + 0.25 + Math.sin(lp * Math.PI) * m.peakHeight * style.heightMul;
+
+                    if (style.motion === 'erupt') {
+                        py += lp * 3.8 + Math.sin(elapsed * 9 + m.phase) * 0.35;
+                    } else if (style.motion === 'wave') {
+                        py = BOARD_TOP_Y + 0.4 + Math.abs(Math.sin(r * 0.45 - elapsed * 5.5)) * 2.4 * Math.sin(lp * Math.PI);
+                    } else if (style.motion === 'slash') {
+                        py = BOARD_TOP_Y + 0.6 + Math.sin(ang * 3 + elapsed * 8) * 0.9;
+                    } else if (style.motion === 'breeze') {
+                        px += Math.sin(lp * Math.PI) * 5.5;
+                        py += Math.sin(elapsed * 4.5 + m.phase) * 0.65;
+                    } else if (style.motion === 'snow') {
+                        py = THREE.MathUtils.lerp(m.peakHeight * 1.35 + 2.5, BOARD_TOP_Y + 0.2, lp) + Math.sin(elapsed * 3.5 + m.phase) * 0.3;
+                    } else {
+                        py += Math.sin(elapsed * 5 + m.phase) * 0.25;
+                    }
+
+                    posArr[i * 3] = px;
+                    posArr[i * 3 + 1] = py;
+                    posArr[i * 3 + 2] = pz;
                 }
                 transitionParticles.geometry.attributes.position.needsUpdate = true;
                 transitionParticles.material.opacity = Math.sin(rawP * Math.PI) * 0.95;
