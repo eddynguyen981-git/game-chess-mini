@@ -9162,42 +9162,46 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // Ngọn lửa 3D Hyper3D (roman_flame.glb — 242 KB) đặt trên 8 đài lửa
-            royal3dLoader.load('models/roman_flame.glb', (gltf) => {
+            // Ngọn lửa 3D gắn khung xương đa nhánh từ Hyper3D Custom Rigging (roman_flame_rigged.glb — 864 KB)
+            royal3dLoader.load('models/roman_flame_rigged.glb', (gltf) => {
                 const flRoot = gltf.scene;
                 preUploadGLBTextures(flRoot);
                 const box = new THREE.Box3().setFromObject(flRoot);
                 const size = new THREE.Vector3();
-                const center = new THREE.Vector3();
                 box.getSize(size);
-                box.getCenter(center);
-                const baseH = 1.35;
+                const baseH = 1.48;
                 const s = size.y > 0.001 ? (baseH / size.y) : 1.0;
 
-                const flTemplate = new THREE.Group();
-                flRoot.scale.setScalar(s);
-                flRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-                flRoot.traverse(ch => {
-                    if (ch.isMesh) {
-                        ch.castShadow = false;
-                        ch.receiveShadow = false;
-                        if (ch.material) {
-                            ch.material.metalness = 0.0;
-                            ch.material.roughness = 0.3;
-                            if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0xff7b14);
-                                ch.material.emissiveIntensity = 0.85;
+                brazierSpots.forEach((sp, idx) => {
+                    const flCloned = SkeletonUtils.clone(flRoot);
+                    flCloned.scale.setScalar(s);
+                    flCloned.position.set(sp.x, sp.y + sp.scaleH - 0.14, sp.z);
+                    const flameBones = [];
+                    flCloned.traverse(ch => {
+                        if (ch.isBone) {
+                            flameBones.push({
+                                bone: ch,
+                                bx: ch.rotation.x,
+                                by: ch.rotation.y,
+                                bz: ch.rotation.z,
+                                idx: flameBones.length
+                            });
+                        }
+                        if (ch.isMesh) {
+                            ch.castShadow = false;
+                            ch.receiveShadow = false;
+                            if (ch.material) {
+                                ch.material.metalness = 0.0;
+                                ch.material.roughness = 0.28;
+                                if (ch.material.emissive) {
+                                    ch.material.emissive.setHex(0xff7b14);
+                                    ch.material.emissiveIntensity = 0.88;
+                                }
                             }
                         }
-                    }
-                });
-                flTemplate.add(flRoot);
-
-                brazierSpots.forEach((sp, idx) => {
-                    const flOuter = flTemplate.clone(true);
-                    flOuter.position.set(sp.x, sp.y + sp.scaleH - 0.12, sp.z);
-                    colosseumOnlyGroup.add(flOuter);
-                    colosseumFlameMeshes.push({ flame: flOuter, phase: idx * 1.35 });
+                    });
+                    colosseumOnlyGroup.add(flCloned);
+                    colosseumFlameMeshes.push({ flame: flCloned, baseScale: s, bones: flameBones, phase: idx * 1.35 });
                 });
                 prepareGroupForWave(colosseumOnlyGroup);
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
@@ -10870,9 +10874,18 @@
             if (colosseumOnlyGroup.visible) {
                 for (let i = 0; i < colosseumFlameMeshes.length; i++) {
                     const fm = colosseumFlameMeshes[i];
-                    const f = 1.0 + Math.sin(elapsed * 8.5 + fm.phase) * 0.12 + Math.cos(elapsed * 14.0 + fm.phase) * 0.06;
-                    fm.flame.scale.set(1.0 + (f - 1) * 0.45, f, 1.0 + (f - 1) * 0.45);
-                    fm.flame.rotation.y = elapsed * 0.9 + fm.phase;
+                    const f = 1.0 + Math.sin(elapsed * 8.5 + fm.phase) * 0.1 + Math.cos(elapsed * 14.0 + fm.phase) * 0.05;
+                    const bs = fm.baseScale || 1.0;
+                    fm.flame.scale.set(bs * (1.0 + (f - 1) * 0.35), bs * f, bs * (1.0 + (f - 1) * 0.35));
+                    if (fm.bones && fm.bones.length > 0) {
+                        for (let b = 0; b < fm.bones.length; b++) {
+                            const bd = fm.bones[b];
+                            const amp = Math.min(0.26, 0.05 + bd.idx * 0.025);
+                            bd.bone.rotation.x = bd.bx + Math.sin(elapsed * 7.2 + fm.phase + bd.idx * 0.85) * amp;
+                            bd.bone.rotation.z = bd.bz + Math.cos(elapsed * 6.4 + fm.phase + bd.idx * 1.1) * amp;
+                            bd.bone.rotation.y = bd.by + Math.sin(elapsed * 5.0 + fm.phase + bd.idx * 0.6) * (amp * 0.6);
+                        }
+                    }
                 }
                 for (let i = 0; i < colosseumMixers.length; i++) {
                     colosseumMixers[i].update(dt);
