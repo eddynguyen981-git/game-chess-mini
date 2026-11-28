@@ -6284,6 +6284,21 @@
             }
         }
 
+        const HOLO_THEME_PALETTES = {
+            forest:     { wM: 0x38f098, wR: 0xd8ffeb, bM: 0xffb830, bR: 0xfff0c2 },
+            wood:       { wM: 0x52ff88, wR: 0xe0ffeb, bM: 0xb85cff, bR: 0xf0d8ff },
+            spring:     { wM: 0xff88c8, wR: 0xffe8f5, bM: 0x5cb8ff, bR: 0xd8f0ff },
+            summer:     { wM: 0x28e8ff, wR: 0xd8fcff, bM: 0xff7840, bR: 0xffe0cc },
+            christmas:  { wM: 0x88f2ff, wR: 0xffffff, bM: 0xff385c, bR: 0xffccd8 },
+            fire:       { wM: 0xffdf54, wR: 0xfff7cc, bM: 0xff3814, bR: 0xffb89e },
+            metal:      { wM: 0xb8e2ff, wR: 0xffffff, bM: 0xffcf40, bR: 0xfff2c2 },
+            water:      { wM: 0x28d8ff, wR: 0xd8faff, bM: 0x885cff, bR: 0xe2d8ff },
+            earth:      { wM: 0xffcf66, wR: 0xfff4d6, bM: 0xff6e30, bR: 0xffd8c2 },
+            persia:     { wM: 0xffd654, wR: 0xfff5cc, bM: 0x1ce8e8, bR: 0xd8ffff },
+            papercraft: { wM: 0xffe8b8, wR: 0xffffff, bM: 0xff7854, bR: 0xffd8cc },
+            jelly:      { wM: 0xff9e80, wR: 0xffe8e0, bM: 0xb85cff, bR: 0xf0d8ff }
+        };
+
         let HOLO_CACHE = null;
         function getHologramAssets() {
             if (HOLO_CACHE) return HOLO_CACHE;
@@ -6300,16 +6315,19 @@
                 const cRim = uniform(new THREE.Color(rimHex));
                 mat.colorNode = mix(cMain, cRim, fresnel).mul(float(0.85).add(fresnel.mul(0.95)));
                 mat.opacityNode = clamp(float(0.24).add(fresnel.mul(0.72)), 0.0, 0.95).mul(scan);
-                return mat;
+                return { mat, cMain, cRim };
             };
+            const wM = makeHoloMat(0x28c8ff, 0xd8fcff);
+            const wA = makeHoloMat(0x8cf4ff, 0xffffff);
+            const bM = makeHoloMat(0xe838c8, 0xffd1f7);
+            const bA = makeHoloMat(0xff78e8, 0xffe6fa);
             HOLO_CACHE = {
                 mats: {
-                    wMain: makeHoloMat(0x28c8ff, 0xd8fcff),
-                    wAcc: makeHoloMat(0x8cf4ff, 0xffffff),
-                    bMain: makeHoloMat(0xe838c8, 0xffd1f7),
-                    bAcc: makeHoloMat(0xff78e8, 0xffe6fa),
+                    wMain: wM.mat, wAcc: wA.mat,
+                    bMain: bM.mat, bAcc: bA.mat,
                     projBase: new THREE.MeshStandardMaterial({ color: 0x18202c, roughness: 0.35, metalness: 0.65 })
                 },
+                uniforms: { wM, wA, bM, bA },
                 geo: {
                     projDisc: new THREE.CylinderGeometry(0.39, 0.43, 0.08, 16),
                     projRing: new THREE.TorusGeometry(0.34, 0.022, 6, 24),
@@ -6319,8 +6337,19 @@
             return HOLO_CACHE;
         }
 
-        function buildHologramPieceBody(group, type, color) {
+        function updateHologramThemeColors(theme = worldTheme) {
+            if (!HOLO_CACHE) return;
+            const pal = HOLO_THEME_PALETTES[theme] || HOLO_THEME_PALETTES.forest;
+            const u = HOLO_CACHE.uniforms;
+            u.wM.cMain.value.setHex(pal.wM); u.wM.cRim.value.setHex(pal.wR);
+            u.wA.cMain.value.setHex(pal.wR); u.wA.cRim.value.setHex(0xffffff);
+            u.bM.cMain.value.setHex(pal.bM); u.bM.cRim.value.setHex(pal.bR);
+            u.bA.cMain.value.setHex(pal.bR); u.bA.cRim.value.setHex(0xffffff);
+        }
+
+        function buildHologramPieceBody(group, type, color, theme = worldTheme) {
             const { mats, geo } = getHologramAssets();
+            updateHologramThemeColors(theme);
             const isW = color === 'w';
             const mainMat = isW ? mats.wMain : mats.bMain;
             const accMat = isW ? mats.wAcc : mats.bAcc;
@@ -8159,6 +8188,7 @@
             document.body.classList.toggle('persia-ui', mode === 'persia');
             document.body.classList.toggle('papercraft-ui', mode === 'papercraft');
             document.body.classList.toggle('jelly-ui', mode === 'jelly');
+            updateHologramThemeColors(mode);
             if (particleMat && particleMat.userData && particleMat.userData.snowTex) {
                 const targetMap = mode === 'christmas' ? particleMat.userData.snowTex : particleMat.userData.dotTex;
                 if (particleMat.map !== targetMap) {
