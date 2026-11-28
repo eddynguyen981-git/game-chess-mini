@@ -5077,6 +5077,110 @@
             });
         }
 
+        // =========================================================================
+        // 10B. 6 HIỆU ỨNG HẠ GỤC QUÂN CỜ KHÁC NHAU (SHATTER, VORTEX, BEAM, LAUNCH, IMPLODE, SHOCKRING)
+        // =========================================================================
+        const defeatFXList = [];
+        const DEFEAT_EFFECT_TYPES = ['shatter', 'vortex', 'beam', 'launch', 'implode', 'shockring'];
+        let lastDefeatIdx = -1;
+
+        function spawnDefeatEffect(capturedMesh, pos) {
+            piecesGroup.remove(capturedMesh);
+            let idx = Math.floor(Math.random() * DEFEAT_EFFECT_TYPES.length);
+            if (idx === lastDefeatIdx) idx = (idx + 1 + Math.floor(Math.random() * (DEFEAT_EFFECT_TYPES.length - 1))) % DEFEAT_EFFECT_TYPES.length;
+            lastDefeatIdx = idx;
+            const kind = DEFEAT_EFFECT_TYPES[idx];
+            const palette = getWorldHUDMeta(worldTheme).particlePalette;
+            const mainHex = palette[0] || 0xffb703;
+            const subHex = palette[1] || 0xffffff;
+
+            const fx = { kind, elapsed: 0, duration: 0.78, pos: pos.clone(), items: [], piece: null };
+
+            if (kind === 'shatter') {
+                // 1. Vỡ vụn thành 22 mảnh 3D văng tung tóe có trọng lực
+                for (let i = 0; i < 22; i++) {
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: i % 2 === 0 ? mainHex : subHex,
+                        emissive: mainHex,
+                        emissiveIntensity: 0.45,
+                        transparent: true,
+                        opacity: 1
+                    });
+                    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.08 + Math.random() * 0.09, 0), mat);
+                    shard.position.set(pos.x, pos.y + 0.35 + Math.random() * 0.6, pos.z);
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 2.2 + Math.random() * 3.4;
+                    shard.userData = {
+                        vx: Math.cos(ang) * spd,
+                        vy: 3.0 + Math.random() * 4.2,
+                        vz: Math.sin(ang) * spd,
+                        rx: (Math.random() - 0.5) * 14,
+                        ry: (Math.random() - 0.5) * 14
+                    };
+                    scene.add(shard);
+                    fx.items.push(shard);
+                }
+            } else if (kind === 'vortex') {
+                // 2. Lốc xoáy hút quân cờ xoay tít bay lên trời
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                fx.piece = capturedMesh;
+                for (let i = 0; i < 16; i++) {
+                    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.95 });
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), mat);
+                    orb.userData = { ang: (i / 16) * Math.PI * 2, rad: 0.55 + Math.random() * 0.45, hOff: Math.random() * 0.6 };
+                    scene.add(orb);
+                    fx.items.push(orb);
+                }
+            } else if (kind === 'beam') {
+                // 3. Cột tia sáng chiếu thẳng từ trời xuống làm tan biến quân cờ
+                const beamMat = new THREE.MeshBasicMaterial({ color: mainHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+                const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 11, 14, 1, true), beamMat);
+                beam.position.set(pos.x, pos.y + 5.5, pos.z);
+                scene.add(beam);
+                fx.items.push(beam);
+                const haloMat = new THREE.MeshBasicMaterial({ color: subHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+                const halo = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.52, 22), haloMat);
+                halo.rotation.x = -Math.PI / 2;
+                halo.position.set(pos.x, pos.y + 0.08, pos.z);
+                scene.add(halo);
+                fx.items.push(halo);
+            } else if (kind === 'launch') {
+                // 4. Hất văng quân cờ lộn nhào 360 độ bay ra ngoài rồi tan biến
+                capturedMesh.position.copy(pos);
+                const ang = Math.random() * Math.PI * 2;
+                capturedMesh.userData.launchVel = new THREE.Vector3(Math.cos(ang) * 4.2, 7.2, Math.sin(ang) * 4.2);
+                scene.add(capturedMesh);
+                fx.piece = capturedMesh;
+            } else if (kind === 'implode') {
+                // 5. Hố đen hút 18 hạt từ ngoài vào tâm nén quân cờ lại rồi nổ bùng
+                capturedMesh.position.copy(pos);
+                scene.add(capturedMesh);
+                fx.piece = capturedMesh;
+                for (let i = 0; i < 18; i++) {
+                    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.95 });
+                    const dot = new THREE.Mesh(new THREE.DodecahedronGeometry(0.06, 0), mat);
+                    const a = (i / 18) * Math.PI * 2;
+                    dot.userData = { startOff: new THREE.Vector3(Math.cos(a) * 1.35, 0.25 + Math.random() * 1.1, Math.sin(a) * 1.35) };
+                    scene.add(dot);
+                    fx.items.push(dot);
+                }
+            } else if (kind === 'shockring') {
+                // 6. 3 vòng sóng chấn động lan rộng trên bàn cờ kèm tia sáng bay thẳng lên
+                for (let r = 0; r < 3; r++) {
+                    const rMat = new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? mainHex : subHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+                    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.34, 24), rMat);
+                    ring.rotation.x = -Math.PI / 2;
+                    ring.position.set(pos.x, pos.y + 0.06 + r * 0.08, pos.z);
+                    ring.userData = { delay: r * 0.12 };
+                    scene.add(ring);
+                    fx.items.push(ring);
+                }
+            }
+
+            defeatFXList.push(fx);
+        }
+
         function executeMove(move, promoType = 'q') {
             const movingPiece = engine.board[move.fromR][move.fromC];
             const startPos = boardToWorld(move.fromR, move.fromC);
@@ -5104,11 +5208,11 @@
 
             const { capturedPiece } = engine.makeMove(move, promoType);
 
-            // Xóa mesh quân bị ăn khỏi bàn cờ
+            // Kích hoạt hiệu ứng hạ gục 3D khác nhau mỗi khi quân cờ bị ăn
             if (capturedId && pieceMeshMap.has(capturedId)) {
                 const capObj = pieceMeshMap.get(capturedId);
-                piecesGroup.remove(capObj.mesh);
                 pieceMeshMap.delete(capturedId);
+                spawnDefeatEffect(capObj.mesh, capObj.mesh.position.clone());
             }
 
             // Nếu phong cấp Tốt, thay bằng mesh quân cờ mới
@@ -6352,6 +6456,89 @@
                 if (bp.userData.life <= 0) {
                     scene.remove(bp);
                     burstParticles.splice(i, 1);
+                }
+            }
+
+            // Hoạt ảnh 6 hiệu ứng hạ gục quân cờ khác nhau
+            for (let i = defeatFXList.length - 1; i >= 0; i--) {
+                const fx = defeatFXList[i];
+                fx.elapsed += dt;
+                const p = Math.min(fx.elapsed / fx.duration, 1.0);
+
+                if (fx.kind === 'shatter') {
+                    fx.items.forEach(sh => {
+                        sh.position.x += sh.userData.vx * dt;
+                        sh.position.y += sh.userData.vy * dt;
+                        sh.position.z += sh.userData.vz * dt;
+                        sh.userData.vy -= 11.5 * dt;
+                        if (sh.position.y < BOARD_TOP_Y + 0.05) {
+                            sh.position.y = BOARD_TOP_Y + 0.05;
+                            sh.userData.vy *= -0.4;
+                        }
+                        sh.rotation.x += sh.userData.rx * dt;
+                        sh.rotation.y += sh.userData.ry * dt;
+                        sh.material.opacity = 1 - p;
+                        sh.scale.setScalar(Math.max(0.01, 1 - p * 0.7));
+                    });
+                } else if (fx.kind === 'vortex') {
+                    if (fx.piece) {
+                        fx.piece.position.y = fx.pos.y + p * 3.8;
+                        fx.piece.rotation.y += dt * 16;
+                        fx.piece.scale.setScalar(Math.max(0.01, 1 - p));
+                    }
+                    fx.items.forEach(orb => {
+                        const a = orb.userData.ang + p * 11;
+                        const rad = orb.userData.rad * (1 - p * 0.85);
+                        orb.position.set(fx.pos.x + Math.cos(a) * rad, fx.pos.y + p * 4.2 + orb.userData.hOff, fx.pos.z + Math.sin(a) * rad);
+                        orb.material.opacity = 1 - p;
+                    });
+                } else if (fx.kind === 'beam') {
+                    const [beam, halo] = fx.items;
+                    if (beam) {
+                        beam.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
+                        beam.material.opacity = (1 - p) * 0.85;
+                    }
+                    if (halo) {
+                        halo.scale.setScalar(1 + p * 3.2);
+                        halo.position.y = fx.pos.y + 0.08 + p * 2.2;
+                        halo.material.opacity = 1 - p;
+                    }
+                } else if (fx.kind === 'launch') {
+                    if (fx.piece) {
+                        const v = fx.piece.userData.launchVel;
+                        fx.piece.position.x += v.x * dt;
+                        fx.piece.position.y += v.y * dt;
+                        fx.piece.position.z += v.z * dt;
+                        v.y -= 13.5 * dt;
+                        fx.piece.rotation.x += dt * 12;
+                        fx.piece.rotation.z += dt * 10;
+                        fx.piece.scale.setScalar(Math.max(0.01, 1 - p * 0.9));
+                    }
+                } else if (fx.kind === 'implode') {
+                    if (fx.piece) {
+                        const s = p < 0.65 ? (1 - p * 1.2) : Math.max(0.01, (1 - p) * 2.2);
+                        fx.piece.scale.setScalar(Math.max(0.01, s));
+                        fx.piece.rotation.y += dt * 12;
+                    }
+                    fx.items.forEach(dot => {
+                        const tIn = Math.min(p / 0.65, 1.0);
+                        const mult = p < 0.65 ? (1 - tIn) : ((p - 0.65) / 0.35) * 1.9;
+                        dot.position.copy(fx.pos).addScaledVector(dot.userData.startOff, mult);
+                        dot.position.y = Math.max(BOARD_TOP_Y + 0.08, dot.position.y);
+                        dot.material.opacity = 1 - p;
+                    });
+                } else if (fx.kind === 'shockring') {
+                    fx.items.forEach(ring => {
+                        const lp = THREE.MathUtils.clamp((p - ring.userData.delay) / (1 - ring.userData.delay), 0, 1);
+                        ring.scale.setScalar(0.5 + lp * 3.6);
+                        ring.material.opacity = (1 - lp) * 0.9;
+                    });
+                }
+
+                if (p >= 1.0) {
+                    if (fx.piece) scene.remove(fx.piece);
+                    fx.items.forEach(it => scene.remove(it));
+                    defeatFXList.splice(i, 1);
                 }
             }
 
