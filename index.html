@@ -7991,8 +7991,8 @@
                 particleMat.size = worldTheme === 'christmas' ? 0.52 : v.particleSize;
             }
             if (rainSystem) {
-                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : (worldTheme === 'persia' ? 0xf2d194 : 0xcbeeff)));
-                rainSystem.material.opacity = worldTheme === 'persia' ? 0.36 : 0.62;
+                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : (worldTheme === 'persia' ? 0xf2d194 : (worldTheme === 'earth' ? 0xe0b878 : 0xcbeeff))));
+                rainSystem.material.opacity = (worldTheme === 'persia' || worldTheme === 'earth') ? 0.36 : 0.62;
                 rainSystem.material.opacity = worldTheme === 'christmas' ? 0.68 : (worldTheme === 'fire' ? 0.72 : 0.44);
             }
 
@@ -8335,8 +8335,8 @@
             document.getElementById('theme-icon').textContent = transitionState.toVisual.themeObj.icon;
             document.getElementById('theme-label').textContent = transitionState.toVisual.themeObj.name;
             if (rainSystem) {
-                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : (nextMode === 'fire' ? 0xff6b24 : (nextMode === 'persia' ? 0xf2d194 : 0xcbeeff)));
-                rainSystem.material.opacity = nextMode === 'persia' ? 0.36 : 0.62;
+                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : (nextMode === 'fire' ? 0xff6b24 : (nextMode === 'persia' ? 0xf2d194 : (nextMode === 'earth' ? 0xe0b878 : 0xcbeeff))));
+                rainSystem.material.opacity = (nextMode === 'persia' || nextMode === 'earth') ? 0.36 : 0.62;
                 rainSystem.material.opacity = nextMode === 'christmas' ? 0.68 : (nextMode === 'fire' ? 0.72 : 0.44);
             }
 
@@ -9703,8 +9703,8 @@
             // Hiệu ứng thời tiết (mưa rừng / tuyết chéo Giáng Sinh / gợn gió cát nhẹ quanh bàn cờ Ba Tư)
             if (isRaining && rainSystem && rainPositions) {
                 const isXmas = (worldTheme === 'christmas');
-                const isPersia = (worldTheme === 'persia');
-                if (isPersia) {
+                const isSandBreeze = (worldTheme === 'persia' || worldTheme === 'earth');
+                if (isSandBreeze) {
                     const vx = 0.13;
                     const vz = 0.025;
                     for (let i = 0; i < rainPositions.length; i += 6) {
