@@ -709,6 +709,7 @@
         normalView, positionViewDirection, abs
     } from 'three/tsl';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
     (function() {
         'use strict';
@@ -6680,9 +6681,87 @@
         }
 
         // =========================================================================
-        // 6G. BỘ CỜ TƯỢNG 3D ĐIÊU KHẮC (TRELLIS GLB — GLTFLoader)
+        // 6G. BỘ CỜ TƯỢNG 3D ĐIÊU KHẮC & HỆ THỐNG NẠP WEBP/GLB CHỐNG KHỰNG HÌNH
         // =========================================================================
+        const MAX_ANISOTROPY = Math.min(
+            (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function')
+                ? renderer.capabilities.getMaxAnisotropy() : 4,
+            4
+        );
+
+        // Bộ quản lý tải WebP bất đồng bộ trên luồng nền (ImageBitmapLoader) + Map cache + Pre-upload VRAM
+        const webpTextureCache = new Map();
+        const webpBitmapLoader = new THREE.ImageBitmapLoader();
+        webpBitmapLoader.setOptions({ imageOrientation: 'flipY' });
+
+        function loadWebPTextureAsync(url, isColorMap = true) {
+            if (webpTextureCache.has(url)) return Promise.resolve(webpTextureCache.get(url));
+            return new Promise((resolve, reject) => {
+                webpBitmapLoader.load(
+                    url,
+                    (imageBitmap) => {
+                        const tex = new THREE.CanvasTexture(imageBitmap);
+                        if (isColorMap) tex.colorSpace = THREE.SRGBColorSpace;
+                        tex.anisotropy = MAX_ANISOTROPY;
+                        tex.needsUpdate = true;
+                        if (typeof renderer.initTexture === 'function') {
+                            try { renderer.initTexture(tex); } catch (_) {}
+                        }
+                        webpTextureCache.set(url, tex);
+                        resolve(tex);
+                    },
+                    undefined,
+                    reject
+                );
+            });
+        }
+
+        // Pre-upload toàn bộ texture WebP bên trong GLB lên GPU & bật anisotropy = 4 trước khi render
+        function preUploadGLBTextures(root) {
+            const seen = new Set();
+            root.traverse(ch => {
+                if (!ch.isMesh || !ch.material) return;
+                const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+                mats.forEach(m => {
+                    ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach(slot => {
+                        const tex = m[slot];
+                        if (tex && !seen.has(tex)) {
+                            seen.add(tex);
+                            if (slot === 'map' || slot === 'emissiveMap') tex.colorSpace = THREE.SRGBColorSpace;
+                            tex.anisotropy = MAX_ANISOTROPY;
+                            tex.needsUpdate = true;
+                            if (typeof renderer.initTexture === 'function') {
+                                try { renderer.initTexture(tex); } catch (_) {}
+                            }
+                        }
+                    });
+                });
+            });
+        }
+
+        // Giải phóng VRAM chuẩn xác khi gỡ bỏ nhóm vật thể không còn sử dụng
+        function disposeObject3D(root) {
+            if (!root) return;
+            root.traverse(obj => {
+                if (obj.geometry && !obj.userData?.sharedGeo) obj.geometry.dispose();
+                if (obj.material && !obj.userData?.sharedMat) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach(m => {
+                        if (m && typeof m.dispose === 'function' && !Object.values(ROYAL3D_MAT_CACHE).includes(m)) {
+                            m.dispose();
+                        }
+                    });
+                }
+            });
+        }
+
         const royal3dLoader = new GLTFLoader();
+        // Cấu trúc sẵn sàng cho KTX2Loader (chuyển sang .ktx2 trong tương lai không cần sửa pipeline)
+        const ktx2Loader = new KTX2Loader();
+        ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/libs/basis/');
+        try { ktx2Loader.detectSupport(renderer); } catch (_) {}
+        royal3dLoader.setKTX2Loader(ktx2Loader);
+
         const ROYAL3D_FILES = {
             k: 'models/king.glb',
             q: 'models/queen.glb',
@@ -6718,6 +6797,7 @@
                 url,
                 (gltf) => {
                     const root = gltf.scene;
+                    preUploadGLBTextures(root);
                     // Chuẩn hóa kích thước & căn đáy chính xác tại y = 0
                     const box = new THREE.Box3().setFromObject(root);
                     const size = new THREE.Vector3();
@@ -8926,6 +9006,7 @@
             // Nạp nguyên khối Đấu Trường La Mã phục chế 3 tầng (models/colosseum_full.glb — 1.03 MB WebP 1K)
             royal3dLoader.load('models/colosseum_full.glb', (gltf) => {
                 const colRoot = gltf.scene;
+                preUploadGLBTextures(colRoot);
                 const box = new THREE.Box3().setFromObject(colRoot);
                 const size = new THREE.Vector3();
                 const center = new THREE.Vector3();
@@ -10546,6 +10627,7 @@
             updateKnollingInfoUI();
         }
 
+        const _knollingScaleTmp = new THREE.Vector3();
         function updateKnolling(dt, elapsed) {
             if (!knollingState.active) return;
             knollingState.enterElapsed += dt;
@@ -10555,7 +10637,8 @@
 
                 const isSelected = (knollingState.selectedIdx === it.idx);
                 const targetScale = (isSelected ? 1.32 : 1.12) * Math.max(0.01, easeOutBack);
-                it.piece.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.14);
+                _knollingScaleTmp.set(targetScale, targetScale, targetScale);
+                it.piece.scale.lerp(_knollingScaleTmp, 0.14);
 
                 const hoverY = isSelected ? 0.24 + Math.sin(elapsed * 3.2) * 0.05 : 0;
                 it.piece.position.x += (it.targetPos.x - it.piece.position.x) * 0.14;
