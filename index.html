@@ -283,6 +283,24 @@
             background: linear-gradient(180deg, #d99b26, #96610c);
             border-color: #fff0b3;
         }
+        /* Chủ đề Giấy Cắt 3D (Papercraft Pop-Up Storybook) */
+        body.papercraft-ui { background-color: #2b231d; }
+        body.papercraft-ui .forest-glass {
+            background: rgba(46, 37, 30, 0.78);
+            border-color: rgba(243, 234, 216, 0.35);
+        }
+        body.papercraft-ui .forest-btn {
+            background: rgba(68, 55, 45, 0.82);
+            border-color: rgba(243, 234, 216, 0.3);
+        }
+        body.papercraft-ui .forest-btn:hover {
+            background: rgba(110, 88, 70, 0.9);
+            border-color: rgba(243, 234, 216, 0.65);
+        }
+        body.papercraft-ui .forest-btn.active {
+            background: linear-gradient(180deg, #c48048, #8c522e);
+            border-color: #ffeed0;
+        }
 
         /* Menu xổ danh sách chọn mùa / chủ đề */
         .world-dropdown {
@@ -445,6 +463,10 @@
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-0.5 pb-0.5">Kỳ Quan</div>
                     <button type="button" data-world="persia" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-200 border border-transparent cursor-pointer">
                         <span class="flex items-center gap-2"><span>🕌</span><span>Ba Tư</span></span>
+                        <span class="world-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                    <button type="button" data-world="papercraft" class="world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>✂️</span><span>Giấy Cắt 3D</span></span>
                         <span class="world-check text-amber-300 text-xs hidden">✓</span>
                     </button>
                 </div>
@@ -740,6 +762,7 @@
                         water: ['C5', 'D5', 'G5', 'A5', 'C6', 'G6'],
                         earth: ['D4', 'A4', 'D5', 'F5', 'A5', 'D6'],
                         persia: ['D5', 'Eb5', 'F#5', 'G5', 'A5', 'D6'],
+                        papercraft: ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'],
                         forest: ['D5', 'F#5', 'A5', 'D6', 'E6', 'A6']
                     };
                     const notes = noteSets[targetWorld] || noteSets.forest;
@@ -1754,7 +1777,13 @@
             { name: 'Nghìn Lẻ Một Đêm', icon: '🌙', sky: 0x0d1033, fogDensity: 0.02, sunColor: 0xa6bdff, sunIntensity: 0.72, sunPos: [10, 18, -14], hemiSky: 0x344180, hemiGround: 0x121029, hemiIntensity: 0.6, lanternIntensity: 1.85, postLanternIntensity: 2.25, mushroomGlow: 1.45, sunbeamOpacity: 0.0, particleColor: 0xffdf7a }
         ];
 
-        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia'];
+        const PAPERCRAFT_THEMES = [
+            { name: 'Xưởng Giấy Sáng', icon: '✂️', sky: 0xe6dcc8, fogDensity: 0.012, sunColor: 0xfff4dc, sunIntensity: 1.58, sunPos: [15, 22, 13], hemiSky: 0xf7f0e2, hemiGround: 0x7a6a58, hemiIntensity: 0.98, lanternIntensity: 0.2, postLanternIntensity: 0.4, mushroomGlow: 0.3, sunbeamOpacity: 0.06, particleColor: 0xfff6e0 },
+            { name: 'Chiều Cổ Tích', icon: '🌅', sky: 0xc48a62, fogDensity: 0.016, sunColor: 0xffb870, sunIntensity: 1.42, sunPos: [-18, 11, 14], hemiSky: 0xf2c8a4, hemiGround: 0x4d3629, hemiIntensity: 0.76, lanternIntensity: 0.95, postLanternIntensity: 1.4, mushroomGlow: 0.7, sunbeamOpacity: 0.05, particleColor: 0xffdfb0 },
+            { name: 'Đêm Truyện Tranh', icon: '🌙', sky: 0x181f30, fogDensity: 0.02, sunColor: 0x9bb8f0, sunIntensity: 0.68, sunPos: [10, 18, -14], hemiSky: 0x3b4d70, hemiGround: 0x1a1c26, hemiIntensity: 0.56, lanternIntensity: 1.75, postLanternIntensity: 2.15, mushroomGlow: 1.2, sunbeamOpacity: 0.0, particleColor: 0xffe49c }
+        ];
+
+        const WORLD_ORDER = ['forest', 'spring', 'summer', 'christmas', 'metal', 'wood', 'water', 'fire', 'earth', 'persia', 'papercraft'];
         let worldTheme = 'forest';
         let currentThemeIdx = 0;
         let currentIceFactor = 0.0; // 0 = nước/dung nham chảy, 1 = đóng băng (Giáng Sinh)
@@ -1781,6 +1810,7 @@
         const waterFloatObjs = [];
         const earthFloatCrystals = [];
         const persiaFloatObjs = [];
+        const papercraftFloatObjs = [];
         let xmasFireLight = null;
         let xmasFlameMeshes = [];
 
@@ -1794,7 +1824,8 @@
         const waterOnlyGroup = new THREE.Group();
         const earthOnlyGroup = new THREE.Group();
         const persiaOnlyGroup = new THREE.Group();
-        scene.add(forestOnlyGroup, christmasOnlyGroup, summerOnlyGroup, springOnlyGroup, fireOnlyGroup, metalOnlyGroup, woodOnlyGroup, waterOnlyGroup, earthOnlyGroup, persiaOnlyGroup);
+        const papercraftOnlyGroup = new THREE.Group();
+        scene.add(forestOnlyGroup, christmasOnlyGroup, summerOnlyGroup, springOnlyGroup, fireOnlyGroup, metalOnlyGroup, woodOnlyGroup, waterOnlyGroup, earthOnlyGroup, persiaOnlyGroup, papercraftOnlyGroup);
         christmasOnlyGroup.visible = false;
         summerOnlyGroup.visible = false;
         springOnlyGroup.visible = false;
@@ -1804,6 +1835,7 @@
         waterOnlyGroup.visible = false;
         earthOnlyGroup.visible = false;
         persiaOnlyGroup.visible = false;
+        papercraftOnlyGroup.visible = false;
         const worldGroups = {
             forest: forestOnlyGroup,
             spring: springOnlyGroup,
@@ -1814,7 +1846,8 @@
             water: waterOnlyGroup,
             fire: fireOnlyGroup,
             earth: earthOnlyGroup,
-            persia: persiaOnlyGroup
+            persia: persiaOnlyGroup,
+            papercraft: papercraftOnlyGroup
         };
         const surroundingTreesGroup = new THREE.Group();
         scene.add(surroundingTreesGroup);
@@ -2391,6 +2424,8 @@
         themeAssets.earthBlackPieceTex = createThemedPieceTexture('#362317', '#1a100a', '#e8a848', 'veins');
         themeAssets.persiaWhitePieceTex = createThemedPieceTexture('#fff4d6', '#d9b56c', '#e6a817', 'veins');
         themeAssets.persiaBlackPieceTex = createThemedPieceTexture('#162152', '#0b102b', '#ffd15c', 'veins');
+        themeAssets.papercraftWhitePieceTex = createThemedPieceTexture('#f4ebd8', '#ded0b4', '#c88a4b', 'grains');
+        themeAssets.papercraftBlackPieceTex = createThemedPieceTexture('#343a47', '#20242d', '#c7964d', 'grains');
 
         const lightWoodMat = new THREE.MeshStandardMaterial({
             map: themeAssets.forestWhitePieceTex,
@@ -2407,7 +2442,8 @@
             water: themeAssets.waterWhitePieceTex,
             fire: themeAssets.fireWhitePieceTex,
             earth: themeAssets.earthWhitePieceTex,
-            persia: themeAssets.persiaWhitePieceTex
+            persia: themeAssets.persiaWhitePieceTex,
+            papercraft: themeAssets.papercraftWhitePieceTex
         });
 
         const lightAccentMat = new THREE.MeshStandardMaterial({
@@ -2430,7 +2466,8 @@
             water: themeAssets.waterBlackPieceTex,
             fire: themeAssets.fireBlackPieceTex,
             earth: themeAssets.earthBlackPieceTex,
-            persia: themeAssets.persiaBlackPieceTex
+            persia: themeAssets.persiaBlackPieceTex,
+            papercraft: themeAssets.papercraftBlackPieceTex
         });
 
         const darkAccentMat = new THREE.MeshStandardMaterial({
@@ -2501,6 +2538,8 @@
             themeAssets.earthGroundTex.repeat.set(8, 8);
             themeAssets.persiaGroundTex = createThemedPieceTexture('#d4a762', '#a87b39', '#ffe394', 'waves');
             themeAssets.persiaGroundTex.repeat.set(8, 8);
+            themeAssets.papercraftGroundTex = createThemedPieceTexture('#d8d1bc', '#c4bc9f', '#9fae94', 'grains');
+            themeAssets.papercraftGroundTex.repeat.set(8, 8);
             const groundMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.grassTex,
                 roughness: 0.95,
@@ -2516,7 +2555,8 @@
                 water: themeAssets.waterGroundTex,
                 fire: themeAssets.fireGroundTex,
                 earth: themeAssets.earthGroundTex,
-                persia: themeAssets.persiaGroundTex
+                persia: themeAssets.persiaGroundTex,
+                papercraft: themeAssets.papercraftGroundTex
             });
             themeAssets.groundMat = groundMat;
             const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -2577,7 +2617,8 @@
                 water: themeAssets.tropicalWaterTex,
                 fire: themeAssets.fireLavaTex,
                 earth: themeAssets.earthStreamTex,
-                persia: themeAssets.tropicalWaterTex
+                persia: themeAssets.tropicalWaterTex,
+                papercraft: themeAssets.tropicalWaterTex
             });
             themeAssets.streamMat = streamMat;
             const streamMesh = new THREE.Mesh(streamGeo, streamMat);
@@ -4658,6 +4699,91 @@
             });
         }
 
+        // Xây dựng khung cảnh Giấy Cắt 3D (Pop-Up Storybook Diorama theo phong cách xikhar/papercraft)
+        function buildPapercraftEnvironment() {
+            const cutEdgeMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.96, metalness: 0.0 });
+            const sagePaperMat = new THREE.MeshStandardMaterial({ color: 0x6f8b74, roughness: 0.94, metalness: 0.0 });
+            const olivePaperMat = new THREE.MeshStandardMaterial({ color: 0x8ea06e, roughness: 0.94, metalness: 0.0 });
+            const terraPaperMat = new THREE.MeshStandardMaterial({ color: 0xc97b54, roughness: 0.93, metalness: 0.0 });
+            const ochrePaperMat = new THREE.MeshStandardMaterial({ color: 0xd4a459, roughness: 0.93, metalness: 0.0 });
+            const creamPaperMat = new THREE.MeshStandardMaterial({ color: 0xf4ebd8, roughness: 0.94, metalness: 0.0 });
+            const kraftMat = new THREE.MeshStandardMaterial({ color: 0x9c7651, roughness: 0.95, metalness: 0.0 });
+            const windowMat = new THREE.MeshStandardMaterial({ color: 0xffe094, emissive: 0xffb347, emissiveIntensity: 0.65, roughness: 0.9 });
+
+            // 1. Cây giấy cắt chéo 90° (Slotted-Cross Paper Pine & Round Trees)
+            const pineShape = new THREE.Shape();
+            pineShape.moveTo(-0.18, 0); pineShape.lineTo(0.18, 0);
+            pineShape.lineTo(0.16, 0.85); pineShape.lineTo(0.95, 0.85);
+            pineShape.lineTo(0.42, 1.75); pineShape.lineTo(0.75, 1.75);
+            pineShape.lineTo(0.28, 2.65); pineShape.lineTo(0.50, 2.65);
+            pineShape.lineTo(0.0, 3.55);
+            pineShape.lineTo(-0.50, 2.65); pineShape.lineTo(-0.28, 2.65);
+            pineShape.lineTo(-0.75, 1.75); pineShape.lineTo(-0.42, 1.75);
+            pineShape.lineTo(-0.95, 0.85); pineShape.lineTo(-0.16, 0.85);
+            pineShape.closePath();
+            const pineGeo = new THREE.ExtrudeGeometry(pineShape, { depth: 0.07, bevelEnabled: false });
+            pineGeo.translate(0, 0, -0.035);
+
+            const treeMats = [sagePaperMat, olivePaperMat, terraPaperMat, ochrePaperMat];
+            scatterOuter(papercraftOnlyGroup, 34, (s, idx) => {
+                const tree = new THREE.Group();
+                const faceMat = treeMats[idx % treeMats.length];
+                const pair = [faceMat, cutEdgeMat];
+                const c1 = new THREE.Mesh(pineGeo, pair);
+                const c2 = new THREE.Mesh(pineGeo, pair);
+                c2.rotation.y = Math.PI / 2;
+                tree.add(c1, c2);
+                tree.scale.setScalar(0.85 + s * 0.75);
+                return tree;
+            });
+
+            // 2. Ngôi nhà giấy gấp (Folded Paper Cottages) ở 4 góc cảnh quan
+            [[-11.5, -9.5, 0.4], [11.5, -9.5, -0.5], [-11.8, 9.2, 0.8], [11.8, 9.2, -0.9]].forEach(([cx, cz, ry], idx) => {
+                const house = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.85, 2.0), creamPaperMat);
+                body.position.y = 0.92;
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.45, 4), idx % 2 === 0 ? terraPaperMat : ochrePaperMat);
+                roof.position.y = 2.52;
+                roof.rotation.y = Math.PI / 4;
+                const door = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 0.08), kraftMat);
+                door.position.set(0, 0.44, 1.02);
+                const winL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.08), windowMat);
+                winL.position.set(-0.68, 1.05, 1.02);
+                const winR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.08), windowMat);
+                winR.position.set(0.68, 1.05, 1.02);
+                house.add(body, roof, door, winL, winR);
+                house.position.set(cx, 0, cz);
+                house.rotation.y = ry;
+                papercraftOnlyGroup.add(house);
+            });
+
+            // 3. Hạc giấy Origami bay lượn nhẹ phía trên bàn cờ
+            const wingGeo = new THREE.ConeGeometry(0.55, 1.15, 3);
+            for (let i = 0; i < 6; i++) {
+                const crane = new THREE.Group();
+                const mat = i % 2 === 0 ? creamPaperMat : terraPaperMat;
+                const body = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.9, 4), mat);
+                body.rotation.x = Math.PI / 2;
+                const wL = new THREE.Mesh(wingGeo, mat);
+                wL.rotation.z = Math.PI / 2.2;
+                wL.position.set(-0.42, 0.08, 0);
+                const wR = new THREE.Mesh(wingGeo, mat);
+                wR.rotation.z = -Math.PI / 2.2;
+                wR.position.set(0.42, 0.08, 0);
+                crane.add(body, wL, wR);
+                const a = (i / 6) * Math.PI * 2;
+                crane.position.set(Math.cos(a) * 10.5, 5.2 + (i % 3) * 0.9, Math.sin(a) * 10.5);
+                crane.userData = { angle: a, radius: 10.2 + (i % 2) * 1.6, baseY: crane.position.y, speed: 0.22 + (i % 3) * 0.05 };
+                papercraftOnlyGroup.add(crane);
+                papercraftFloatObjs.push(crane);
+            }
+
+            papercraftOnlyGroup.traverse(c => {
+                if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
+            });
+            prepareGroupForWave(papercraftOnlyGroup);
+        }
+
         function buildForestParticles() {
             const count = 170;
             const positions = new Float32Array(count * 3);
@@ -5787,6 +5913,7 @@
             themeAssets.waterFrameTex = createWoodTexture('#0d3152', '#06192b', 0);
             themeAssets.earthFrameTex = createWoodTexture('#6b4423', '#3b220d', 0);
             themeAssets.persiaFrameTex = createWoodTexture('#182459', '#0c1230', 0);
+            themeAssets.papercraftFrameTex = createWoodTexture('#9c7651', '#7d5b3b', 0);
             const frameMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestFrameTex,
                 roughness: 0.72,
@@ -5802,7 +5929,8 @@
                 water: themeAssets.waterFrameTex,
                 fire: themeAssets.fireFrameTex,
                 earth: themeAssets.earthFrameTex,
-                persia: themeAssets.persiaFrameTex
+                persia: themeAssets.persiaFrameTex,
+                papercraft: themeAssets.papercraftFrameTex
             });
             themeAssets.frameMat = frameMat;
             const frame = new THREE.Mesh(new THREE.BoxGeometry(frameOuterSize, 0.34, frameOuterSize), frameMat);
@@ -5829,6 +5957,7 @@
             themeAssets.waterTrayTex = createWoodTexture('#0b2a47', '#051526', 0);
             themeAssets.earthTrayTex = createWoodTexture('#5c391c', '#331d0b', 0);
             themeAssets.persiaTrayTex = createWoodTexture('#141d47', '#090e26', 0);
+            themeAssets.papercraftTrayTex = createWoodTexture('#8a6847', '#6b4e33', 0);
             const trayMat = new THREE.MeshStandardMaterial({
                 map: themeAssets.forestTrayTex,
                 roughness: 0.78
@@ -5843,7 +5972,8 @@
                 water: themeAssets.waterTrayTex,
                 fire: themeAssets.fireTrayTex,
                 earth: themeAssets.earthTrayTex,
-                persia: themeAssets.persiaTrayTex
+                persia: themeAssets.persiaTrayTex,
+                papercraft: themeAssets.papercraftTrayTex
             });
             themeAssets.trayMat = trayMat;
             [-6.65, 6.65].forEach(tx => {
@@ -5881,6 +6011,8 @@
             themeAssets.earthDarkSqTex = createWoodTexture('#5c3b20', '#36200e', 0);
             themeAssets.persiaLightSqTex = createWoodTexture('#fae8c8', '#d6b67c', 0);
             themeAssets.persiaDarkSqTex = createWoodTexture('#136f7a', '#09444d', 0);
+            themeAssets.papercraftLightSqTex = createWoodTexture('#f4ecd8', '#e5dac0', 0);
+            themeAssets.papercraftDarkSqTex = createWoodTexture('#6d8575', '#556b5d', 0);
 
             const sharedLightSqMat = new THREE.MeshStandardMaterial({
                 map: lightSqTex,
@@ -5897,7 +6029,8 @@
                 water: themeAssets.waterLightSqTex,
                 fire: themeAssets.fireLightSqTex,
                 earth: themeAssets.earthLightSqTex,
-                persia: themeAssets.persiaLightSqTex
+                persia: themeAssets.persiaLightSqTex,
+                papercraft: themeAssets.papercraftLightSqTex
             });
 
             const sharedDarkSqMat = new THREE.MeshStandardMaterial({
@@ -5915,7 +6048,8 @@
                 water: themeAssets.waterDarkSqTex,
                 fire: themeAssets.fireDarkSqTex,
                 earth: themeAssets.earthDarkSqTex,
-                persia: themeAssets.persiaDarkSqTex
+                persia: themeAssets.persiaDarkSqTex,
+                papercraft: themeAssets.papercraftDarkSqTex
             });
 
             themeAssets.lightSqMats.push(sharedLightSqMat);
@@ -6738,6 +6872,7 @@
             if (mode === 'water') return WATER_THEMES;
             if (mode === 'earth') return EARTH_THEMES;
             if (mode === 'persia') return PERSIA_THEMES;
+            if (mode === 'papercraft') return PAPERCRAFT_THEMES;
             return THEMES;
         }
 
@@ -6804,6 +6939,14 @@
                     capW: 'Sa Thạch bắt được:', capB: 'Bazan Cổ bắt được:', defaultThemeIdx: 0,
                     edgeHex: 0xffc24d, particlePalette: [0xffc24d, 0xe8a848, 0xfff0b8],
                     toast: '🪨 Sức mạnh hoàng thổ & kim tự tháp cổ đang trỗi dậy!'
+                };
+            }
+            if (mode === 'papercraft') {
+                return {
+                    title: 'Cờ Vua Giấy Cắt 3D', icon: '✂️', label: 'Giấy Cắt 3D',
+                    capW: 'Giấy Kem bắt được:', capB: 'Giấy Than bắt được:', defaultThemeIdx: 0,
+                    edgeHex: 0xd9a066, particlePalette: [0xf4ebd8, 0xc97b54, 0x6f8b74],
+                    toast: '✂️ Mở ra thế giới truyện tranh giấy cắt 3D thủ công!'
                 };
             }
             if (mode === 'persia') {
@@ -7003,6 +7146,7 @@
             document.body.classList.toggle('water-ui', mode === 'water');
             document.body.classList.toggle('earth-ui', mode === 'earth');
             document.body.classList.toggle('persia-ui', mode === 'persia');
+            document.body.classList.toggle('papercraft-ui', mode === 'papercraft');
         }
 
         function syncWorldDropdownUI(mode) {
@@ -7043,6 +7187,7 @@
             else if (mode === 'water') buildWaterEnvironment();
             else if (mode === 'earth') buildEarthEnvironment();
             else if (mode === 'persia') buildPersiaEnvironment();
+            else if (mode === 'papercraft') buildPapercraftEnvironment();
 
             // Xây dựng riêng cảnh quan vòng ngoài cho chủ đề vừa mở
             if (typeof buildOuterForMode === 'function') buildOuterForMode(mode);
@@ -7065,6 +7210,7 @@
             else if (mode === 'water') { waterFloatObjs.length = 0; }
             else if (mode === 'earth') { earthFloatCrystals.length = 0; }
             else if (mode === 'persia') { persiaFloatObjs.length = 0; }
+            else if (mode === 'papercraft') { papercraftFloatObjs.length = 0; }
             builtWorlds[mode] = false;
         }
 
@@ -7131,6 +7277,7 @@
                 metal:     { motion: 'slash',   waveWidth: 2.4, duration: 1.85, spinMul: 4.4, heightMul: 0.45, lightPeak: 3.8 },
                 earth:     { motion: 'quake',   waveWidth: 4.6, duration: 2.45, spinMul: 1.1, heightMul: 0.55, lightPeak: 2.8 },
                 persia:    { motion: 'breeze',  waveWidth: 4.6, duration: 2.25, spinMul: 2.0, heightMul: 1.15, lightPeak: 3.6 },
+                papercraft:{ motion: 'breeze',  waveWidth: 4.4, duration: 2.1,  spinMul: 1.8, heightMul: 1.05, lightPeak: 3.0 },
                 wood:      { motion: 'bloom',   waveWidth: 4.4, duration: 2.25, spinMul: 1.8, heightMul: 1.10, lightPeak: 3.2 },
                 forest:    { motion: 'bloom',   waveWidth: 4.2, duration: 2.20, spinMul: 1.8, heightMul: 1.05, lightPeak: 3.2 },
                 spring:    { motion: 'breeze',  waveWidth: 4.8, duration: 2.30, spinMul: 1.6, heightMul: 1.15, lightPeak: 3.1 },
@@ -8520,6 +8667,16 @@
                 earthFloatCrystals.forEach(c => {
                     c.position.y = c.userData.baseY + Math.sin(elapsed * 1.8 + c.userData.phase) * 0.18;
                     c.rotation.y = elapsed * 0.75 + c.userData.phase;
+                });
+            }
+            if (papercraftOnlyGroup.visible) {
+                papercraftFloatObjs.forEach(crane => {
+                    crane.userData.angle += dt * crane.userData.speed;
+                    const a = crane.userData.angle;
+                    crane.position.x = Math.cos(a) * crane.userData.radius;
+                    crane.position.z = Math.sin(a) * crane.userData.radius;
+                    crane.position.y = crane.userData.baseY + Math.sin(elapsed * 2.2 + a) * 0.35;
+                    crane.rotation.y = -a;
                 });
             }
             if (persiaOnlyGroup.visible) {
