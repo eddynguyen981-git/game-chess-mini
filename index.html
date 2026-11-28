@@ -7991,7 +7991,8 @@
                 particleMat.size = worldTheme === 'christmas' ? 0.52 : v.particleSize;
             }
             if (rainSystem) {
-                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : 0xcbeeff));
+                rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : (worldTheme === 'persia' ? 0xf2d194 : 0xcbeeff)));
+                rainSystem.material.opacity = worldTheme === 'persia' ? 0.36 : 0.62;
                 rainSystem.material.opacity = worldTheme === 'christmas' ? 0.68 : (worldTheme === 'fire' ? 0.72 : 0.44);
             }
 
@@ -8334,7 +8335,8 @@
             document.getElementById('theme-icon').textContent = transitionState.toVisual.themeObj.icon;
             document.getElementById('theme-label').textContent = transitionState.toVisual.themeObj.name;
             if (rainSystem) {
-                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : (nextMode === 'fire' ? 0xff6b24 : 0xcbeeff));
+                rainSystem.material.color.setHex(nextMode === 'christmas' ? 0xffffff : (nextMode === 'fire' ? 0xff6b24 : (nextMode === 'persia' ? 0xf2d194 : 0xcbeeff)));
+                rainSystem.material.opacity = nextMode === 'persia' ? 0.36 : 0.62;
                 rainSystem.material.opacity = nextMode === 'christmas' ? 0.68 : (nextMode === 'fire' ? 0.72 : 0.44);
             }
 
@@ -9698,28 +9700,48 @@
                 });
             }
 
-            // Hiệu ứng mưa rừng rơi (hoặc bão tuyết chéo khi ở chủ đề Giáng Sinh)
+            // Hiệu ứng thời tiết (mưa rừng / tuyết chéo Giáng Sinh / gợn gió cát nhẹ quanh bàn cờ Ba Tư)
             if (isRaining && rainSystem && rainPositions) {
                 const isXmas = (worldTheme === 'christmas');
-                const vx = isXmas ? -0.055 : -0.03;
-                const vy = isXmas ? -0.15 : -0.36;
-                const vz = isXmas ? 0.035 : 0.015;
-                const streakY = isXmas ? 0.16 : 0.55;
-                for (let i = 0; i < rainPositions.length; i += 6) {
-                    rainPositions[i] += vx;
-                    rainPositions[i + 1] += vy;
-                    rainPositions[i + 2] += vz;
-                    if (rainPositions[i + 1] < -0.9) {
-                        const nx = (Math.random() - 0.5) * 34;
-                        const ny = 15 + Math.random() * 4;
-                        const nz = (Math.random() - 0.5) * 34;
-                        rainPositions[i] = nx;
-                        rainPositions[i + 1] = ny;
-                        rainPositions[i + 2] = nz;
+                const isPersia = (worldTheme === 'persia');
+                if (isPersia) {
+                    const vx = 0.13;
+                    const vz = 0.025;
+                    for (let i = 0; i < rainPositions.length; i += 6) {
+                        rainPositions[i] += vx;
+                        rainPositions[i + 1] += Math.sin(elapsed * 1.8 + i * 0.05) * 0.008;
+                        rainPositions[i + 2] += vz;
+                        if (rainPositions[i] > 17 || rainPositions[i + 1] < 0.2 || rainPositions[i + 1] > 6.5) {
+                            rainPositions[i] = -17 - Math.random() * 4;
+                            rainPositions[i + 1] = 0.35 + Math.random() * 4.8;
+                            rainPositions[i + 2] = (Math.random() - 0.5) * 28;
+                        }
+                        // Gợn gió cát ngang mềm mại quanh bàn cờ
+                        rainPositions[i + 3] = rainPositions[i] - 0.68;
+                        rainPositions[i + 4] = rainPositions[i + 1] - 0.02;
+                        rainPositions[i + 5] = rainPositions[i + 2] - 0.12;
                     }
-                    rainPositions[i + 3] = rainPositions[i] + vx * 2.2;
-                    rainPositions[i + 4] = rainPositions[i + 1] - streakY;
-                    rainPositions[i + 5] = rainPositions[i + 2] + vz * 2.2;
+                } else {
+                    const vx = isXmas ? -0.055 : -0.03;
+                    const vy = isXmas ? -0.15 : -0.36;
+                    const vz = isXmas ? 0.035 : 0.015;
+                    const streakY = isXmas ? 0.16 : 0.55;
+                    for (let i = 0; i < rainPositions.length; i += 6) {
+                        rainPositions[i] += vx;
+                        rainPositions[i + 1] += vy;
+                        rainPositions[i + 2] += vz;
+                        if (rainPositions[i + 1] < -0.9) {
+                            const nx = (Math.random() - 0.5) * 34;
+                            const ny = 15 + Math.random() * 4;
+                            const nz = (Math.random() - 0.5) * 34;
+                            rainPositions[i] = nx;
+                            rainPositions[i + 1] = ny;
+                            rainPositions[i + 2] = nz;
+                        }
+                        rainPositions[i + 3] = rainPositions[i] + vx * 2.2;
+                        rainPositions[i + 4] = rainPositions[i + 1] - streakY;
+                        rainPositions[i + 5] = rainPositions[i + 2] + vz * 2.2;
+                    }
                 }
                 rainSystem.geometry.attributes.position.needsUpdate = true;
             }
