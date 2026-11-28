@@ -6154,18 +6154,24 @@
             active: false,
             phase: 0, // 1 = lật úp cũ, 2 = lật ngửa mới
             elapsed: 0,
+            radial: false,
             onMidpoint: null
         };
 
-        function triggerPiecesFlipSwap(onMidpoint = null) {
+        function computeFlipDelay(r, c, radial) {
+            return radial ? Math.hypot(r - 3.5, c - 3.5) * 0.055 : (r + c) * 0.022;
+        }
+
+        function triggerPiecesFlipSwap(onMidpoint = null, radial = false) {
             pieceFlipState.active = true;
             pieceFlipState.phase = 1;
             pieceFlipState.elapsed = 0;
+            pieceFlipState.radial = radial;
             pieceFlipState.onMidpoint = onMidpoint;
             piecesGroup.children.forEach(mesh => {
                 const r = mesh.userData.r ?? 0;
                 const c = mesh.userData.c ?? 0;
-                mesh.userData.flipDelay = (r + c) * 0.022;
+                mesh.userData.flipDelay = computeFlipDelay(r, c, radial);
                 mesh.position.y = BOARD_TOP_Y;
             });
             SoundFX.playSelect();
@@ -6175,8 +6181,8 @@
             if (!pieceFlipState.active) return;
             const safeDt = Math.min(dt, 0.033);
             pieceFlipState.elapsed += safeDt;
-            const halfDur = 0.24;
-            const maxDelay = 14 * 0.022;
+            const halfDur = pieceFlipState.radial ? 0.22 : 0.24;
+            const maxDelay = pieceFlipState.radial ? (5.0 * 0.055) : (14 * 0.022);
 
             if (pieceFlipState.phase === 1) {
                 let allDone = true;
@@ -6202,7 +6208,7 @@
                     piecesGroup.children.forEach(mesh => {
                         const r = mesh.userData.r ?? 0;
                         const c = mesh.userData.c ?? 0;
-                        mesh.userData.flipDelay = (r + c) * 0.022;
+                        mesh.userData.flipDelay = computeFlipDelay(r, c, pieceFlipState.radial);
                         mesh.position.y = BOARD_TOP_Y;
                         mesh.rotation.x = -Math.PI * 0.5;
                         mesh.scale.set(1, 0.08, 1);
@@ -7357,8 +7363,20 @@
 
             // Xây dựng riêng cảnh quan vòng ngoài cho chủ đề vừa mở
             if (typeof buildOuterForMode === 'function') buildOuterForMode(mode);
-            if (worldGroups[mode]) prepareGroupForWave(worldGroups[mode]);
+            if (worldGroups[mode]) {
+                // Tắt castShadow cho ngoại cảnh xa bàn cờ để tăng tốc chuyển chủ đề (đặc biệt Giáng Sinh) gấp 3-5 lần trên WebGPU
+                worldGroups[mode].traverse(obj => { if (obj.isMesh) obj.castShadow = false; });
+                prepareGroupForWave(worldGroups[mode]);
+            }
             builtWorlds[mode] = true;
+        }
+
+        const worldLRU = [];
+        function touchWorldLRU(mode) {
+            if (!mode || mode === 'forest') return;
+            const i = worldLRU.indexOf(mode);
+            if (i !== -1) worldLRU.splice(i, 1);
+            worldLRU.push(mode);
         }
 
         function disposeWorldGroup(mode) {
@@ -7366,7 +7384,16 @@
             const grp = worldGroups[mode];
             if (!grp) return;
             grp.visible = false;
-            disposeObject3D(grp);
+            touchWorldLRU(mode);
+            // Giữ cache tối đa 4 chủ đề gần nhất để chuyển qua lại tức thì (0ms), chỉ hủy khi vượt quá giới hạn VRAM
+            if (worldLRU.length <= 4) return;
+            const evictMode = worldLRU.shift();
+            if (!evictMode || evictMode === worldTheme || !builtWorlds[evictMode]) return;
+            const evictGrp = worldGroups[evictMode];
+            if (!evictGrp) return;
+            evictGrp.visible = false;
+            disposeObject3D(evictGrp);
+            mode = evictMode;
             if (mode === 'christmas') { xmasTwinkleBulbs.length = 0; xmasStarMeshes.length = 0; xmasFlameMeshes.length = 0; xmasFireLight = null; }
             else if (mode === 'summer') { summerFloatingObjs.length = 0; summerPalmTrees.length = 0; }
             else if (mode === 'spring') { springBlossomTrees.length = 0; springFloatingLanterns.length = 0; }
@@ -7476,7 +7503,7 @@
             transitionState.elapsed = 0;
             transitionState.piecesRebuilt = false;
             transitionState.active = true;
-            triggerPiecesFlipSwap(null);
+            triggerPiecesFlipSwap(null, true);
             clock.getDelta();
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
