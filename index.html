@@ -6686,6 +6686,21 @@
         const ROYAL3D_TARGET_HEIGHT = { k: 1.56, q: 1.44, r: 1.18, b: 1.28, n: 1.22, p: 0.96 };
         const ROYAL3D_CACHE = {};
         const ROYAL3D_LOADING = {};
+        const ROYAL3D_MAT_CACHE = {};
+        let royal3dRefreshTimer = null;
+
+        function scheduleRoyal3DRefresh() {
+            if (royal3dRefreshTimer) clearTimeout(royal3dRefreshTimer);
+            royal3dRefreshTimer = setTimeout(() => {
+                royal3dRefreshTimer = null;
+                if (pieceStyle === 'royal3d') {
+                    syncPiecesFromEngine();
+                    if (typeof rebuildKnollingIfActive === 'function') {
+                        rebuildKnollingIfActive(worldTheme, 'royal3d');
+                    }
+                }
+            }, 80);
+        }
 
         function ensureRoyal3DModelLoaded(type) {
             const url = ROYAL3D_FILES[type];
@@ -6710,13 +6725,7 @@
                     wrapper.add(root);
                     ROYAL3D_CACHE[type] = wrapper;
                     ROYAL3D_LOADING[type] = false;
-
-                    if (pieceStyle === 'royal3d') {
-                        syncPiecesFromEngine();
-                        if (typeof rebuildKnollingIfActive === 'function') {
-                            rebuildKnollingIfActive(worldTheme, 'royal3d');
-                        }
-                    }
+                    scheduleRoyal3DRefresh();
                 },
                 undefined,
                 (err) => {
@@ -6751,33 +6760,29 @@
                     const pal = ROYAL3D_THEME_PALETTES[theme] || ROYAL3D_THEME_PALETTES.forest;
                     const clone = cached.clone(true);
                     const isKing = (type === 'k');
+                    const isWhite = (color === 'w');
+                    let meshIdx = 0;
                     clone.traverse(ch => {
                         if (ch.isMesh && ch.material) {
-                            ch.material = ch.material.clone();
-                            const isWhite = (color === 'w');
-                            const tintHex = isWhite ? pal.wTint : pal.bTint;
-                            const emitHex = isWhite ? pal.wEmit : pal.bEmit;
-
-                            // Đồng bộ độ sáng giữa king.glb (TRELLIS) và 5 quân Hyper3D để không bị cháy sáng hay lệch tông
-                            if (ch.material.color) {
-                                ch.material.color.setHex(tintHex);
-                                if (isWhite) {
-                                    ch.material.color.multiplyScalar(isKing ? 1.24 : 0.92);
-                                } else {
-                                    ch.material.color.multiplyScalar(isKing ? 1.05 : 0.78);
+                            const matKey = `${type}_${color}_${theme}_${meshIdx++}`;
+                            let sharedMat = ROYAL3D_MAT_CACHE[matKey];
+                            if (!sharedMat) {
+                                sharedMat = ch.material.clone();
+                                const tintHex = isWhite ? pal.wTint : pal.bTint;
+                                const emitHex = isWhite ? pal.wEmit : pal.bEmit;
+                                if (sharedMat.color) {
+                                    sharedMat.color.setHex(tintHex);
+                                    sharedMat.color.multiplyScalar(isWhite ? (isKing ? 1.24 : 0.92) : (isKing ? 1.05 : 0.78));
                                 }
+                                if (sharedMat.emissive) {
+                                    sharedMat.emissive.setHex(emitHex);
+                                    sharedMat.emissiveIntensity = isWhite ? (isKing ? 0.24 : 0.14) : (isKing ? 0.22 : 0.15);
+                                }
+                                if (typeof sharedMat.metalness === 'number') sharedMat.metalness = isWhite ? 0.18 : 0.28;
+                                if (typeof sharedMat.roughness === 'number') sharedMat.roughness = isWhite ? 0.44 : 0.38;
+                                ROYAL3D_MAT_CACHE[matKey] = sharedMat;
                             }
-                            if (ch.material.emissive) {
-                                ch.material.emissive.setHex(emitHex);
-                                ch.material.emissiveIntensity = isWhite ? (isKing ? 0.24 : 0.14) : (isKing ? 0.22 : 0.15);
-                            }
-                            // Giữ độ bóng vừa phải để nổi rõ chi tiết điêu khắc & ánh kim
-                            if (typeof ch.material.metalness === 'number') {
-                                ch.material.metalness = isWhite ? 0.18 : 0.28;
-                            }
-                            if (typeof ch.material.roughness === 'number') {
-                                ch.material.roughness = isWhite ? 0.44 : 0.38;
-                            }
+                            ch.material = sharedMat;
                             ch.castShadow = true;
                             ch.receiveShadow = true;
                         }
