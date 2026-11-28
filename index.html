@@ -515,6 +515,10 @@
                         <span class="flex items-center gap-2"><span>🪖</span><span>Solider</span></span>
                         <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
                     </button>
+                    <button type="button" data-piece-style="jelly" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-pink-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>🍮</span><span>Thạch Màu</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
                 </div>
                 <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Giấy Cắt 3D hoặc Gỗ Cổ Điển">
                     <span id="piece-style-icon">✂️</span>
@@ -6068,12 +6072,130 @@
             });
         }
 
+        let JELLY_PIECE_CACHE = null;
+        function getJellyPieceAssets() {
+            if (JELLY_PIECE_CACHE) return JELLY_PIECE_CACHE;
+            JELLY_PIECE_CACHE = {
+                mats: {
+                    wShell: new THREE.MeshStandardMaterial({
+                        color: 0xffd1e8, emissive: 0xff6aa2, emissiveIntensity: 0.16,
+                        roughness: 0.07, metalness: 0.04, transparent: true, opacity: 0.84
+                    }),
+                    wCore: new THREE.MeshStandardMaterial({
+                        color: 0xffe066, emissive: 0xffb833, emissiveIntensity: 0.35,
+                        roughness: 0.12, metalness: 0.05
+                    }),
+                    bShell: new THREE.MeshStandardMaterial({
+                        color: 0x7236eb, emissive: 0x3b1296, emissiveIntensity: 0.24,
+                        roughness: 0.07, metalness: 0.05, transparent: true, opacity: 0.86
+                    }),
+                    bCore: new THREE.MeshStandardMaterial({
+                        color: 0x38f0d8, emissive: 0x16b8a8, emissiveIntensity: 0.42,
+                        roughness: 0.12, metalness: 0.05
+                    })
+                },
+                geo: {
+                    base: new THREE.CylinderGeometry(0.35, 0.41, 0.16, 20),
+                    collar: new THREE.TorusGeometry(0.30, 0.048, 10, 22),
+                    coreSm: new THREE.SphereGeometry(0.11, 10, 10),
+                    coreMd: new THREE.SphereGeometry(0.15, 12, 10),
+                    pBody: new THREE.SphereGeometry(0.24, 16, 14),
+                    pHead: new THREE.SphereGeometry(0.19, 16, 14),
+                    rTower: new THREE.CylinderGeometry(0.23, 0.28, 0.68, 18),
+                    rRim: new THREE.TorusGeometry(0.25, 0.055, 10, 20),
+                    rMerlon: new THREE.SphereGeometry(0.085, 10, 10),
+                    nNeck: new THREE.CapsuleGeometry(0.16, 0.32, 8, 14),
+                    nHead: new THREE.SphereGeometry(0.19, 14, 12),
+                    nEar: new THREE.SphereGeometry(0.06, 8, 8),
+                    bBody: new THREE.CylinderGeometry(0.16, 0.27, 0.72, 18),
+                    bMitre: new THREE.SphereGeometry(0.22, 16, 14),
+                    bTip: new THREE.SphereGeometry(0.085, 10, 10),
+                    qBody: new THREE.CylinderGeometry(0.17, 0.30, 0.86, 18),
+                    qCrown: new THREE.TorusGeometry(0.23, 0.055, 10, 22),
+                    qPearl: new THREE.SphereGeometry(0.068, 10, 10),
+                    kBody: new THREE.CylinderGeometry(0.19, 0.31, 0.96, 18),
+                    kCrown: new THREE.TorusGeometry(0.25, 0.06, 10, 22),
+                    kCrossV: new THREE.CapsuleGeometry(0.045, 0.24, 6, 10),
+                    kCrossH: new THREE.CapsuleGeometry(0.045, 0.16, 6, 10)
+                }
+            };
+            return JELLY_PIECE_CACHE;
+        }
+
+        function buildJellyPieceBody(group, type, color) {
+            const { mats, geo } = getJellyPieceAssets();
+            const isW = color === 'w';
+            const shellMat = isW ? mats.wShell : mats.bShell;
+            const coreMat = isW ? mats.wCore : mats.bCore;
+
+            // Đế thạch tròn mọng nước + vòng cổ kẹo
+            const base = new THREE.Mesh(geo.base, shellMat); base.position.y = 0.08;
+            const collar = new THREE.Mesh(geo.collar, coreMat);
+            collar.rotation.x = Math.PI / 2; collar.position.y = 0.18;
+            group.add(base, collar);
+
+            if (type === 'p') {
+                const body = new THREE.Mesh(geo.pBody, shellMat); body.scale.set(1.0, 1.25, 1.0); body.position.y = 0.45;
+                const core = new THREE.Mesh(geo.coreSm, coreMat); core.position.y = 0.45;
+                const head = new THREE.Mesh(geo.pHead, shellMat); head.position.y = 0.84;
+                group.add(body, core, head);
+            } else if (type === 'r') {
+                const tower = new THREE.Mesh(geo.rTower, shellMat); tower.position.y = 0.54;
+                const core = new THREE.Mesh(geo.coreMd, coreMat); core.position.y = 0.56;
+                const rim = new THREE.Mesh(geo.rRim, shellMat); rim.rotation.x = Math.PI / 2; rim.position.y = 0.90;
+                group.add(tower, core, rim);
+                for (let i = 0; i < 4; i++) {
+                    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                    const m = new THREE.Mesh(geo.rMerlon, coreMat);
+                    m.position.set(Math.cos(a) * 0.22, 1.04, Math.sin(a) * 0.22);
+                    group.add(m);
+                }
+            } else if (type === 'n') {
+                const horse = new THREE.Group();
+                const neck = new THREE.Mesh(geo.nNeck, shellMat); neck.position.set(0, 0.52, -0.02); neck.rotation.x = 0.22;
+                const core = new THREE.Mesh(geo.coreSm, coreMat); core.position.set(0, 0.54, 0);
+                const head = new THREE.Mesh(geo.nHead, shellMat); head.scale.set(0.95, 0.9, 1.45); head.position.set(0, 0.84, 0.14); head.rotation.x = 0.28;
+                const earL = new THREE.Mesh(geo.nEar, coreMat); earL.scale.set(0.7, 1.6, 0.7); earL.position.set(-0.09, 1.02, -0.02);
+                const earR = new THREE.Mesh(geo.nEar, coreMat); earR.scale.set(0.7, 1.6, 0.7); earR.position.set(0.09, 1.02, -0.02);
+                horse.add(neck, core, head, earL, earR);
+                horse.rotation.y = isW ? Math.PI : 0;
+                group.add(horse);
+            } else if (type === 'b') {
+                const body = new THREE.Mesh(geo.bBody, shellMat); body.position.y = 0.56;
+                const core = new THREE.Mesh(geo.coreMd, coreMat); core.position.y = 0.60;
+                const mitre = new THREE.Mesh(geo.bMitre, shellMat); mitre.scale.set(0.92, 1.4, 0.92); mitre.position.y = 1.12;
+                const tip = new THREE.Mesh(geo.bTip, coreMat); tip.position.y = 1.46;
+                group.add(body, core, mitre, tip);
+            } else if (type === 'q') {
+                const body = new THREE.Mesh(geo.qBody, shellMat); body.position.y = 0.62;
+                const core = new THREE.Mesh(geo.coreMd, coreMat); core.position.y = 0.68;
+                const crown = new THREE.Mesh(geo.qCrown, shellMat); crown.rotation.x = Math.PI / 2; crown.position.y = 1.14;
+                const topOrb = new THREE.Mesh(geo.bTip, coreMat); topOrb.scale.setScalar(1.25); topOrb.position.y = 1.42;
+                group.add(body, core, crown, topOrb);
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    const pearl = new THREE.Mesh(geo.qPearl, coreMat);
+                    pearl.position.set(Math.cos(a) * 0.24, 1.28, Math.sin(a) * 0.24);
+                    group.add(pearl);
+                }
+            } else if (type === 'k') {
+                const body = new THREE.Mesh(geo.kBody, shellMat); body.position.y = 0.67;
+                const core = new THREE.Mesh(geo.coreMd, coreMat); core.position.y = 0.74;
+                const crown = new THREE.Mesh(geo.kCrown, shellMat); crown.rotation.x = Math.PI / 2; crown.position.y = 1.24;
+                const crossV = new THREE.Mesh(geo.kCrossV, coreMat); crossV.position.y = 1.56;
+                const crossH = new THREE.Mesh(geo.kCrossH, coreMat); crossH.rotation.z = Math.PI / 2; crossH.position.y = 1.60;
+                group.add(body, core, crown, crossV, crossH);
+            }
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
 
-            if (pieceStyle === 'classic' || pieceStyle === 'solider') {
+            if (pieceStyle === 'classic' || pieceStyle === 'solider' || pieceStyle === 'jelly') {
                 if (pieceStyle === 'solider') {
                     buildSoliderPieceBody(group, type, color, theme);
+                } else if (pieceStyle === 'jelly') {
+                    buildJellyPieceBody(group, type, color);
                 } else {
                     buildClassicPieceBody(group, type, color);
                     addThemePieceOrnaments(group, type, color, theme);
@@ -8993,7 +9115,8 @@
         const PIECE_STYLE_META = {
             papercraft: { icon: '✂️', label: 'Giấy Cắt 3D', toast: 'Mẫu quân cờ: Giấy Cắt 3D Thủ Công' },
             classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' },
-            solider: { icon: '🪖', label: 'Solider', toast: 'Mẫu quân cờ: Solider (Quân Đội Mỹ Hiện Đại)' }
+            solider: { icon: '🪖', label: 'Solider', toast: 'Mẫu quân cờ: Solider (Quân Đội Mỹ Hiện Đại)' },
+            jelly: { icon: '🍮', label: 'Thạch Màu', toast: 'Mẫu quân cờ: Thạch Màu 3D (Jelly)' }
         };
 
         function setPieceStyleDropdownOpen(open) {
