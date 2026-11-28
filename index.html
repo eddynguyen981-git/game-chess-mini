@@ -5520,110 +5520,148 @@
         }
 
         let pieceStyle = 'papercraft'; // 'papercraft' | 'classic'
+        let CLASSIC_GEO = null;
+        function getClassicGeo() {
+            if (CLASSIC_GEO) return CLASSIC_GEO;
+            CLASSIC_GEO = {
+                baseBot: new THREE.CylinderGeometry(0.36, 0.42, 0.14, 18),
+                baseMid: new THREE.CylinderGeometry(0.28, 0.35, 0.12, 18),
+                accentRing: new THREE.TorusGeometry(0.29, 0.032, 8, 20),
+                pBody: new THREE.CylinderGeometry(0.14, 0.25, 0.46, 16),
+                pCollar: new THREE.TorusGeometry(0.16, 0.03, 8, 16),
+                pHead: new THREE.SphereGeometry(0.19, 16, 14),
+                rTower: new THREE.CylinderGeometry(0.21, 0.27, 0.68, 16),
+                rCrown: new THREE.CylinderGeometry(0.29, 0.23, 0.18, 16),
+                rTrim: new THREE.TorusGeometry(0.26, 0.03, 8, 18),
+                rMerlon: new THREE.BoxGeometry(0.13, 0.14, 0.13),
+                nNeck: new THREE.BoxGeometry(0.24, 0.56, 0.32),
+                nHead: new THREE.BoxGeometry(0.22, 0.24, 0.44),
+                nMuzzle: new THREE.BoxGeometry(0.16, 0.16, 0.20),
+                nMane: new THREE.BoxGeometry(0.08, 0.54, 0.14),
+                nEar: new THREE.ConeGeometry(0.05, 0.16, 4),
+                bBody: new THREE.CylinderGeometry(0.15, 0.26, 0.74, 16),
+                bCollar: new THREE.TorusGeometry(0.19, 0.035, 8, 18),
+                bMitre: new THREE.SphereGeometry(0.21, 16, 14),
+                bBand: new THREE.TorusGeometry(0.16, 0.024, 6, 16),
+                bFinial: new THREE.SphereGeometry(0.075, 10, 10),
+                qBody: new THREE.CylinderGeometry(0.16, 0.29, 0.88, 18),
+                qCollar: new THREE.TorusGeometry(0.23, 0.04, 8, 20),
+                qCrown: new THREE.CylinderGeometry(0.29, 0.17, 0.28, 16),
+                qOrb: new THREE.SphereGeometry(0.10, 12, 12),
+                qPearl: new THREE.SphereGeometry(0.055, 8, 8),
+                kBody: new THREE.CylinderGeometry(0.18, 0.30, 0.98, 18),
+                kCollar: new THREE.TorusGeometry(0.25, 0.042, 8, 20),
+                kCrown: new THREE.CylinderGeometry(0.28, 0.19, 0.28, 16),
+                kCrossV: new THREE.BoxGeometry(0.075, 0.34, 0.075),
+                kCrossH: new THREE.BoxGeometry(0.24, 0.075, 0.075)
+            };
+            return CLASSIC_GEO;
+        }
 
         function buildClassicPieceBody(group, type, color) {
+            const g = getClassicGeo();
             const mainMat = color === 'w' ? lightWoodMat : darkWoodMat;
             const accentMat = color === 'w' ? lightAccentMat : darkAccentMat;
 
             // Đế tròn chạm khắc chung cho tất cả quân cờ cổ điển
-            const baseBot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.14, 18), mainMat);
+            const baseBot = new THREE.Mesh(g.baseBot, mainMat);
             baseBot.position.y = 0.07;
-            const baseMid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.12, 18), mainMat);
+            const baseMid = new THREE.Mesh(g.baseMid, mainMat);
             baseMid.position.y = 0.19;
-            const accentRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.032, 8, 20), accentMat);
+            const accentRing = new THREE.Mesh(g.accentRing, accentMat);
             accentRing.rotation.x = Math.PI / 2;
             accentRing.position.y = 0.24;
             group.add(baseBot, baseMid, accentRing);
 
             if (type === 'p') {
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.25, 0.46, 16), mainMat);
+                const body = new THREE.Mesh(g.pBody, mainMat);
                 body.position.y = 0.48;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 16), accentMat);
+                const collar = new THREE.Mesh(g.pCollar, accentMat);
                 collar.rotation.x = Math.PI / 2;
                 collar.position.y = 0.70;
-                const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), mainMat);
+                const head = new THREE.Mesh(g.pHead, mainMat);
                 head.position.y = 0.87;
                 group.add(body, collar, head);
             } else if (type === 'r') {
-                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.68, 16), mainMat);
+                const tower = new THREE.Mesh(g.rTower, mainMat);
                 tower.position.y = 0.58;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.23, 0.18, 16), mainMat);
+                const crown = new THREE.Mesh(g.rCrown, mainMat);
                 crown.position.y = 0.99;
-                const trim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 8, 18), accentMat);
+                const trim = new THREE.Mesh(g.rTrim, accentMat);
                 trim.rotation.x = Math.PI / 2;
                 trim.position.y = 0.91;
                 group.add(tower, crown, trim);
                 for (let i = 0; i < 4; i++) {
                     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-                    const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.13), mainMat);
+                    const merlon = new THREE.Mesh(g.rMerlon, mainMat);
                     merlon.position.set(Math.cos(a) * 0.20, 1.13, Math.sin(a) * 0.20);
                     merlon.rotation.y = -a;
                     group.add(merlon);
                 }
             } else if (type === 'n') {
                 const horseGroup = new THREE.Group();
-                const neck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.32), mainMat);
+                const neck = new THREE.Mesh(g.nNeck, mainMat);
                 neck.position.set(0, 0.56, -0.02);
                 neck.rotation.x = 0.22;
-                const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.44), mainMat);
+                const head = new THREE.Mesh(g.nHead, mainMat);
                 head.position.set(0, 0.90, 0.12);
                 head.rotation.x = 0.32;
-                const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.20), mainMat);
+                const muzzle = new THREE.Mesh(g.nMuzzle, mainMat);
                 muzzle.position.set(0, 0.80, 0.34);
                 muzzle.rotation.x = 0.42;
-                const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 0.14), accentMat);
+                const mane = new THREE.Mesh(g.nMane, accentMat);
                 mane.position.set(0, 0.66, -0.17);
                 mane.rotation.x = 0.16;
-                const earL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
+                const earL = new THREE.Mesh(g.nEar, mainMat);
                 earL.position.set(-0.07, 1.07, -0.02);
-                const earR = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
+                const earR = new THREE.Mesh(g.nEar, mainMat);
                 earR.position.set(0.07, 1.07, -0.02);
                 horseGroup.add(neck, head, muzzle, mane, earL, earR);
                 horseGroup.rotation.y = color === 'w' ? Math.PI : 0;
                 group.add(horseGroup);
             } else if (type === 'b') {
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.26, 0.74, 16), mainMat);
+                const body = new THREE.Mesh(g.bBody, mainMat);
                 body.position.y = 0.62;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 18), accentMat);
+                const collar = new THREE.Mesh(g.bCollar, accentMat);
                 collar.rotation.x = Math.PI / 2;
                 collar.position.y = 0.96;
-                const mitre = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), mainMat);
+                const mitre = new THREE.Mesh(g.bMitre, mainMat);
                 mitre.scale.set(0.92, 1.38, 0.92);
                 mitre.position.y = 1.18;
-                const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 6, 16), accentMat);
+                const band = new THREE.Mesh(g.bBand, accentMat);
                 band.rotation.x = Math.PI / 3;
                 band.position.y = 1.22;
-                const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), accentMat);
+                const finial = new THREE.Mesh(g.bFinial, accentMat);
                 finial.position.y = 1.50;
                 group.add(body, collar, mitre, band, finial);
             } else if (type === 'q') {
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.29, 0.88, 18), mainMat);
+                const body = new THREE.Mesh(g.qBody, mainMat);
                 body.position.y = 0.68;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.04, 8, 20), accentMat);
+                const collar = new THREE.Mesh(g.qCollar, accentMat);
                 collar.rotation.x = Math.PI / 2;
                 collar.position.y = 1.10;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.28, 16), mainMat);
+                const crown = new THREE.Mesh(g.qCrown, mainMat);
                 crown.position.y = 1.28;
-                const topOrb = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), accentMat);
+                const topOrb = new THREE.Mesh(g.qOrb, accentMat);
                 topOrb.position.y = 1.54;
                 group.add(body, collar, crown, topOrb);
                 for (let i = 0; i < 6; i++) {
                     const a = (i / 6) * Math.PI * 2;
-                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), accentMat);
+                    const pearl = new THREE.Mesh(g.qPearl, accentMat);
                     pearl.position.set(Math.cos(a) * 0.24, 1.44, Math.sin(a) * 0.24);
                     group.add(pearl);
                 }
             } else if (type === 'k') {
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.30, 0.98, 18), mainMat);
+                const body = new THREE.Mesh(g.kBody, mainMat);
                 body.position.y = 0.73;
-                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.042, 8, 20), accentMat);
+                const collar = new THREE.Mesh(g.kCollar, accentMat);
                 collar.rotation.x = Math.PI / 2;
                 collar.position.y = 1.20;
-                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.19, 0.28, 16), mainMat);
+                const crown = new THREE.Mesh(g.kCrown, mainMat);
                 crown.position.y = 1.38;
-                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.075), accentMat);
+                const crossV = new THREE.Mesh(g.kCrossV, accentMat);
                 crossV.position.y = 1.68;
-                const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.075), accentMat);
+                const crossH = new THREE.Mesh(g.kCrossH, accentMat);
                 crossH.position.y = 1.72;
                 group.add(body, collar, crown, crossV, crossH);
             }
@@ -6108,7 +6146,8 @@
 
         function updatePieceFlipSwap(dt) {
             if (!pieceFlipState.active) return;
-            pieceFlipState.elapsed += dt;
+            const safeDt = Math.min(dt, 0.033);
+            pieceFlipState.elapsed += safeDt;
             const halfDur = 0.24;
             const maxDelay = 14 * 0.022;
 
@@ -6129,6 +6168,8 @@
                     if (typeof pieceFlipState.onMidpoint === 'function') {
                         pieceFlipState.onMidpoint();
                         pieceFlipState.onMidpoint = null;
+                        // Xả delta tồn đọng sau khi dựng mesh để pha lật ngửa không bị nhảy khung hình
+                        clock.getDelta();
                     }
                     pieceFlipState.phase = 2;
                     pieceFlipState.elapsed = 0;
@@ -6147,7 +6188,6 @@
                     const delay = mesh.userData.flipDelay || 0;
                     const t = Math.max(0, Math.min(1, (pieceFlipState.elapsed - delay) / (halfDur + 0.06)));
                     if (t < 1) allDone = false;
-                    // Ease-out back (nảy nhẹ kiểu pop-up khi đứng thẳng)
                     const inv = 1 - t;
                     const ease = 1 - inv * inv * inv;
                     const overshoot = Math.sin(t * Math.PI) * 0.12;
@@ -6173,7 +6213,6 @@
                     requestShadowUpdate();
                 }
             }
-            requestShadowUpdate();
         }
 
         function syncPiecesFromEngine() {
@@ -7412,6 +7451,7 @@
             transitionState.piecesRebuilt = false;
             transitionState.active = true;
             triggerPiecesFlipSwap(null);
+            clock.getDelta();
 
             // Nạp cặp texture (thế giới nguồn -> thế giới đích) vào toàn bộ Shader Morphing
             setMorphMaterialsPair(prevWorld, nextMode);
