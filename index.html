@@ -1813,6 +1813,13 @@
 
         // Gắn TSL Node Blending trực tiếp vào MeshStandardMaterial để chạy native trên WebGPU & WebGL2
         function attachMorphShader(mat, texturesByWorld) {
+            // Đảm bảo toàn bộ CanvasTexture của các chủ đề dùng đúng SRGBColorSpace trên WebGPU (r172+)
+            Object.values(texturesByWorld).forEach(t => {
+                if (t && t.colorSpace !== THREE.SRGBColorSpace) {
+                    t.colorSpace = THREE.SRGBColorSpace;
+                    t.needsUpdate = true;
+                }
+            });
             mat.userData.morphTextures = texturesByWorld;
             const texNodeA = texture(texturesByWorld.forest);
             const texNodeB = texture(texturesByWorld.forest);
@@ -1839,7 +1846,7 @@
             const shimmer = float(0.78).add(sin(wp.x.mul(3.2).add(wp.z.mul(3.2)).add(morphUniforms.uTime.mul(12.0))).mul(0.22));
             const edgeGlow = band.mul(morphUniforms.uWaveActive).mul(shimmer);
 
-            mat.colorNode = mix(texNodeA, texNodeB, mBlend);
+            mat.colorNode = mix(texNodeA.rgb, texNodeB.rgb, mBlend);
             mat.emissiveNode = morphUniforms.uEdgeColor.mul(edgeGlow).mul(1.35);
             mat.needsUpdate = true;
         }
@@ -2351,13 +2358,13 @@
 
         const lightAccentMat = new THREE.MeshStandardMaterial({
             color: 0xd9b159,
-            roughness: 0.32,
-            metalness: 0.55
+            roughness: 0.34,
+            metalness: 0.22
         });
         const darkWoodMat = new THREE.MeshStandardMaterial({
             map: themeAssets.forestBlackPieceTex,
             roughness: 0.42,
-            metalness: 0.12
+            metalness: 0.08
         });
         attachMorphShader(darkWoodMat, {
             forest: themeAssets.forestBlackPieceTex,
@@ -2374,8 +2381,8 @@
 
         const darkAccentMat = new THREE.MeshStandardMaterial({
             color: 0x52a86b,
-            roughness: 0.35,
-            metalness: 0.45
+            roughness: 0.36,
+            metalness: 0.18
         });
 
         // =========================================================================
