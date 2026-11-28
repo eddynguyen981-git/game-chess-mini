@@ -6510,53 +6510,63 @@
 
         function addLineArtThemeDetail(group, type, theme, accMat, inkMat, rings, deco) {
             const topY = type === 'k' ? 1.38 : (type === 'q' ? 1.24 : (type === 'b' ? 1.12 : (type === 'r' ? 0.96 : 0.84)));
+            // Vòng nét mực 3D nổi (độ dày rõ ràng trên WebGPU, đổi màu theo chủ đề)
+            const boldRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.43, 0.018, 6, 24),
+                new THREE.MeshBasicMaterial({ color: accMat.color })
+            );
+            boldRing.rotation.x = Math.PI / 2;
+            boldRing.position.y = 0.16;
+            group.add(boldRing);
+
             if (theme === 'forest' || theme === 'wood') {
-                // Dây leo nét mực xoắn quanh thân quân cờ
+                // Dây leo nét mực xoắn quanh thân + 4 chồi lá mực 3D nổi bật
                 const vine = new THREE.Line(deco.vine, accMat);
                 group.add(vine);
+                const leafMat = new THREE.MeshBasicMaterial({ color: accMat.color });
+                const leafGeo = new THREE.ConeGeometry(0.055, 0.16, 4);
+                for (let i = 0; i < 4; i++) {
+                    const a = (i / 4) * Math.PI * 2;
+                    const lf = new THREE.Mesh(leafGeo, leafMat);
+                    lf.position.set(Math.cos(a) * 0.34, 0.24, Math.sin(a) * 0.34);
+                    lf.rotation.z = -Math.cos(a) * 0.7;
+                    lf.rotation.x = Math.sin(a) * 0.7;
+                    group.add(lf);
+                }
             } else if (theme === 'spring') {
-                // Vòng cánh hoa anh đào 5 cánh nét mực quanh đế
                 const petal = new THREE.LineLoop(deco.petal, accMat);
                 petal.position.y = 0.20;
                 group.add(petal);
             } else if (theme === 'christmas') {
-                // Tinh thể hoa tuyết 6 cánh nét mảnh trên đế & đỉnh
                 const sf = new THREE.LineSegments(deco.snow, accMat);
                 sf.position.y = 0.18;
                 group.add(sf);
             } else if (theme === 'fire') {
-                // Vòng tia lửa zíc-zắc bốc lên quanh đế
                 const fl = new THREE.LineLoop(deco.flame, accMat);
                 group.add(fl);
             } else if (theme === 'metal') {
-                // Khung kỹ thuật CAD lục giác kép
                 const hex1 = new THREE.LineLoop(rings.rHex, accMat); hex1.position.y = 0.18;
                 const hex2 = new THREE.LineLoop(rings.rHex, inkMat); hex2.position.y = topY; hex2.scale.setScalar(0.75);
                 group.add(hex1, hex2);
             } else if (theme === 'water' || theme === 'summer') {
-                // Vòng gợn sóng đồng tâm quanh đế
                 const w1 = new THREE.LineLoop(rings.rBase, accMat); w1.position.y = 0.16; w1.scale.setScalar(0.86);
                 const w2 = new THREE.LineLoop(rings.rBase, accMat); w2.position.y = 0.05; w2.scale.setScalar(1.08);
                 group.add(w1, w2);
             } else if (theme === 'earth') {
-                // 3 vòng địa tầng song song ôm quanh thân
                 [0.24, 0.42, 0.60].forEach(y => {
                     const st = new THREE.LineLoop(rings.rMed, accMat);
                     st.position.y = y;
                     group.add(st);
                 });
             } else if (theme === 'persia') {
-                // Ngôi sao 8 cánh Ba Tư (Rub el Hizb) nét vàng/ngọc quanh đế
                 const s8 = new THREE.LineLoop(deco.star8, accMat);
                 s8.position.y = 0.16;
                 group.add(s8);
             } else if (theme === 'papercraft') {
-                // Khung gấp giấy hình thoi vuông kép
                 const sq1 = new THREE.LineLoop(rings.rSq, accMat); sq1.position.y = 0.16;
                 const sq2 = new THREE.LineLoop(rings.rSq, inkMat); sq2.position.y = 0.16; sq2.rotation.y = Math.PI / 4;
                 group.add(sq1, sq2);
             } else if (theme === 'jelly') {
-                // Vòng hoa pastel & tinh thể 4 cánh lơ lửng
                 const sp = new THREE.LineLoop(rings.rSq, accMat);
                 sp.position.y = topY + 0.12; sp.scale.setScalar(0.55); sp.rotation.set(0.6, 0.4, 0.3);
                 group.add(sp);
@@ -7324,7 +7334,8 @@
             }
         }
 
-        function syncPiecesFromEngine() {
+        function syncPiecesFromEngine(overrideTheme = null) {
+            const activeTheme = overrideTheme || worldTheme;
             // Xóa toàn bộ mesh cũ và dựng lại theo trạng thái engine
             while (piecesGroup.children.length > 0) {
                 piecesGroup.remove(piecesGroup.children[0]);
@@ -7336,7 +7347,7 @@
                 for (let c = 0; c < 8; c++) {
                     const p = engine.board[r][c];
                     if (!p) continue;
-                    const mesh = createPieceMesh(p.type, p.color);
+                    const mesh = createPieceMesh(p.type, p.color, activeTheme);
                     const pos = boardToWorld(r, c);
                     mesh.position.copy(pos);
                     mesh.userData.pieceId = p.id;
@@ -8733,7 +8744,7 @@
             const rawP = Math.min(transitionState.elapsed / transitionState.duration, 1.0);
             if (!transitionState.piecesRebuilt && rawP >= 0.22) {
                 transitionState.piecesRebuilt = true;
-                syncPiecesFromEngine();
+                syncPiecesFromEngine(transitionState.toWorld);
             }
             const easeP = rawP < 0.5
                 ? 4 * rawP * rawP * rawP
