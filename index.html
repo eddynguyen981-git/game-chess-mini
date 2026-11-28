@@ -6387,29 +6387,65 @@
             }
         }
 
-        let LINEART_CACHE = null;
-        function getLineArtAssets() {
-            if (LINEART_CACHE) return LINEART_CACHE;
-            const makeSolidAndEdges = (geo, threshold = 18) => ({ geo, edges: new THREE.EdgesGeometry(geo, threshold) });
-            // Tạo vòng tròn nét mực mảnh (drafting compass ring)
-            const makeInkCircle = (r, segs = 32) => {
-                const pts = [];
-                for (let i = 0; i <= segs; i++) {
-                    const a = (i / segs) * Math.PI * 2;
-                    pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        const LINEART_THEME_PALETTES = {
+            forest:     { wF: 0xf4f7ec, wI: 0x1a3322, wA: 0x2ea864, bF: 0x132218, bI: 0xe8f5e0, bA: 0x5ce68a },
+            wood:       { wF: 0xf2f7e8, wI: 0x1c361e, wA: 0x4ec45a, bF: 0x142616, bI: 0xe6f7dc, bA: 0x7eff96 },
+            spring:     { wF: 0xfff2f7, wI: 0x3b1c2e, wA: 0xe85a98, bF: 0x24121f, bI: 0xffe6f0, bA: 0xff8ec4 },
+            summer:     { wF: 0xfff8e6, wI: 0x11384f, wA: 0x1ec4d6, bF: 0x102838, bI: 0xfff0cc, bA: 0x38e8f5 },
+            christmas:  { wF: 0xf2f9ff, wI: 0x142842, wA: 0xe03848, bF: 0x122236, bI: 0xe8f6ff, bA: 0x6beeff },
+            fire:       { wF: 0xfff0e2, wI: 0x24110e, wA: 0xff5e1a, bF: 0x1c0d0b, bI: 0xffe6cc, bA: 0xff8c24 },
+            metal:      { wF: 0xeef4fc, wI: 0x16202e, wA: 0xd99b26, bF: 0x141c26, bI: 0xe6f0fa, bA: 0x5ce1ff },
+            water:      { wF: 0xeafaff, wI: 0x0c283d, wA: 0x1eb8e0, bF: 0x0b1f30, bI: 0xdcf7ff, bA: 0x42f5e6 },
+            earth:      { wF: 0xf7ebd8, wI: 0x2e1c10, wA: 0xd98434, bF: 0x21140b, bI: 0xf5e2c6, bA: 0xf2b84b },
+            persia:     { wF: 0xfff5db, wI: 0x162259, wA: 0xe6a817, bF: 0x101840, bI: 0xfff0c8, bA: 0x2ce0e0 },
+            papercraft: { wF: 0xf5edd8, wI: 0x3b2b20, wA: 0xc96a42, bF: 0x242832, bI: 0xf2e8d4, bA: 0xd9a459 },
+            jelly:      { wF: 0xf2f9fc, wI: 0x3a2459, wA: 0xff7898, bF: 0x281a42, bI: 0xffeef6, bA: 0x7ce8ff }
+        };
+
+        const LINEART_CACHE = { parts: null, rings: null, deco: null, themeMats: new Map() };
+        function getLineArtAssets(theme = worldTheme) {
+            if (!LINEART_CACHE.parts) {
+                const makeSolidAndEdges = (geo, threshold = 18) => ({ geo, edges: new THREE.EdgesGeometry(geo, threshold) });
+                const makeInkCircle = (r, segs = 32) => {
+                    const pts = [];
+                    for (let i = 0; i <= segs; i++) {
+                        const a = (i / segs) * Math.PI * 2;
+                        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+                    }
+                    return new THREE.BufferGeometry().setFromPoints(pts);
+                };
+                // Hình học nét mực đặc trưng cho từng chủ đề
+                const vinePts = [];
+                for (let i = 0; i <= 28; i++) {
+                    const t = i / 28;
+                    const a = t * Math.PI * 4;
+                    const r = 0.34 - t * 0.14;
+                    vinePts.push(new THREE.Vector3(Math.cos(a) * r, 0.15 + t * 0.72, Math.sin(a) * r));
                 }
-                return new THREE.BufferGeometry().setFromPoints(pts);
-            };
-            LINEART_CACHE = {
-                mats: {
-                    wFill: new THREE.MeshBasicMaterial({ color: 0xfaf5e8 }), // Giấy vẽ kem tinh khiết
-                    wInk: new THREE.LineBasicMaterial({ color: 0x181614 }),  // Mực tàu đen sắc nét
-                    wAcc: new THREE.LineBasicMaterial({ color: 0xc47a38 }),  // Nét chì đồng kiến trúc
-                    bFill: new THREE.MeshBasicMaterial({ color: 0x181a22 }), // Nền mực đen khắc bản
-                    bInk: new THREE.LineBasicMaterial({ color: 0xf7eed8 }),  // Nét phấn trắng/kem nổi bật
-                    bAcc: new THREE.LineBasicMaterial({ color: 0x5ce1e6 })   // Nét bản vẽ blueprint xanh lơ
-                },
-                parts: {
+                const star8Pts = [];
+                for (let i = 0; i <= 16; i++) {
+                    const a = (i / 16) * Math.PI * 2;
+                    const r = i % 2 === 0 ? 0.48 : 0.30;
+                    star8Pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+                }
+                const flamePts = [];
+                for (let i = 0; i <= 12; i++) {
+                    const a = (i / 12) * Math.PI * 2;
+                    flamePts.push(new THREE.Vector3(Math.cos(a) * 0.36, i % 2 === 0 ? 0.12 : 0.42, Math.sin(a) * 0.36));
+                }
+                const snowPts = [];
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    snowPts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34));
+                }
+                const petalPts = [];
+                for (let i = 0; i <= 30; i++) {
+                    const a = (i / 30) * Math.PI * 2;
+                    const r = 0.32 + Math.abs(Math.sin(a * 2.5)) * 0.14;
+                    petalPts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+                }
+
+                LINEART_CACHE.parts = {
                     base: makeSolidAndEdges(new THREE.CylinderGeometry(0.35, 0.41, 0.14, 8)),
                     pBody: makeSolidAndEdges(new THREE.CylinderGeometry(0.11, 0.25, 0.50, 6)),
                     pHead: makeSolidAndEdges(new THREE.OctahedronGeometry(0.18, 0)),
@@ -6427,22 +6463,43 @@
                     kCrown: makeSolidAndEdges(new THREE.CylinderGeometry(0.27, 0.17, 0.28, 8)),
                     kCrossV: makeSolidAndEdges(new THREE.BoxGeometry(0.07, 0.34, 0.07)),
                     kCrossH: makeSolidAndEdges(new THREE.BoxGeometry(0.24, 0.07, 0.07))
-                },
-                rings: {
+                };
+                LINEART_CACHE.rings = {
                     rBase: makeInkCircle(0.45, 28),
                     rSmall: makeInkCircle(0.24, 24),
                     rMed: makeInkCircle(0.32, 28),
-                    rLarge: makeInkCircle(0.38, 32)
-                }
-            };
-            return LINEART_CACHE;
+                    rLarge: makeInkCircle(0.38, 32),
+                    rHex: makeInkCircle(0.46, 6),
+                    rSq: makeInkCircle(0.46, 4)
+                };
+                LINEART_CACHE.deco = {
+                    vine: new THREE.BufferGeometry().setFromPoints(vinePts),
+                    star8: new THREE.BufferGeometry().setFromPoints(star8Pts),
+                    flame: new THREE.BufferGeometry().setFromPoints(flamePts),
+                    snow: new THREE.BufferGeometry().setFromPoints(snowPts),
+                    petal: new THREE.BufferGeometry().setFromPoints(petalPts)
+                };
+            }
+            const tKey = LINEART_THEME_PALETTES[theme] ? theme : 'forest';
+            if (!LINEART_CACHE.themeMats.has(tKey)) {
+                const p = LINEART_THEME_PALETTES[tKey];
+                LINEART_CACHE.themeMats.set(tKey, {
+                    wFill: new THREE.MeshBasicMaterial({ color: p.wF }),
+                    wInk: new THREE.LineBasicMaterial({ color: p.wI }),
+                    wAcc: new THREE.LineBasicMaterial({ color: p.wA }),
+                    bFill: new THREE.MeshBasicMaterial({ color: p.bF }),
+                    bInk: new THREE.LineBasicMaterial({ color: p.bI }),
+                    bAcc: new THREE.LineBasicMaterial({ color: p.bA })
+                });
+            }
+            return { mats: LINEART_CACHE.themeMats.get(tKey), parts: LINEART_CACHE.parts, rings: LINEART_CACHE.rings, deco: LINEART_CACHE.deco };
         }
 
         function addInkedPart(parent, part, fillMat, inkMat, pos, rot, scale) {
             const g = new THREE.Group();
             const m = new THREE.Mesh(part.geo, fillMat);
             const l = new THREE.LineSegments(part.edges, inkMat);
-            l.scale.setScalar(1.012); // Tránh z-fighting để nét mực luôn sắc nét
+            l.scale.setScalar(1.012);
             g.add(m, l);
             if (pos) g.position.set(pos[0], pos[1], pos[2]);
             if (rot) g.rotation.set(rot[0], rot[1], rot[2]);
@@ -6451,8 +6508,63 @@
             return g;
         }
 
-        function buildLineArtPieceBody(group, type, color) {
-            const { mats, parts, rings } = getLineArtAssets();
+        function addLineArtThemeDetail(group, type, theme, accMat, inkMat, rings, deco) {
+            const topY = type === 'k' ? 1.38 : (type === 'q' ? 1.24 : (type === 'b' ? 1.12 : (type === 'r' ? 0.96 : 0.84)));
+            if (theme === 'forest' || theme === 'wood') {
+                // Dây leo nét mực xoắn quanh thân quân cờ
+                const vine = new THREE.Line(deco.vine, accMat);
+                group.add(vine);
+            } else if (theme === 'spring') {
+                // Vòng cánh hoa anh đào 5 cánh nét mực quanh đế
+                const petal = new THREE.LineLoop(deco.petal, accMat);
+                petal.position.y = 0.20;
+                group.add(petal);
+            } else if (theme === 'christmas') {
+                // Tinh thể hoa tuyết 6 cánh nét mảnh trên đế & đỉnh
+                const sf = new THREE.LineSegments(deco.snow, accMat);
+                sf.position.y = 0.18;
+                group.add(sf);
+            } else if (theme === 'fire') {
+                // Vòng tia lửa zíc-zắc bốc lên quanh đế
+                const fl = new THREE.LineLoop(deco.flame, accMat);
+                group.add(fl);
+            } else if (theme === 'metal') {
+                // Khung kỹ thuật CAD lục giác kép
+                const hex1 = new THREE.LineLoop(rings.rHex, accMat); hex1.position.y = 0.18;
+                const hex2 = new THREE.LineLoop(rings.rHex, inkMat); hex2.position.y = topY; hex2.scale.setScalar(0.75);
+                group.add(hex1, hex2);
+            } else if (theme === 'water' || theme === 'summer') {
+                // Vòng gợn sóng đồng tâm quanh đế
+                const w1 = new THREE.LineLoop(rings.rBase, accMat); w1.position.y = 0.16; w1.scale.setScalar(0.86);
+                const w2 = new THREE.LineLoop(rings.rBase, accMat); w2.position.y = 0.05; w2.scale.setScalar(1.08);
+                group.add(w1, w2);
+            } else if (theme === 'earth') {
+                // 3 vòng địa tầng song song ôm quanh thân
+                [0.24, 0.42, 0.60].forEach(y => {
+                    const st = new THREE.LineLoop(rings.rMed, accMat);
+                    st.position.y = y;
+                    group.add(st);
+                });
+            } else if (theme === 'persia') {
+                // Ngôi sao 8 cánh Ba Tư (Rub el Hizb) nét vàng/ngọc quanh đế
+                const s8 = new THREE.LineLoop(deco.star8, accMat);
+                s8.position.y = 0.16;
+                group.add(s8);
+            } else if (theme === 'papercraft') {
+                // Khung gấp giấy hình thoi vuông kép
+                const sq1 = new THREE.LineLoop(rings.rSq, accMat); sq1.position.y = 0.16;
+                const sq2 = new THREE.LineLoop(rings.rSq, inkMat); sq2.position.y = 0.16; sq2.rotation.y = Math.PI / 4;
+                group.add(sq1, sq2);
+            } else if (theme === 'jelly') {
+                // Vòng hoa pastel & tinh thể 4 cánh lơ lửng
+                const sp = new THREE.LineLoop(rings.rSq, accMat);
+                sp.position.y = topY + 0.12; sp.scale.setScalar(0.55); sp.rotation.set(0.6, 0.4, 0.3);
+                group.add(sp);
+            }
+        }
+
+        function buildLineArtPieceBody(group, type, color, theme = worldTheme) {
+            const { mats, parts, rings, deco } = getLineArtAssets(theme);
             const isW = color === 'w';
             const fillMat = isW ? mats.wFill : mats.bFill;
             const inkMat = isW ? mats.wInk : mats.bInk;
@@ -6497,7 +6609,6 @@
                 addInkedPart(group, parts.qBody, fillMat, inkMat, [0, 0.58, 0]);
                 addInkedPart(group, parts.qCrown, fillMat, inkMat, [0, 1.16, 0]);
                 addInkedPart(group, parts.qGem, fillMat, inkMat, [0, 1.44, 0]);
-                // Vòng thiên cầu kép (Double Celestial Drafting Rings)
                 const o1 = new THREE.LineLoop(rings.rLarge, accMat);
                 o1.position.y = 1.24; o1.rotation.set(0.55, 0, 0.4);
                 const o2 = new THREE.LineLoop(rings.rMed, inkMat);
@@ -6508,7 +6619,6 @@
                 addInkedPart(group, parts.kCrown, fillMat, inkMat, [0, 1.26, 0]);
                 addInkedPart(group, parts.kCrossV, fillMat, inkMat, [0, 1.58, 0]);
                 addInkedPart(group, parts.kCrossH, fillMat, inkMat, [0, 1.62, 0]);
-                // Bộ 3 vòng thiên cầu Da Vinci quanh vương miện Vua
                 const o1 = new THREE.LineLoop(rings.rLarge, accMat);
                 o1.position.y = 1.38; o1.rotation.set(0.65, 0, 0.3);
                 const o2 = new THREE.LineLoop(rings.rLarge, inkMat);
@@ -6517,6 +6627,9 @@
                 o3.position.y = 1.38;
                 group.add(o1, o2, o3);
             }
+
+            // Chi tiết nét mực đặc trưng riêng cho từng chủ đề
+            addLineArtThemeDetail(group, type, theme, accMat, inkMat, rings, deco);
         }
 
         function createPieceMesh(type, color, theme = worldTheme) {
@@ -6530,7 +6643,7 @@
                 } else if (pieceStyle === 'hologram') {
                     buildHologramPieceBody(group, type, color, theme);
                 } else if (pieceStyle === 'lineart') {
-                    buildLineArtPieceBody(group, type, color);
+                    buildLineArtPieceBody(group, type, color, theme);
                 } else {
                     buildClassicPieceBody(group, type, color);
                     addThemePieceOrnaments(group, type, color, theme);
