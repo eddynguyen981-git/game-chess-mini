@@ -2763,7 +2763,7 @@
                 const glassMat = new THREE.MeshStandardMaterial({
                     color: 0xffd584,
                     emissive: 0xffa438,
-                    emissiveIntensity: 0.7,
+                    emissiveIntensity: 0.15,
                     roughness: 0.25
                 });
                 lanternGlowMats.push(glassMat);
@@ -2776,9 +2776,35 @@
                 roof.rotation.y = Math.PI / 4;
                 lGroup.add(roof);
 
-                const ptLight = new THREE.PointLight(0xffb554, 0.3, 12);
+                // Quầng sáng ấm quanh lồng đèn & nón ánh sáng rọi xuống bàn đấu khi sang đêm
+                const haloMat = new THREE.MeshBasicMaterial({
+                    color: 0xffc86b,
+                    transparent: true,
+                    opacity: 0.0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const haloSphere = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), haloMat);
+                haloSphere.position.y = 2.92;
+                haloSphere.visible = false;
+                lGroup.add(haloSphere);
+
+                const coneMat = new THREE.MeshBasicMaterial({
+                    color: 0xffbe5c,
+                    transparent: true,
+                    opacity: 0.0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                });
+                const lightCone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.1, 14, 1, true), coneMat);
+                lightCone.position.y = 1.38;
+                lightCone.visible = false;
+                lGroup.add(lightCone);
+
+                const ptLight = new THREE.PointLight(0xffbe64, 0.0, 26, 1.15);
                 ptLight.position.set(0, 2.92, 0);
-                ptLight.userData = { baseIntensity: 0.3, phase: idx * 1.7 };
+                ptLight.userData = { baseIntensity: 0.0, phase: idx * 1.7, haloSphere, haloMat, lightCone, coneMat };
                 lanternLights.push(ptLight);
                 lGroup.add(ptLight);
 
@@ -6871,11 +6897,28 @@
             hemiLight.color.copy(v.hemiSky);
             hemiLight.groundColor.copy(v.hemiGround);
             hemiLight.intensity = v.hemiIntensity;
-            boardLantern.intensity = v.lanternIntensity;
+            const isNightMode = currentThemeIdx === 2;
+            const isDuskMode = currentThemeIdx === 1;
+            const postBoost = isNightMode ? 7.5 : (isDuskMode ? 2.4 : 0.0);
+            const postInt = v.postLanternIntensity * postBoost;
+            boardLantern.intensity = isNightMode ? v.lanternIntensity * 3.8 : (isDuskMode ? v.lanternIntensity * 1.6 : v.lanternIntensity);
 
             mushroomGlowMats.forEach(m => { m.emissiveIntensity = v.mushroomGlow; });
-            lanternLights.forEach(l => { l.userData.baseIntensity = v.postLanternIntensity; l.intensity = v.postLanternIntensity; });
-            lanternGlowMats.forEach(m => { m.emissiveIntensity = 0.4 + v.postLanternIntensity * 0.8; });
+            lanternLights.forEach(l => {
+                l.userData.baseIntensity = postInt;
+                l.intensity = postInt;
+                if (l.userData.haloSphere) {
+                    l.userData.haloSphere.visible = isNightMode || isDuskMode;
+                    l.userData.haloMat.opacity = isNightMode ? 0.38 : (isDuskMode ? 0.16 : 0.0);
+                }
+                if (l.userData.lightCone) {
+                    l.userData.lightCone.visible = isNightMode || isDuskMode;
+                    l.userData.coneMat.opacity = isNightMode ? 0.14 : (isDuskMode ? 0.05 : 0.0);
+                }
+            });
+            lanternGlowMats.forEach(m => {
+                m.emissiveIntensity = isNightMode ? 3.2 : (isDuskMode ? 1.4 : 0.08);
+            });
 
             if (sunbeamGroup) {
                 sunbeamGroup.visible = v.sunbeamOpacity > 0.001;
