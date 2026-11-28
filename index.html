@@ -448,6 +448,26 @@
                 </button>
             </div>
 
+            <!-- Menu thả lên chọn mẫu quân cờ (Papercraft / Gỗ cổ điển) -->
+            <div id="piece-style-selector" class="relative">
+                <div id="piece-style-dropdown" class="world-dropdown closed absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-52 forest-glass rounded-2xl p-1.5 z-30 flex flex-col gap-1 border border-amber-200/35">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75 px-2.5 pt-1 pb-0.5">Mẫu Quân Cờ</div>
+                    <button type="button" data-piece-style="papercraft" class="piece-style-option world-option selected w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-50 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>✂️</span><span>Papercraft</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs">✓</span>
+                    </button>
+                    <button type="button" data-piece-style="classic" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-100 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>♟️</span><span>Gỗ Cổ Điển</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
+                </div>
+                <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Papercraft hoặc Gỗ Cổ Điển">
+                    <span id="piece-style-icon">✂️</span>
+                    <span id="piece-style-label">Papercraft</span>
+                    <svg id="piece-style-chevron" class="w-3.5 h-3.5 opacity-85 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 15l-7-7-7 7"/></svg>
+                </button>
+            </div>
+
             <button id="btn-theme" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-100" title="Thay đổi thời gian trong ngày">
                 <span id="theme-icon">☀️</span>
                 <span id="theme-label">Nắng sớm</span>
@@ -5277,8 +5297,132 @@
             return geo;
         }
 
+        let pieceStyle = 'papercraft'; // 'papercraft' | 'classic'
+
+        function buildClassicPieceBody(group, type, color) {
+            const mainMat = color === 'w' ? lightWoodMat : darkWoodMat;
+            const accentMat = color === 'w' ? lightAccentMat : darkAccentMat;
+
+            // Đế tròn chạm khắc chung cho tất cả quân cờ cổ điển
+            const baseBot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.14, 18), mainMat);
+            baseBot.position.y = 0.07;
+            const baseMid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.12, 18), mainMat);
+            baseMid.position.y = 0.19;
+            const accentRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.032, 8, 20), accentMat);
+            accentRing.rotation.x = Math.PI / 2;
+            accentRing.position.y = 0.24;
+            group.add(baseBot, baseMid, accentRing);
+
+            if (type === 'p') {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.25, 0.46, 16), mainMat);
+                body.position.y = 0.48;
+                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.03, 8, 16), accentMat);
+                collar.rotation.x = Math.PI / 2;
+                collar.position.y = 0.70;
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), mainMat);
+                head.position.y = 0.87;
+                group.add(body, collar, head);
+            } else if (type === 'r') {
+                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.68, 16), mainMat);
+                tower.position.y = 0.58;
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.23, 0.18, 16), mainMat);
+                crown.position.y = 0.99;
+                const trim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 8, 18), accentMat);
+                trim.rotation.x = Math.PI / 2;
+                trim.position.y = 0.91;
+                group.add(tower, crown, trim);
+                for (let i = 0; i < 4; i++) {
+                    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                    const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.13), mainMat);
+                    merlon.position.set(Math.cos(a) * 0.20, 1.13, Math.sin(a) * 0.20);
+                    merlon.rotation.y = -a;
+                    group.add(merlon);
+                }
+            } else if (type === 'n') {
+                const horseGroup = new THREE.Group();
+                const neck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.32), mainMat);
+                neck.position.set(0, 0.56, -0.02);
+                neck.rotation.x = 0.22;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.44), mainMat);
+                head.position.set(0, 0.90, 0.12);
+                head.rotation.x = 0.32;
+                const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.20), mainMat);
+                muzzle.position.set(0, 0.80, 0.34);
+                muzzle.rotation.x = 0.42;
+                const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 0.14), accentMat);
+                mane.position.set(0, 0.66, -0.17);
+                mane.rotation.x = 0.16;
+                const earL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
+                earL.position.set(-0.07, 1.07, -0.02);
+                const earR = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), mainMat);
+                earR.position.set(0.07, 1.07, -0.02);
+                horseGroup.add(neck, head, muzzle, mane, earL, earR);
+                horseGroup.rotation.y = color === 'w' ? Math.PI : 0;
+                group.add(horseGroup);
+            } else if (type === 'b') {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.26, 0.74, 16), mainMat);
+                body.position.y = 0.62;
+                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 18), accentMat);
+                collar.rotation.x = Math.PI / 2;
+                collar.position.y = 0.96;
+                const mitre = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), mainMat);
+                mitre.scale.set(0.92, 1.38, 0.92);
+                mitre.position.y = 1.18;
+                const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 6, 16), accentMat);
+                band.rotation.x = Math.PI / 3;
+                band.position.y = 1.22;
+                const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), accentMat);
+                finial.position.y = 1.50;
+                group.add(body, collar, mitre, band, finial);
+            } else if (type === 'q') {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.29, 0.88, 18), mainMat);
+                body.position.y = 0.68;
+                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.04, 8, 20), accentMat);
+                collar.rotation.x = Math.PI / 2;
+                collar.position.y = 1.10;
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.28, 16), mainMat);
+                crown.position.y = 1.28;
+                const topOrb = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), accentMat);
+                topOrb.position.y = 1.54;
+                group.add(body, collar, crown, topOrb);
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), accentMat);
+                    pearl.position.set(Math.cos(a) * 0.24, 1.44, Math.sin(a) * 0.24);
+                    group.add(pearl);
+                }
+            } else if (type === 'k') {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.30, 0.98, 18), mainMat);
+                body.position.y = 0.73;
+                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.042, 8, 20), accentMat);
+                collar.rotation.x = Math.PI / 2;
+                collar.position.y = 1.20;
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.19, 0.28, 16), mainMat);
+                crown.position.y = 1.38;
+                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.075), accentMat);
+                crossV.position.y = 1.68;
+                const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.075), accentMat);
+                crossH.position.y = 1.72;
+                group.add(body, collar, crown, crossV, crossH);
+            }
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
+
+            if (pieceStyle === 'classic') {
+                buildClassicPieceBody(group, type, color);
+                addThemePieceOrnaments(group, type, color, theme);
+                group.traverse(child => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+                group.userData = { isPiece: true, type, color };
+                return group;
+            }
+
             const pm = getPapercraftMaterials(type, color);
 
             // 1. Đế giấy cắt xếp tầng (stepped die-cut cardstock stand + hinge base)
@@ -7368,7 +7512,7 @@
             setWorldDropdownOpen(isClosed);
         });
 
-        document.querySelectorAll('.world-option').forEach(opt => {
+        document.querySelectorAll('.world-option[data-world]').forEach(opt => {
             opt.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const chosenWorld = opt.getAttribute('data-world');
@@ -7380,10 +7524,57 @@
             });
         });
 
+        const pieceStyleDropdown = document.getElementById('piece-style-dropdown');
+        const pieceStyleChevron = document.getElementById('piece-style-chevron');
+        const PIECE_STYLE_META = {
+            papercraft: { icon: '✂️', label: 'Papercraft', toast: 'Mẫu quân cờ: Papercraft (Giấy cắt 3D)' },
+            classic: { icon: '♟️', label: 'Gỗ Cổ Điển', toast: 'Mẫu quân cờ: Gỗ Chạm Khắc Cổ Điển' }
+        };
+
+        function setPieceStyleDropdownOpen(open) {
+            if (!pieceStyleDropdown) return;
+            pieceStyleDropdown.classList.toggle('closed', !open);
+            if (pieceStyleChevron) {
+                pieceStyleChevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+            }
+        }
+
+        document.getElementById('btn-piece-style').addEventListener('click', (e) => {
+            e.stopPropagation();
+            setWorldDropdownOpen(false);
+            const isClosed = pieceStyleDropdown.classList.contains('closed');
+            setPieceStyleDropdownOpen(isClosed);
+        });
+
+        document.querySelectorAll('.piece-style-option').forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const chosen = opt.getAttribute('data-piece-style');
+                setPieceStyleDropdownOpen(false);
+                if (!chosen || chosen === pieceStyle) return;
+                pieceStyle = chosen;
+                const meta = PIECE_STYLE_META[chosen] || PIECE_STYLE_META.papercraft;
+                document.getElementById('piece-style-icon').textContent = meta.icon;
+                document.getElementById('piece-style-label').textContent = meta.label;
+                document.querySelectorAll('.piece-style-option').forEach(btn => {
+                    const isSel = btn.getAttribute('data-piece-style') === chosen;
+                    btn.classList.toggle('selected', isSel);
+                    const chk = btn.querySelector('.piece-style-check');
+                    if (chk) chk.classList.toggle('hidden', !isSel);
+                });
+                syncPiecesFromEngine();
+                showToast(meta.toast);
+            });
+        });
+
         window.addEventListener('click', (e) => {
             const selector = document.getElementById('world-selector');
             if (selector && !selector.contains(e.target)) {
                 setWorldDropdownOpen(false);
+            }
+            const pieceSelector = document.getElementById('piece-style-selector');
+            if (pieceSelector && !pieceSelector.contains(e.target)) {
+                setPieceStyleDropdownOpen(false);
             }
         });
 
