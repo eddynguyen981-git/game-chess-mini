@@ -9014,146 +9014,117 @@
             colosseumSpectators.length = 0;
             colosseumMixers.length = 0;
 
-            const travertineMat = new THREE.MeshStandardMaterial({
-                color: 0xe8d8be, roughness: 0.82, metalness: 0.04,
-                emissive: 0x4f4330, emissiveIntensity: 0.22
-            });
-            const travertineDarkMat = new THREE.MeshStandardMaterial({
-                color: 0xcab696, roughness: 0.86, metalness: 0.04,
-                emissive: 0x3b3020, emissiveIntensity: 0.18, side: THREE.DoubleSide
-            });
             const sandMat = new THREE.MeshStandardMaterial({
                 color: 0xebd3a4, roughness: 0.9, metalness: 0.02,
                 emissive: 0x4f4024, emissiveIntensity: 0.22
             });
-            const bannerRedMat = new THREE.MeshStandardMaterial({
-                color: 0x9e1b1b, roughness: 0.7, side: THREE.DoubleSide,
-                emissive: 0x360808, emissiveIntensity: 0.22
-            });
-            const bannerGoldMat = new THREE.MeshStandardMaterial({
-                color: 0xebb842, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide
-            });
 
-            // 1. Sàn cát đấu trường sáng nắng + sàn hành lang trên
-            const sandFloor = new THREE.Mesh(new THREE.CircleGeometry(10.2, 56), sandMat);
+            // 1. Sàn cát đấu trường sáng nắng trải rộng dưới toàn bộ đấu trường
+            const sandFloor = new THREE.Mesh(new THREE.CircleGeometry(24.0, 56), sandMat);
             sandFloor.rotation.x = -Math.PI / 2;
             sandFloor.position.y = 0.04;
             sandFloor.receiveShadow = true;
             colosseumOnlyGroup.add(sandFloor);
 
-            const upperWalkway = new THREE.Mesh(new THREE.RingGeometry(15.6, 22.8, 56), sandMat);
-            upperWalkway.rotation.x = -Math.PI / 2;
-            upperWalkway.position.y = 3.2;
-            colosseumOnlyGroup.add(upperWalkway);
+            // 2. Vòng khán đài 4 bậc đá cẩm thạch điêu khắc Hyper3D (models/colosseum_tier.glb — 618 KB WebP 1K)
+            royal3dLoader.load('models/colosseum_tier.glb', (gltf) => {
+                const tierRoot = gltf.scene;
+                preUploadGLBTextures(tierRoot);
+                const box = new THREE.Box3().setFromObject(tierRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetW = 7.2;
+                const s = size.x > 0.001 ? (targetW / size.x) : 1.0;
 
-            // 2. Lan can đá cẩm thạch vòng trong (r = 9.7) & vòng trên (r = 15.8)
-            function addBalustradeRing(radius, baseY, postCount) {
-                const rail = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.13, 8, 56), travertineMat);
-                rail.rotation.x = Math.PI / 2;
-                rail.position.y = baseY + 0.82;
-                colosseumOnlyGroup.add(rail);
+                const tierTemplate = new THREE.Group();
+                tierRoot.scale.setScalar(s);
+                tierRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                tierRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = true;
+                        if (ch.material) {
+                            if (ch.material.color) ch.material.color.setHex(0xfff5e4).multiplyScalar(1.24);
+                            ch.material.metalness = 0.05;
+                            ch.material.roughness = 0.76;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0x6b5a42);
+                                ch.material.emissiveIntensity = 0.28;
+                            }
+                        }
+                    }
+                });
+                tierTemplate.add(tierRoot);
 
-                const curb = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.16, 8, 56), travertineDarkMat);
-                curb.rotation.x = Math.PI / 2;
-                curb.position.y = baseY + 0.08;
-                colosseumOnlyGroup.add(curb);
-
-                const postGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.78, 7);
-                for (let i = 0; i < postCount; i++) {
-                    const ang = (i / postCount) * Math.PI * 2;
-                    // Chừa lối cầu thang ở 4 hướng chính
-                    const mod = Math.abs(((ang + Math.PI / 4) % (Math.PI / 2)) - Math.PI / 4);
-                    if (mod < 0.11) continue;
-                    const p = new THREE.Mesh(postGeo, travertineMat);
-                    p.position.set(Math.sin(ang) * radius, baseY + 0.42, Math.cos(ang) * radius);
-                    colosseumOnlyGroup.add(p);
+                // Xếp 12 khối khán đài thành vòng tròn khép kín ôm trọn bàn cờ
+                const numTiers = 12;
+                const tierRadius = 13.4;
+                for (let i = 0; i < numTiers; i++) {
+                    const ang = (i / numTiers) * Math.PI * 2 + Math.PI / numTiers;
+                    const seg = tierTemplate.clone(true);
+                    seg.position.set(Math.sin(ang) * tierRadius, 0.04, Math.cos(ang) * tierRadius);
+                    seg.lookAt(0, 0.04, 0);
+                    colosseumOnlyGroup.add(seg);
                 }
-            }
-            addBalustradeRing(9.75, 0.04, 48);
-            addBalustradeRing(15.75, 3.2, 64);
-
-            // 3. Khán đài 3 bậc đá cẩm thạch sáng rõ (r = 9.9 -> 15.6)
-            const seatTiers = [
-                { rIn: 9.9,  rOut: 11.8, y: 0.95 },
-                { rIn: 11.8, rOut: 13.7, y: 1.95 },
-                { rIn: 13.7, rOut: 15.6, y: 2.95 }
-            ];
-            seatTiers.forEach((st) => {
-                const riser = new THREE.Mesh(
-                    new THREE.CylinderGeometry(st.rIn, st.rIn, 1.0, 56, 1, true),
-                    travertineDarkMat
-                );
-                riser.position.y = st.y - 0.5;
-                colosseumOnlyGroup.add(riser);
-
-                const tread = new THREE.Mesh(new THREE.RingGeometry(st.rIn, st.rOut, 56), travertineMat);
-                tread.rotation.x = -Math.PI / 2;
-                tread.position.y = st.y;
-                tread.receiveShadow = true;
-                colosseumOnlyGroup.add(tread);
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 4. 4 cầu thang đá hướng tâm lên khán đài (0°, 90°, 180°, 270°)
-            const stepGeo = new THREE.BoxGeometry(2.1, 0.34, 0.72);
-            for (let d = 0; d < 4; d++) {
-                const ang = (d * Math.PI) / 2;
-                const stairGrp = new THREE.Group();
-                for (let sIdx = 0; sIdx < 9; sIdx++) {
-                    const step = new THREE.Mesh(stepGeo, travertineMat);
-                    step.position.set(0, 0.22 + sIdx * 0.34, 9.9 + sIdx * 0.68);
-                    stairGrp.add(step);
+            // 3. 4 Cổng Khải Hoàn La Mã có cầu thang & cờ hiệu SPQR (models/colosseum_gate.glb — 680 KB WebP 1K)
+            royal3dLoader.load('models/colosseum_gate.glb', (gltf) => {
+                const gateRoot = gltf.scene;
+                preUploadGLBTextures(gateRoot);
+                const box = new THREE.Box3().setFromObject(gateRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 12.2;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const gateTemplate = new THREE.Group();
+                gateRoot.scale.setScalar(s);
+                gateRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                gateRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = false;
+                        if (ch.material) {
+                            if (ch.material.color) ch.material.color.setHex(0xfff5e4).multiplyScalar(1.22);
+                            ch.material.metalness = 0.06;
+                            ch.material.roughness = 0.72;
+                            if (ch.material.emissive) {
+                                ch.material.emissive.setHex(0x69573e);
+                                ch.material.emissiveIntensity = 0.28;
+                            }
+                        }
+                    }
+                });
+                gateTemplate.add(gateRoot);
+
+                for (let d = 0; d < 4; d++) {
+                    const ang = (d * Math.PI) / 2;
+                    const g = gateTemplate.clone(true);
+                    g.position.set(Math.sin(ang) * 19.6, 0.04, Math.cos(ang) * 19.6);
+                    g.lookAt(0, 0.04, 0);
+                    colosseumOnlyGroup.add(g);
                 }
-                stairGrp.rotation.y = ang;
-                colosseumOnlyGroup.add(stairGrp);
-            }
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
 
-            // 5. Hàng cột La Mã vòng ngoài (r = 21.2) + Cổng vòm Khải Hoàn phía sau + Cờ hiệu đỏ-vàng
-            const outerWall = new THREE.Mesh(
-                new THREE.CylinderGeometry(22.6, 22.6, 11.5, 48, 1, true),
-                travertineDarkMat
-            );
-            outerWall.position.y = 8.4;
-            colosseumOnlyGroup.add(outerWall);
-
-            const colGeo = new THREE.CylinderGeometry(0.45, 0.52, 8.2, 10);
-            const capGeo = new THREE.BoxGeometry(1.25, 0.45, 1.25);
-            for (let i = 0; i < 20; i++) {
-                const ang = (i / 20) * Math.PI * 2;
-                const col = new THREE.Mesh(colGeo, travertineMat);
-                col.position.set(Math.sin(ang) * 21.4, 7.3, Math.cos(ang) * 21.4);
-                const cap = new THREE.Mesh(capGeo, travertineMat);
-                cap.position.set(Math.sin(ang) * 21.4, 11.5, Math.cos(ang) * 21.4);
-                colosseumOnlyGroup.add(col, cap);
-
-                // Cờ hiệu Đế Quốc La Mã treo xen kẽ giữa các cột
-                if (i % 2 === 0) {
-                    const bAng = ang + Math.PI / 20;
-                    const bGrp = new THREE.Group();
-                    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 3.4), bannerRedMat);
-                    const trim = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.22), bannerGoldMat);
-                    trim.position.y = -1.55;
-                    bGrp.add(flag, trim);
-                    bGrp.position.set(Math.sin(bAng) * 21.8, 7.8, Math.cos(bAng) * 21.8);
-                    bGrp.lookAt(0, 7.8, 0);
-                    colosseumOnlyGroup.add(bGrp);
-                }
-            }
-
-            // Cổng vòm đá lớn phía sau đấu trường (z = -21.2)
-            const gateArch = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.55, 8, 20, Math.PI), travertineMat);
-            gateArch.position.set(0, 6.2, -21.1);
-            colosseumOnlyGroup.add(gateArch);
-
-            // 6. 8 Đài lửa đồng La Mã (4 góc bàn cờ + 4 đài trên hành lang trên) kèm lửa 3D Hyper3D
+            // 4. 8 Đài lửa đồng La Mã (4 góc bàn cờ + 4 góc khán đài ngoài) kèm lửa 3D Hyper3D
             const brazierSpots = [
                 { x: -6.4, y: 0.04, z: -6.4, scaleH: 2.55 },
                 { x:  6.4, y: 0.04, z: -6.4, scaleH: 2.55 },
                 { x: -6.4, y: 0.04, z:  6.4, scaleH: 2.55 },
                 { x:  6.4, y: 0.04, z:  6.4, scaleH: 2.55 },
-                { x: -13.5, y: 3.2, z: -13.5, scaleH: 3.0 },
-                { x:  13.5, y: 3.2, z: -13.5, scaleH: 3.0 },
-                { x: -13.5, y: 3.2, z:  13.5, scaleH: 3.0 },
-                { x:  13.5, y: 3.2, z:  13.5, scaleH: 3.0 }
+                { x: -13.2, y: 3.6, z: -13.2, scaleH: 2.85 },
+                { x:  13.2, y: 3.6, z: -13.2, scaleH: 2.85 },
+                { x: -13.2, y: 3.6, z:  13.2, scaleH: 2.85 },
+                { x:  13.2, y: 3.6, z:  13.2, scaleH: 2.85 }
             ];
 
             royal3dLoader.load('models/roman_brazier.glb', (gltf) => {
@@ -9191,7 +9162,7 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // Ngọn lửa 3D Hyper3D (roman_flame.glb) — 2 lớp lửa xoáy ngược chiều sống động
+            // Ngọn lửa 3D Hyper3D (roman_flame.glb — 242 KB) đặt trên 8 đài lửa
             royal3dLoader.load('models/roman_flame.glb', (gltf) => {
                 const flRoot = gltf.scene;
                 preUploadGLBTextures(flRoot);
@@ -9232,7 +9203,7 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 7. 36 khán giả cẩm thạch ngà 3D có xương & động tác cổ vũ trên 3 bậc ghế đá
+            // 5. 36 khán giả cẩm thạch ngà 3D có xương & động tác cổ vũ từ Hyper3D Rigging
             royal3dLoader.load('models/roman_spectator_rigged.glb', (gltf) => {
                 const spRoot = gltf.scene;
                 preUploadGLBTextures(spRoot);
@@ -9244,18 +9215,14 @@
 
                 const clips = gltf.animations || [];
                 const crowdTiers = [
-                    { count: 10, radius: 10.8, y: 0.96 },
-                    { count: 12, radius: 12.7, y: 1.96 },
-                    { count: 14, radius: 14.6, y: 2.96 }
+                    { count: 12, radius: 11.4, y: 1.15 },
+                    { count: 12, radius: 13.0, y: 2.25 },
+                    { count: 12, radius: 14.6, y: 3.35 }
                 ];
                 let spCounter = 0;
                 crowdTiers.forEach((tier, tIdx) => {
                     for (let i = 0; i < tier.count; i++) {
-                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.19;
-                        // Tránh đứng đè lên 4 cầu thang đá
-                        const mod = Math.abs(((ang + Math.PI / 4) % (Math.PI / 2)) - Math.PI / 4);
-                        if (mod < 0.14) continue;
-
+                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.24;
                         const cloned = SkeletonUtils.clone(spRoot);
                         cloned.scale.setScalar(s);
                         cloned.traverse(ch => {
