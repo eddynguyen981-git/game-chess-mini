@@ -9015,18 +9015,17 @@
             colosseumMixers.length = 0;
 
             const sandMat = new THREE.MeshStandardMaterial({
-                color: 0xebd3a4, roughness: 0.9, metalness: 0.02,
-                emissive: 0x4f4024, emissiveIntensity: 0.22
+                color: 0xd9be8c, roughness: 0.92, metalness: 0.02
             });
 
-            // 1. Sàn cát đấu trường sáng nắng trải rộng dưới toàn bộ đấu trường
+            // 1. Sàn cát đấu trường trải rộng dưới toàn bộ đấu trường
             const sandFloor = new THREE.Mesh(new THREE.CircleGeometry(24.0, 56), sandMat);
             sandFloor.rotation.x = -Math.PI / 2;
             sandFloor.position.y = 0.04;
             sandFloor.receiveShadow = true;
             colosseumOnlyGroup.add(sandFloor);
 
-            // 2. Vòng khán đài 4 bậc đá cẩm thạch điêu khắc Hyper3D (models/colosseum_tier.glb — 618 KB WebP 1K)
+            // 2. Vòng khán đài 4 bậc đá cẩm thạch điêu khắc Hyper3D — giữ nguyên 100% màu texture PBR gốc
             royal3dLoader.load('models/colosseum_tier.glb', (gltf) => {
                 const tierRoot = gltf.scene;
                 preUploadGLBTextures(tierRoot);
@@ -9046,19 +9045,13 @@
                         ch.castShadow = false;
                         ch.receiveShadow = true;
                         if (ch.material) {
-                            if (ch.material.color) ch.material.color.setHex(0xfff5e4).multiplyScalar(1.24);
-                            ch.material.metalness = 0.05;
-                            ch.material.roughness = 0.76;
-                            if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0x6b5a42);
-                                ch.material.emissiveIntensity = 0.28;
-                            }
+                            if (typeof ch.material.metalness === 'number') ch.material.metalness = Math.min(ch.material.metalness, 0.15);
+                            if (typeof ch.material.roughness === 'number') ch.material.roughness = Math.max(ch.material.roughness, 0.65);
                         }
                     }
                 });
                 tierTemplate.add(tierRoot);
 
-                // Xếp 12 khối khán đài thành vòng tròn khép kín ôm trọn bàn cờ
                 const numTiers = 12;
                 const tierRadius = 13.4;
                 for (let i = 0; i < numTiers; i++) {
@@ -9072,7 +9065,7 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 3. 4 Cổng Khải Hoàn La Mã có cầu thang & cờ hiệu SPQR (models/colosseum_gate.glb — 680 KB WebP 1K)
+            // 3. 4 Cổng Khải Hoàn La Mã có cờ SPQR đỏ-vàng — giữ nguyên 100% màu PBR gốc từ Hyper3D
             royal3dLoader.load('models/colosseum_gate.glb', (gltf) => {
                 const gateRoot = gltf.scene;
                 preUploadGLBTextures(gateRoot);
@@ -9092,13 +9085,8 @@
                         ch.castShadow = false;
                         ch.receiveShadow = false;
                         if (ch.material) {
-                            if (ch.material.color) ch.material.color.setHex(0xfff5e4).multiplyScalar(1.22);
-                            ch.material.metalness = 0.06;
-                            ch.material.roughness = 0.72;
-                            if (ch.material.emissive) {
-                                ch.material.emissive.setHex(0x69573e);
-                                ch.material.emissiveIntensity = 0.28;
-                            }
+                            if (typeof ch.material.metalness === 'number') ch.material.metalness = Math.min(ch.material.metalness, 0.22);
+                            if (typeof ch.material.roughness === 'number') ch.material.roughness = Math.max(ch.material.roughness, 0.58);
                         }
                     }
                 });
@@ -9115,7 +9103,7 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 4. 8 Đài lửa đồng La Mã (4 góc bàn cờ + 4 góc khán đài ngoài) kèm lửa 3D Hyper3D
+            // 4. 8 Đài lửa đồng La Mã — giữ nguyên màu đồng cổ & đá chạm khắc gốc từ Hyper3D
             const brazierSpots = [
                 { x: -6.4, y: 0.04, z: -6.4, scaleH: 2.55 },
                 { x:  6.4, y: 0.04, z: -6.4, scaleH: 2.55 },
@@ -9146,13 +9134,8 @@
                             ch.castShadow = false;
                             ch.receiveShadow = true;
                             if (ch.material) {
-                                if (ch.material.color) ch.material.color.setHex(0xfff0d8).multiplyScalar(1.22);
-                                ch.material.metalness = 0.16;
-                                ch.material.roughness = 0.5;
-                                if (ch.material.emissive) {
-                                    ch.material.emissive.setHex(0x634828);
-                                    ch.material.emissiveIntensity = 0.3;
-                                }
+                                if (typeof ch.material.metalness === 'number') ch.material.metalness = Math.min(ch.material.metalness, 0.35);
+                                if (typeof ch.material.roughness === 'number') ch.material.roughness = Math.max(ch.material.roughness, 0.42);
                             }
                         }
                     });
@@ -9162,20 +9145,27 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // Ngọn lửa 3D gắn khung xương đa nhánh từ Hyper3D Custom Rigging (roman_flame_rigged.glb — 864 KB)
+            // Ngọn lửa 3D gắn khung xương đa nhánh — dùng chính texture màu vàng-cam-đỏ của Hyper3D làm emissiveMap & căn đáy gọn trong lòng chậu
             royal3dLoader.load('models/roman_flame_rigged.glb', (gltf) => {
                 const flRoot = gltf.scene;
                 preUploadGLBTextures(flRoot);
                 const box = new THREE.Box3().setFromObject(flRoot);
                 const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
                 box.getSize(size);
-                const baseH = 1.48;
+                box.getCenter(center);
+                const baseH = 1.18;
                 const s = size.y > 0.001 ? (baseH / size.y) : 1.0;
 
                 brazierSpots.forEach((sp, idx) => {
                     const flCloned = SkeletonUtils.clone(flRoot);
                     flCloned.scale.setScalar(s);
-                    flCloned.position.set(sp.x, sp.y + sp.scaleH - 0.14, sp.z);
+                    // Bù -box.min.y * s để đáy ngọn lửa nằm gọn trong lòng chậu đồng, không lòi xuống dưới
+                    flCloned.position.set(
+                        sp.x - center.x * s,
+                        sp.y + sp.scaleH - 0.22 - box.min.y * s,
+                        sp.z - center.z * s
+                    );
                     const flameBones = [];
                     flCloned.traverse(ch => {
                         if (ch.isBone) {
@@ -9192,10 +9182,11 @@
                             ch.receiveShadow = false;
                             if (ch.material) {
                                 ch.material.metalness = 0.0;
-                                ch.material.roughness = 0.28;
-                                if (ch.material.emissive) {
-                                    ch.material.emissive.setHex(0xff7b14);
-                                    ch.material.emissiveIntensity = 0.88;
+                                ch.material.roughness = 0.4;
+                                if (ch.material.map) {
+                                    ch.material.emissiveMap = ch.material.map;
+                                    ch.material.emissive.setHex(0xffffff);
+                                    ch.material.emissiveIntensity = 0.68;
                                 }
                             }
                         }
@@ -9207,62 +9198,97 @@
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
 
-            // 5. 36 khán giả cẩm thạch ngà 3D có xương & động tác cổ vũ từ Hyper3D Rigging
+            // 5A. 24 khán giả NGỒI cổ vũ không đế tròn (roman_seated.glb — 238 KB, áo toga đỏ đất nung & kem gốc Hyper3D) trên bậc 1 & 2
+            royal3dLoader.load('models/roman_seated.glb', (gltf) => {
+                const seatRoot = gltf.scene;
+                preUploadGLBTextures(seatRoot);
+                const box = new THREE.Box3().setFromObject(seatRoot);
+                const size = new THREE.Vector3();
+                const center = new THREE.Vector3();
+                box.getSize(size);
+                box.getCenter(center);
+                const targetH = 1.65;
+                const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
+
+                const seatTemplate = new THREE.Group();
+                seatRoot.scale.setScalar(s);
+                seatRoot.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                seatRoot.traverse(ch => {
+                    if (ch.isMesh) {
+                        ch.castShadow = false;
+                        ch.receiveShadow = false;
+                        if (ch.material && typeof ch.material.metalness === 'number') {
+                            ch.material.metalness = Math.min(ch.material.metalness, 0.12);
+                        }
+                    }
+                });
+                seatTemplate.add(seatRoot);
+
+                const seatedRows = [
+                    { radius: 11.7, y: 0.72, offsetAng: 0.08 },
+                    { radius: 13.1, y: 1.72, offsetAng: -0.08 }
+                ];
+                const numTiers = 12;
+                seatedRows.forEach((row, rIdx) => {
+                    for (let i = 0; i < numTiers; i++) {
+                        const ang = (i / numTiers) * Math.PI * 2 + Math.PI / numTiers + row.offsetAng;
+                        const sp = seatTemplate.clone(true);
+                        sp.position.set(Math.sin(ang) * row.radius, row.y, Math.cos(ang) * row.radius);
+                        sp.lookAt(0, row.y, 0);
+                        colosseumOnlyGroup.add(sp);
+                        colosseumSpectators.push({
+                            mesh: sp,
+                            baseY: row.y,
+                            phase: ang * 2.2 + rIdx * 1.4,
+                            speed: 4.2 + (i % 3) * 0.5
+                        });
+                    }
+                });
+                prepareGroupForWave(colosseumOnlyGroup);
+                if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
+            });
+
+            // 5B. 12 khán giả ĐỨNG cổ vũ có xương (roman_spectator_rigged.glb) trên bậc 3 — giấu gọn phần đế vào mặt bậc đá
             royal3dLoader.load('models/roman_spectator_rigged.glb', (gltf) => {
                 const spRoot = gltf.scene;
                 preUploadGLBTextures(spRoot);
                 const box = new THREE.Box3().setFromObject(spRoot);
                 const size = new THREE.Vector3();
                 box.getSize(size);
-                const targetH = 2.25;
+                const targetH = 2.05;
                 const s = size.y > 0.001 ? (targetH / size.y) : 1.0;
 
                 const clips = gltf.animations || [];
-                const crowdTiers = [
-                    { count: 12, radius: 11.4, y: 1.15 },
-                    { count: 12, radius: 13.0, y: 2.25 },
-                    { count: 12, radius: 14.6, y: 3.35 }
-                ];
-                let spCounter = 0;
-                crowdTiers.forEach((tier, tIdx) => {
-                    for (let i = 0; i < tier.count; i++) {
-                        const ang = (i / tier.count) * Math.PI * 2 + tIdx * 0.24;
-                        const cloned = SkeletonUtils.clone(spRoot);
-                        cloned.scale.setScalar(s);
-                        cloned.traverse(ch => {
-                            if (ch.isMesh) {
-                                ch.castShadow = false;
-                                ch.receiveShadow = false;
-                                if (ch.material) {
-                                    ch.material = ch.material.clone();
-                                    if (ch.material.color) ch.material.color.setHex(0xfffaf0).multiplyScalar(1.45);
-                                    ch.material.metalness = 0.06;
-                                    ch.material.roughness = 0.48;
-                                    if (ch.material.emissive) {
-                                        ch.material.emissive.setHex(0x7a6952);
-                                        ch.material.emissiveIntensity = 0.42;
-                                    }
-                                }
+                const numTiers = 12;
+                const radius = 14.5;
+                const y = 2.58; // Hạ nhẹ để phần đế mỏng chìm gọn vào mặt bậc đá
+                for (let i = 0; i < numTiers; i++) {
+                    const ang = (i / numTiers) * Math.PI * 2 + Math.PI / numTiers;
+                    const cloned = SkeletonUtils.clone(spRoot);
+                    cloned.scale.setScalar(s);
+                    cloned.traverse(ch => {
+                        if (ch.isMesh) {
+                            ch.castShadow = false;
+                            ch.receiveShadow = false;
+                            if (ch.material && typeof ch.material.metalness === 'number') {
+                                ch.material.metalness = Math.min(ch.material.metalness, 0.15);
                             }
-                        });
-                        const bx = Math.sin(ang) * tier.radius;
-                        const bz = Math.cos(ang) * tier.radius;
-                        cloned.position.set(bx, tier.y, bz);
-                        cloned.lookAt(0, tier.y, 0);
-                        colosseumOnlyGroup.add(cloned);
-
-                        if (clips.length > 0) {
-                            const mixer = new THREE.AnimationMixer(cloned);
-                            const clip = clips[spCounter % clips.length];
-                            const action = mixer.clipAction(clip);
-                            action.play();
-                            action.time = (spCounter * 0.41) % Math.max(0.5, clip.duration);
-                            action.timeScale = 0.85 + (spCounter % 5) * 0.08;
-                            colosseumMixers.push(mixer);
                         }
-                        spCounter++;
+                    });
+                    cloned.position.set(Math.sin(ang) * radius, y, Math.cos(ang) * radius);
+                    cloned.lookAt(0, y, 0);
+                    colosseumOnlyGroup.add(cloned);
+
+                    if (clips.length > 0) {
+                        const mixer = new THREE.AnimationMixer(cloned);
+                        const clip = clips[i % clips.length];
+                        const action = mixer.clipAction(clip);
+                        action.play();
+                        action.time = (i * 0.45) % Math.max(0.5, clip.duration);
+                        action.timeScale = 0.85 + (i % 4) * 0.08;
+                        colosseumMixers.push(mixer);
                     }
-                });
+                }
                 prepareGroupForWave(colosseumOnlyGroup);
                 if (worldTheme === 'colosseum') resetGroupScales(colosseumOnlyGroup, true);
             });
