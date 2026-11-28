@@ -8954,20 +8954,189 @@
             butterflies.forEach(b => {
                 b.group.visible = ((worldTheme === 'forest' || worldTheme === 'summer' || worldTheme === 'spring') && currentThemeIdx !== 2 && !isRaining);
             });
-
             if (particleMat) {
                 particleMat.color.copy(v.particleColor);
                 particleMat.size = worldTheme === 'christmas' ? 0.52 : v.particleSize;
             }
             if (rainSystem) {
                 rainSystem.material.color.setHex(worldTheme === 'christmas' ? 0xffffff : (worldTheme === 'fire' ? 0xff6b24 : (worldTheme === 'persia' ? 0xf2d194 : (worldTheme === 'earth' ? 0xe0b878 : 0xcbeeff))));
-                rainSystem.material.opacity = (worldTheme === 'persia' || worldTheme === 'earth') ? 0.36 : 0.62;
                 rainSystem.material.opacity = worldTheme === 'christmas' ? 0.68 : (worldTheme === 'fire' ? 0.72 : 0.44);
             }
-
             document.getElementById('theme-icon').textContent = v.themeObj.icon;
             document.getElementById('theme-label').textContent = v.themeObj.name;
+            if (typeof syncCelestialAngleInstant === 'function') syncCelestialAngleInstant(currentThemeIdx);
             requestShadowUpdate();
+        }
+
+        // =========================================================================
+        // 11C. HIỆU ỨNG CHUYỂN THỜI GIAN TRONG NGÀY (MẶT TRỜI XOAY SANG CHIỀU → MẶT TRĂNG LÊN)
+        // =========================================================================
+        const celestialGroup = new THREE.Group();
+        scene.add(celestialGroup);
+        const CELESTIAL_RADIUS = 52;
+
+        // Mặt Trời 3D phát sáng + quầng sáng
+        const sunDisc = new THREE.Mesh(
+            new THREE.SphereGeometry(2.6, 20, 16),
+            new THREE.MeshBasicMaterial({ color: 0xfff3b8, fog: false })
+        );
+        const sunHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(4.4, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.28, fog: false, depthWrite: false })
+        );
+        sunDisc.add(sunHalo);
+        celestialGroup.add(sunDisc);
+
+        // Mặt Trăng 3D ánh bạc + quầng sáng xanh dịu
+        const moonDisc = new THREE.Mesh(
+            new THREE.SphereGeometry(2.1, 20, 16),
+            new THREE.MeshBasicMaterial({ color: 0xe6f2ff, fog: false })
+        );
+        const moonHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(3.8, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0x8ec5ff, transparent: true, opacity: 0.24, fog: false, depthWrite: false })
+        );
+        moonDisc.add(moonHalo);
+        celestialGroup.add(moonDisc);
+
+        const TOD_ANGLES = [0.28, 1.32, Math.PI + 0.28]; // 0: Trưa, 1: Chiều hoàng hôn, 2: Đêm mặt trăng
+        const todTransition = {
+            active: false,
+            elapsed: 0,
+            duration: 1.75,
+            fromV: null,
+            toV: null,
+            fromIdx: 0,
+            toIdx: 0,
+            fromAngle: TOD_ANGLES[0],
+            toAngle: TOD_ANGLES[0]
+        };
+
+        function positionCelestialsAtAngle(angle) {
+            const sx = Math.sin(angle) * CELESTIAL_RADIUS;
+            const sy = Math.cos(angle) * CELESTIAL_RADIUS;
+            const sz = -26;
+            sunDisc.position.set(sx, sy, sz);
+            sunDisc.visible = sy > -5;
+
+            const mAngle = angle + Math.PI;
+            const mx = Math.sin(mAngle) * CELESTIAL_RADIUS;
+            const my = Math.cos(mAngle) * CELESTIAL_RADIUS;
+            moonDisc.position.set(mx, my, sz);
+            moonDisc.visible = my > -5;
+        }
+
+        function syncCelestialAngleInstant(idx) {
+            todTransition.active = false;
+            const a = TOD_ANGLES[idx % 3] || TOD_ANGLES[0];
+            todTransition.fromAngle = a;
+            todTransition.toAngle = a;
+            positionCelestialsAtAngle(a);
+        }
+        syncCelestialAngleInstant(0);
+
+        function startTimeOfDayTransition(nextIdx) {
+            const palette = getWorldPalette(worldTheme);
+            const targetIdx = ((nextIdx % palette.length) + palette.length) % palette.length;
+            const prevIdx = currentThemeIdx;
+            const fromV = captureCurrentVisual();
+            currentThemeIdx = targetIdx;
+            const toV = getThemeTargetVisual(worldTheme, targetIdx);
+
+            // Tính góc xoay tiến thuận chiều kim đồng hồ: Sáng -> Chiều -> Đêm -> Bình minh
+            const startA = todTransition.active
+                ? THREE.MathUtils.lerp(todTransition.fromAngle, todTransition.toAngle, Math.min(1, todTransition.elapsed / todTransition.duration))
+                : (TOD_ANGLES[prevIdx % 3] || 0.28);
+            let endA = TOD_ANGLES[targetIdx % 3] || 0.28;
+            while (endA <= startA + 0.05) endA += Math.PI * 2;
+
+            todTransition.active = true;
+            todTransition.elapsed = 0;
+            todTransition.fromV = fromV;
+            todTransition.toV = toV;
+            todTransition.fromIdx = prevIdx;
+            todTransition.toIdx = targetIdx;
+            todTransition.fromAngle = startA;
+            todTransition.toAngle = endA;
+
+            const themeBtn = document.getElementById('btn-theme');
+            if (themeBtn) {
+                const tMeta = palette[targetIdx];
+                document.getElementById('theme-icon').textContent = tMeta.icon;
+                document.getElementById('theme-label').textContent = tMeta.name;
+            }
+            updatePieceNightRims();
+            butterflies.forEach(b => {
+                b.group.visible = ((worldTheme === 'forest' || worldTheme === 'summer' || worldTheme === 'spring') && targetIdx !== 2 && !isRaining);
+            });
+            requestShadowUpdate();
+        }
+
+        function updateTimeOfDayTransition(dt) {
+            if (!todTransition.active) return;
+            todTransition.elapsed += dt;
+            const p = Math.min(1, todTransition.elapsed / todTransition.duration);
+            const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+            const f = todTransition.fromV;
+            const t = todTransition.toV;
+            const curAngle = THREE.MathUtils.lerp(todTransition.fromAngle, todTransition.toAngle, ease);
+            positionCelestialsAtAngle(curAngle);
+
+            // Chuyển mượt bầu trời, sương mù, ánh sáng mặt trời/mặt trăng
+            scene.background.lerpColors(f.sky, t.sky, ease);
+            if (scene.fog) {
+                scene.fog.color.copy(scene.background);
+                scene.fog.density = THREE.MathUtils.lerp(f.fogDensity, t.fogDensity, ease);
+            }
+            sunLight.color.lerpColors(f.sunColor, t.sunColor, ease);
+            sunLight.intensity = THREE.MathUtils.lerp(f.sunIntensity, t.sunIntensity, ease);
+
+            // Quỹ đạo nguồn sáng chính xoay theo cung tròn của Mặt Trời / Mặt Trăng
+            const activeAngle = (todTransition.toIdx === 2 && ease > 0.5) ? (curAngle + Math.PI) : curAngle;
+            sunLight.position.set(
+                Math.sin(activeAngle) * 24,
+                Math.max(7, Math.cos(activeAngle) * 24),
+                12
+            );
+
+            hemiLight.color.lerpColors(f.hemiSky, t.hemiSky, ease);
+            hemiLight.groundColor.lerpColors(f.hemiGround, t.hemiGround, ease);
+            hemiLight.intensity = THREE.MathUtils.lerp(f.hemiIntensity, t.hemiIntensity, ease);
+
+            const fromBoost = todTransition.fromIdx === 2 ? 3.6 : (todTransition.fromIdx === 1 ? 1.4 : 0.0);
+            const toBoost = todTransition.toIdx === 2 ? 3.6 : (todTransition.toIdx === 1 ? 1.4 : 0.0);
+            const postInt = THREE.MathUtils.lerp(f.postLanternIntensity * fromBoost, t.postLanternIntensity * toBoost, ease);
+            const fromL = todTransition.fromIdx === 2 ? f.lanternIntensity * 2.2 : (todTransition.fromIdx === 1 ? f.lanternIntensity * 1.25 : f.lanternIntensity);
+            const toL = todTransition.toIdx === 2 ? t.lanternIntensity * 2.2 : (todTransition.toIdx === 1 ? t.lanternIntensity * 1.25 : t.lanternIntensity);
+            boardLantern.intensity = THREE.MathUtils.lerp(fromL, toL, ease);
+
+            const mGlow = THREE.MathUtils.lerp(f.mushroomGlow, t.mushroomGlow, ease);
+            mushroomGlowMats.forEach(m => { m.emissiveIntensity = mGlow; });
+            const haloOp = THREE.MathUtils.lerp(
+                todTransition.fromIdx === 2 ? 0.62 : (todTransition.fromIdx === 1 ? 0.28 : 0.0),
+                todTransition.toIdx === 2 ? 0.62 : (todTransition.toIdx === 1 ? 0.28 : 0.0),
+                ease
+            );
+            lanternLights.forEach(l => {
+                l.userData.baseIntensity = postInt;
+                l.intensity = deviceProfile.tier === 'low' ? 0 : postInt;
+                if (l.userData.haloSphere) {
+                    l.userData.haloSphere.visible = haloOp > 0.02;
+                    l.userData.haloMat.opacity = haloOp;
+                }
+            });
+            const sbOp = THREE.MathUtils.lerp(f.sunbeamOpacity, t.sunbeamOpacity, ease);
+            if (sunbeamGroup) {
+                sunbeamGroup.visible = sbOp > 0.002;
+                if (window._sunbeamOpacityUniform) window._sunbeamOpacityUniform.value = sbOp * 0.42;
+            }
+            requestShadowUpdate();
+
+            if (p >= 1) {
+                todTransition.active = false;
+                applyTheme(todTransition.toIdx);
+            }
         }
 
         function updateWeatherButtonUI() {
@@ -10474,7 +10643,7 @@
 
         document.getElementById('btn-theme').addEventListener('click', () => {
             const palette = getWorldPalette(worldTheme);
-            applyTheme(currentThemeIdx + 1);
+            startTimeOfDayTransition(currentThemeIdx + 1);
             showToast(`Khung cảnh: ${palette[currentThemeIdx].name}`);
         });
 
@@ -10923,7 +11092,7 @@
 
             const nowMs = performance.now();
             const isBusy = activeAnimations.length > 0 || burstParticles.length > 0 || transitionState.active ||
-                defeatFXList.length > 0 || pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
+                todTransition.active || defeatFXList.length > 0 || pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
             const isIdle = !isBusy && (nowMs - lastInteractionTime > 1200);
             const idleCapFps = (!deviceProfile.isMobile && deviceProfile.tier === 'high') ? 30 : 24;
             if (isIdle && (nowMs - lastFrameRenderTime < 1000 / idleCapFps)) return;
@@ -10931,6 +11100,7 @@
 
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
+            updateTimeOfDayTransition(dt);
 
             // Chỉ cập nhật ShadowMap khi có quân cờ/chuyển cảnh/hiệu ứng đang chuyển động
             if (activeAnimations.length > 0 || transitionState.active || defeatFXList.length > 0 || knollingState.active) {
