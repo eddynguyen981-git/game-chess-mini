@@ -1096,9 +1096,10 @@
                 }
             }
 
-            // Đánh giá bàn cờ cho AI (điểm dương nghiêng về quân Đen)
+            // Đánh giá bàn cờ nâng cao cho AI (điểm dương nghiêng về quân Đen)
             evaluateForBlack() {
                 let score = 0;
+                let wBishops = 0, bBishops = 0;
                 for (let r = 0; r < 8; r++) {
                     for (let c = 0; c < 8; c++) {
                         const p = this.board[r][c];
@@ -1106,42 +1107,121 @@
                         const val = PIECE_VALUES[p.type];
                         const pstRow = p.color === 'w' ? r : 7 - r;
                         const posVal = PST[p.type][pstRow][c];
-                        if (p.color === 'b') score += (val + posVal);
-                        else score -= (val + posVal);
+                        if (p.color === 'b') {
+                            score += (val + posVal);
+                            if (p.type === 'b') bBishops++;
+                        } else {
+                            score -= (val + posVal);
+                            if (p.type === 'b') wBishops++;
+                        }
                     }
                 }
+                // Thưởng cặp Tượng (Bishop Pair)
+                if (bBishops >= 2) score += 35;
+                if (wBishops >= 2) score -= 35;
                 return score;
             }
 
-            getBestAIMove(depth = 2, color = 'b') {
+            // Sắp xếp nước đi MVV-LVA (ăn quân giá trị cao bằng quân giá trị thấp trước) để cắt tỉa Alpha-Beta siêu tốc
+            scoreMoveForOrdering(m) {
+                let s = 0;
+                const attacker = this.board[m.fromR][m.fromC];
+                const victim = this.board[m.toR][m.toC];
+                if (victim) {
+                    s += 10 * PIECE_VALUES[victim.type] - (attacker ? PIECE_VALUES[attacker.type] : 0);
+                } else if (m.enPassant) {
+                    s += 900;
+                }
+                if (m.promotion) s += 850;
+                if (m.castle) s += 65;
+                return s;
+            }
+
+            // Tìm kiếm yên tĩnh (Quiescence Search): đọc sâu thêm các chuỗi ăn quân để tránh bẫy thí quân
+            quiescence(alpha, beta, isMaximizing, qDepth) {
+                const standPat = this.evaluateForBlack();
+                if (qDepth <= 0) return standPat;
+
+                if (isMaximizing) {
+                    if (standPat >= beta) return beta;
+                    if (standPat > alpha) alpha = standPat;
+                } else {
+                    if (standPat <= alpha) return alpha;
+                    if (standPat < beta) beta = standPat;
+                }
+
+                const color = isMaximizing ? 'b' : 'w';
+                const tactical = this.getAllLegalMoves(color).filter(m => m.capture || m.promotion);
+                if (tactical.length === 0) return standPat;
+
+                tactical.sort((a, b) => this.scoreMoveForOrdering(b) - this.scoreMoveForOrdering(a));
+
+                if (isMaximizing) {
+                    let best = standPat;
+                    for (const m of tactical) {
+                        const snap = this.applyMoveRaw(m, 'q');
+                        const score = this.quiescence(alpha, beta, false, qDepth - 1);
+                        this.revertMoveRaw(snap);
+                        if (score > best) best = score;
+                        if (score > alpha) alpha = score;
+                        if (beta <= alpha) break;
+                    }
+                    return best;
+                } else {
+                    let best = standPat;
+                    for (const m of tactical) {
+                        const snap = this.applyMoveRaw(m, 'q');
+                        const score = this.quiescence(alpha, beta, true, qDepth - 1);
+                        this.revertMoveRaw(snap);
+                        if (score < best) best = score;
+                        if (score < beta) beta = score;
+                        if (beta <= alpha) break;
+                    }
+                    return best;
+                }
+            }
+
+            getBestAIMove(depth = 3, color = 'b') {
                 const moves = this.getAllLegalMoves(color);
                 if (moves.length === 0) return null;
 
-                // Ưu tiên xét nước ăn quân & phong cấp trước để cắt tỉa Alpha-Beta nhanh hơn
-                moves.sort((a, b) => (b.capture ? 10 : 0) + (b.promotion ? 8 : 0) - ((a.capture ? 10 : 0) + (a.promotion ? 8 : 0)));
+                moves.sort((a, b) => this.scoreMoveForOrdering(b) - this.scoreMoveForOrdering(a));
 
+                // Tránh lặp lại nước đi qua lại vô ích
+                const prevOwnMove = this.history.length >= 2 ? this.history[this.history.length - 2].move : null;
                 const isMax = (color === 'b');
                 let bestScore = isMax ? -Infinity : Infinity;
+                let alpha = -Infinity;
+                let beta = Infinity;
                 let bestMoves = [];
 
                 for (const m of moves) {
                     const snap = this.applyMoveRaw(m, 'q');
-                    const score = this.minimax(depth - 1, -Infinity, Infinity, !isMax);
+                    let score = this.minimax(depth - 1, alpha, beta, !isMax);
                     this.revertMoveRaw(snap);
+
+                    // Phạt nhẹ nếu đi ngược lại đúng ô vừa rời đi
+                    if (prevOwnMove && m.fromR === prevOwnMove.toR && m.fromC === prevOwnMove.toC &&
+                        m.toR === prevOwnMove.fromR && m.toC === prevOwnMove.fromC) {
+                        score += isMax ? -22 : 22;
+                    }
+
                     if (isMax) {
                         if (score > bestScore + 0.01) {
                             bestScore = score;
                             bestMoves = [m];
-                        } else if (Math.abs(score - bestScore) <= 6) {
+                        } else if (Math.abs(score - bestScore) <= 2) {
                             bestMoves.push(m);
                         }
+                        if (score > alpha) alpha = score;
                     } else {
                         if (score < bestScore - 0.01) {
                             bestScore = score;
                             bestMoves = [m];
-                        } else if (Math.abs(score - bestScore) <= 6) {
+                        } else if (Math.abs(score - bestScore) <= 2) {
                             bestMoves.push(m);
                         }
+                        if (score < beta) beta = score;
                     }
                 }
                 return bestMoves[Math.floor(Math.random() * bestMoves.length)];
@@ -1157,10 +1237,10 @@
                     return 0;
                 }
                 if (depth === 0) {
-                    return this.evaluateForBlack();
+                    return this.quiescence(alpha, beta, isMaximizing, 4);
                 }
 
-                moves.sort((a, b) => (b.capture ? 1 : 0) - (a.capture ? 1 : 0));
+                moves.sort((a, b) => this.scoreMoveForOrdering(b) - this.scoreMoveForOrdering(a));
 
                 if (isMaximizing) {
                     let maxEval = -Infinity;
@@ -5101,7 +5181,7 @@
                     updateUI();
                     return;
                 }
-                const best = engine.getBestAIMove(2, engine.turn);
+                const best = engine.getBestAIMove(3, engine.turn);
                 isAIThinking = false;
                 if (best) {
                     executeMove(best, 'q');
