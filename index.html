@@ -5715,174 +5715,224 @@
             }
         }
 
-        let SOLIDER_CACHE = null;
-        function getSoliderAssets() {
-            if (SOLIDER_CACHE) return SOLIDER_CACHE;
-            SOLIDER_CACHE = {
-                mats: {
-                    wMain: new THREE.MeshStandardMaterial({ color: 0xd8c59e, roughness: 0.62, metalness: 0.12 }), // Desert Tan
-                    wSub: new THREE.MeshStandardMaterial({ color: 0x9c8860, roughness: 0.72, metalness: 0.15 }),  // Coyote Khaki
-                    wAcc: new THREE.MeshStandardMaterial({ color: 0xe3b94c, roughness: 0.35, metalness: 0.35 }),  // Brass Gold
-                    bMain: new THREE.MeshStandardMaterial({ color: 0x2b323b, roughness: 0.58, metalness: 0.18 }), // Night-Ops Charcoal
-                    bSub: new THREE.MeshStandardMaterial({ color: 0x3b4a38, roughness: 0.68, metalness: 0.15 }),  // Tactical Olive
-                    bAcc: new THREE.MeshStandardMaterial({ color: 0x3ed4a8, emissive: 0x165e49, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.25 }), // NVG Emerald
-                    gun: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.45, metalness: 0.32 }),
-                    visor: new THREE.MeshStandardMaterial({ color: 0x111822, roughness: 0.2, metalness: 0.4 })
-                },
-                geo: {
-                    base: new THREE.CylinderGeometry(0.36, 0.41, 0.14, 8),
-                    baseRing: new THREE.CylinderGeometry(0.31, 0.35, 0.06, 8),
-                    torso: new THREE.BoxGeometry(0.34, 0.44, 0.24),
-                    vest: new THREE.BoxGeometry(0.38, 0.34, 0.28),
-                    head: new THREE.SphereGeometry(0.14, 12, 10),
-                    helmet: new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-                    rifle: new THREE.BoxGeometry(0.05, 0.07, 0.56),
-                    tankHull: new THREE.BoxGeometry(0.54, 0.24, 0.68),
-                    tankTread: new THREE.BoxGeometry(0.14, 0.20, 0.72),
-                    tankTurret: new THREE.BoxGeometry(0.38, 0.20, 0.42),
-                    tankBarrel: new THREE.CylinderGeometry(0.036, 0.044, 0.66, 8),
-                    heliBody: new THREE.BoxGeometry(0.28, 0.26, 0.58),
-                    heliTail: new THREE.BoxGeometry(0.09, 0.11, 0.42),
-                    heliWing: new THREE.BoxGeometry(0.62, 0.05, 0.14),
-                    heliRotor: new THREE.BoxGeometry(0.76, 0.025, 0.06),
-                    heliStand: new THREE.CylinderGeometry(0.07, 0.14, 0.42, 8),
-                    sniperBody: new THREE.CylinderGeometry(0.15, 0.24, 0.72, 8),
-                    sniperRifle: new THREE.CylinderGeometry(0.024, 0.03, 0.88, 8),
-                    cmdBody: new THREE.CylinderGeometry(0.19, 0.28, 0.86, 8),
-                    pauldron: new THREE.BoxGeometry(0.14, 0.14, 0.24),
-                    antenna: new THREE.CylinderGeometry(0.014, 0.018, 0.42, 6),
-                    genBody: new THREE.CylinderGeometry(0.21, 0.30, 0.94, 8),
-                    capTop: new THREE.CylinderGeometry(0.22, 0.16, 0.12, 10),
-                    capBrim: new THREE.BoxGeometry(0.24, 0.03, 0.18),
-                    star: new THREE.OctahedronGeometry(0.095, 0)
-                }
-            };
-            return SOLIDER_CACHE;
+        const SOLIDER_CACHE = { geo: null, themeMats: new Map() };
+
+        const SOLIDER_THEME_PALETTES = {
+            forest:     { w1: '#d9d4b8', w2: '#6b8558', wAcc: '#e0b84c', b1: '#233022', b2: '#3f593b', bAcc: '#52f09a' },
+            wood:       { w1: '#d4e0be', w2: '#567a4d', wAcc: '#a8e65c', b1: '#1c2b1e', b2: '#335238', bAcc: '#66ff9e' },
+            spring:     { w1: '#f5e8ee', w2: '#c98ca6', wAcc: '#ffb3d1', b1: '#2e2433', b2: '#593b4f', bAcc: '#ff85b3' },
+            summer:     { w1: '#eddcb9', w2: '#3f9bb0', wAcc: '#ffd15c', b1: '#1b303d', b2: '#2d5c6e', bAcc: '#3ef0d8' },
+            christmas:  { w1: '#eef6ff', w2: '#9cb8d4', wAcc: '#ff4d5a', b1: '#1d2d3d', b2: '#3a5773', bAcc: '#6beeff' },
+            fire:       { w1: '#d9c2b2', w2: '#8f3b26', wAcc: '#ff8c24', b1: '#1f1614', b2: '#4d1f16', bAcc: '#ff521a' },
+            metal:      { w1: '#dce5f0', w2: '#7a8ca3', wAcc: '#ffd966', b1: '#1b222c', b2: '#3c495c', bAcc: '#70d6ff' },
+            water:      { w1: '#d8f0f8', w2: '#357fa3', wAcc: '#5ce1ff', b1: '#102638', b2: '#1f4d6b', bAcc: '#42f5e6' },
+            earth:      { w1: '#e6cfa8', w2: '#a67b46', wAcc: '#f2b84b', b1: '#302216', b2: '#5c3f24', bAcc: '#ffa834' },
+            persia:     { w1: '#f7ead0', w2: '#c79842', wAcc: '#ffd15c', b1: '#161f47', b2: '#293b7a', bAcc: '#2ce0e0' },
+            papercraft: { w1: '#f3ead8', w2: '#8a9e82', wAcc: '#c97b54', b1: '#2d323d', b2: '#4d5766', bAcc: '#d9a459' }
+        };
+
+        function createSoliderCamoTex(c1, c2, c3) {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = c1;
+            ctx.fillRect(0, 0, 128, 128);
+            // Họa tiết rằn ri quân đội kỹ thuật số (Digital Tactical Camo)
+            const patches = [c2, c3, c2, c1];
+            for (let i = 0; i < 42; i++) {
+                const x = ((Math.sin(i * 19.3) * 43758.5 % 1) + 1) % 1 * 116;
+                const y = ((Math.sin(i * 47.1) * 29311.7 % 1) + 1) % 1 * 116;
+                const w = 14 + (i % 4) * 9;
+                const h = 8 + ((i * 3) % 4) * 6;
+                ctx.fillStyle = patches[i % patches.length];
+                ctx.globalAlpha = 0.72;
+                ctx.fillRect(Math.floor(x / 4) * 4, Math.floor(y / 4) * 4, w, h);
+            }
+            ctx.globalAlpha = 1.0;
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
         }
 
-        function buildSoliderPieceBody(group, type, color) {
-            const { mats, geo } = getSoliderAssets();
+        function getSoliderAssets(theme = worldTheme) {
+            if (!SOLIDER_CACHE.geo) {
+                SOLIDER_CACHE.geo = {
+                    base: new THREE.CylinderGeometry(0.37, 0.42, 0.12, 8),
+                    baseRing: new THREE.CylinderGeometry(0.32, 0.36, 0.06, 8),
+                    boot: new THREE.BoxGeometry(0.11, 0.18, 0.16),
+                    torso: new THREE.BoxGeometry(0.34, 0.36, 0.22),
+                    vest: new THREE.BoxGeometry(0.38, 0.28, 0.27),
+                    pouch: new THREE.BoxGeometry(0.08, 0.10, 0.06),
+                    pack: new THREE.BoxGeometry(0.24, 0.28, 0.14),
+                    head: new THREE.SphereGeometry(0.13, 12, 10),
+                    helmet: new THREE.SphereGeometry(0.16, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+                    nvg: new THREE.BoxGeometry(0.14, 0.055, 0.08),
+                    rifleBody: new THREE.BoxGeometry(0.05, 0.07, 0.48),
+                    rifleBarrel: new THREE.CylinderGeometry(0.015, 0.018, 0.32, 6),
+                    tankHull: new THREE.BoxGeometry(0.56, 0.22, 0.72),
+                    tankGlacis: new THREE.BoxGeometry(0.54, 0.14, 0.24),
+                    tankSkirt: new THREE.BoxGeometry(0.14, 0.20, 0.76),
+                    tankWheel: new THREE.CylinderGeometry(0.065, 0.065, 0.16, 10),
+                    tankTurret: new THREE.BoxGeometry(0.40, 0.19, 0.46),
+                    tankCupola: new THREE.CylinderGeometry(0.09, 0.10, 0.07, 8),
+                    tankBarrel: new THREE.CylinderGeometry(0.032, 0.042, 0.72, 8),
+                    tankBore: new THREE.CylinderGeometry(0.048, 0.048, 0.14, 8),
+                    heliStand: new THREE.CylinderGeometry(0.06, 0.14, 0.44, 8),
+                    heliBody: new THREE.BoxGeometry(0.26, 0.24, 0.56),
+                    heliNose: new THREE.ConeGeometry(0.15, 0.26, 4),
+                    heliTail: new THREE.BoxGeometry(0.08, 0.10, 0.46),
+                    heliFin: new THREE.BoxGeometry(0.04, 0.22, 0.14),
+                    heliWing: new THREE.BoxGeometry(0.66, 0.045, 0.15),
+                    missilePod: new THREE.CylinderGeometry(0.042, 0.042, 0.22, 8),
+                    heliHub: new THREE.CylinderGeometry(0.05, 0.06, 0.10, 8),
+                    heliRotor: new THREE.BoxGeometry(0.82, 0.02, 0.055),
+                    sniperBody: new THREE.CylinderGeometry(0.14, 0.25, 0.74, 8),
+                    sniperCloak: new THREE.CylinderGeometry(0.19, 0.28, 0.42, 8, 1, true),
+                    sniperRifle: new THREE.CylinderGeometry(0.02, 0.026, 0.96, 8),
+                    scope: new THREE.CylinderGeometry(0.026, 0.022, 0.22, 8),
+                    cmdBody: new THREE.CylinderGeometry(0.18, 0.29, 0.86, 8),
+                    pauldron: new THREE.BoxGeometry(0.15, 0.14, 0.25),
+                    antenna: new THREE.CylinderGeometry(0.012, 0.016, 0.46, 6),
+                    genBody: new THREE.CylinderGeometry(0.20, 0.31, 0.94, 8),
+                    capTop: new THREE.CylinderGeometry(0.23, 0.16, 0.12, 10),
+                    capBrim: new THREE.BoxGeometry(0.24, 0.03, 0.18),
+                    star: new THREE.OctahedronGeometry(0.10, 0)
+                };
+            }
+            const tKey = SOLIDER_THEME_PALETTES[theme] ? theme : 'forest';
+            if (!SOLIDER_CACHE.themeMats.has(tKey)) {
+                const pal = SOLIDER_THEME_PALETTES[tKey];
+                const wCamo = createSoliderCamoTex(pal.w1, pal.w2, pal.wAcc);
+                const bCamo = createSoliderCamoTex(pal.b1, pal.b2, '#14181f');
+                SOLIDER_CACHE.themeMats.set(tKey, {
+                    wMain: new THREE.MeshStandardMaterial({ map: wCamo, roughness: 0.62, metalness: 0.10 }),
+                    wSub: new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.w2), roughness: 0.70, metalness: 0.14 }),
+                    wAcc: new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.wAcc), emissive: new THREE.Color(pal.wAcc), emissiveIntensity: 0.25, roughness: 0.32, metalness: 0.28 }),
+                    bMain: new THREE.MeshStandardMaterial({ map: bCamo, roughness: 0.58, metalness: 0.16 }),
+                    bSub: new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.b2), roughness: 0.68, metalness: 0.16 }),
+                    bAcc: new THREE.MeshStandardMaterial({ color: new THREE.Color(pal.bAcc), emissive: new THREE.Color(pal.bAcc), emissiveIntensity: 0.48, roughness: 0.28, metalness: 0.25 }),
+                    gun: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.42, metalness: 0.34 }),
+                    visor: new THREE.MeshStandardMaterial({ color: 0x111a26, roughness: 0.18, metalness: 0.38 })
+                });
+            }
+            return { geo: SOLIDER_CACHE.geo, mats: SOLIDER_CACHE.themeMats.get(tKey) };
+        }
+
+        function buildSoliderPieceBody(group, type, color, theme = worldTheme) {
+            const { mats, geo } = getSoliderAssets(theme);
             const isW = color === 'w';
             const mainMat = isW ? mats.wMain : mats.bMain;
             const subMat = isW ? mats.wSub : mats.bSub;
             const accMat = isW ? mats.wAcc : mats.bAcc;
-            const faceDir = isW ? Math.PI : 0; // Trắng nhìn về -Z, Đen nhìn về +Z
+            const faceDir = isW ? Math.PI : 0;
 
-            // Đế bát giác quân sự chung
+            // Đế bát giác quân sự có viền phát sáng nhẹ theo chủ đề
             const base = new THREE.Mesh(geo.base, subMat);
-            base.position.y = 0.07;
+            base.position.y = 0.06;
             const ring = new THREE.Mesh(geo.baseRing, accMat);
-            ring.position.y = 0.17;
+            ring.position.y = 0.15;
             group.add(base, ring);
 
             const unit = new THREE.Group();
             unit.rotation.y = faceDir;
 
             if (type === 'p') {
-                // TỐT: Bộ binh Mỹ (Infantry Rifleman)
-                const torso = new THREE.Mesh(geo.torso, mainMat);
-                torso.position.y = 0.42;
-                const vest = new THREE.Mesh(geo.vest, subMat);
-                vest.position.y = 0.44;
-                const head = new THREE.Mesh(geo.head, mainMat);
-                head.position.y = 0.76;
-                const helmet = new THREE.Mesh(geo.helmet, subMat);
-                helmet.position.y = 0.78;
-                const rifle = new THREE.Mesh(geo.rifle, mats.gun);
-                rifle.position.set(0.14, 0.46, 0.18);
-                rifle.rotation.set(0.25, -0.35, 0.1);
-                unit.add(torso, vest, head, helmet, rifle);
+                // TỐT: Bộ binh Mỹ (Infantry Rifleman) có ủng, giáp ngực, túi đạn, ba lô & kính NVG
+                const bootL = new THREE.Mesh(geo.boot, mats.gun); bootL.position.set(-0.09, 0.24, 0.02);
+                const bootR = new THREE.Mesh(geo.boot, mats.gun); bootR.position.set(0.09, 0.24, -0.02);
+                const torso = new THREE.Mesh(geo.torso, mainMat); torso.position.y = 0.48;
+                const vest = new THREE.Mesh(geo.vest, subMat); vest.position.y = 0.50;
+                const p1 = new THREE.Mesh(geo.pouch, accMat); p1.position.set(-0.09, 0.46, 0.15);
+                const p2 = new THREE.Mesh(geo.pouch, accMat); p2.position.set(0.09, 0.46, 0.15);
+                const pack = new THREE.Mesh(geo.pack, subMat); pack.position.set(0, 0.50, -0.17);
+                const head = new THREE.Mesh(geo.head, mainMat); head.position.y = 0.79;
+                const helmet = new THREE.Mesh(geo.helmet, subMat); helmet.position.y = 0.82;
+                const nvg = new THREE.Mesh(geo.nvg, accMat); nvg.position.set(0, 0.82, 0.14);
+                const rifle = new THREE.Mesh(geo.rifleBody, mats.gun);
+                rifle.position.set(0.14, 0.50, 0.19); rifle.rotation.set(0.22, -0.32, 0.08);
+                const barrel = new THREE.Mesh(geo.rifleBarrel, mats.gun);
+                barrel.rotation.x = Math.PI / 2; barrel.position.set(0.06, 0.55, 0.46);
+                unit.add(bootL, bootR, torso, vest, p1, p2, pack, head, helmet, nvg, rifle, barrel);
             } else if (type === 'r') {
-                // XE: Xe tăng chiến đấu chủ lực M1 Abrams
-                const hull = new THREE.Mesh(geo.tankHull, mainMat);
-                hull.position.y = 0.34;
-                const treadL = new THREE.Mesh(geo.tankTread, mats.gun);
-                treadL.position.set(-0.26, 0.30, 0);
-                const treadR = new THREE.Mesh(geo.tankTread, mats.gun);
-                treadR.position.set(0.26, 0.30, 0);
-                const turret = new THREE.Mesh(geo.tankTurret, subMat);
-                turret.position.set(0, 0.56, -0.04);
+                // XE: Xe tăng chiến đấu chủ lực M1 Abrams có giáp nghiêng, bánh xích, tháp pháo & nòng 120mm
+                const hull = new THREE.Mesh(geo.tankHull, mainMat); hull.position.y = 0.32;
+                const glacis = new THREE.Mesh(geo.tankGlacis, subMat);
+                glacis.position.set(0, 0.35, 0.34); glacis.rotation.x = 0.45;
+                const skirtL = new THREE.Mesh(geo.tankSkirt, subMat); skirtL.position.set(-0.27, 0.28, 0);
+                const skirtR = new THREE.Mesh(geo.tankSkirt, subMat); skirtR.position.set(0.27, 0.28, 0);
+                unit.add(hull, glacis, skirtL, skirtR);
+                for (let w = -1; w <= 1; w++) {
+                    const wl = new THREE.Mesh(geo.tankWheel, mats.gun);
+                    wl.rotation.z = Math.PI / 2; wl.position.set(-0.27, 0.22, w * 0.22);
+                    const wr = new THREE.Mesh(geo.tankWheel, mats.gun);
+                    wr.rotation.z = Math.PI / 2; wr.position.set(0.27, 0.22, w * 0.22);
+                    unit.add(wl, wr);
+                }
+                const turret = new THREE.Mesh(geo.tankTurret, mainMat); turret.position.set(0, 0.54, -0.04);
+                const cupola = new THREE.Mesh(geo.tankCupola, subMat); cupola.position.set(0.10, 0.66, -0.08);
                 const barrel = new THREE.Mesh(geo.tankBarrel, mats.gun);
-                barrel.rotation.x = Math.PI / 2;
-                barrel.position.set(0, 0.58, 0.42);
+                barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.56, 0.46);
+                const bore = new THREE.Mesh(geo.tankBore, subMat);
+                bore.rotation.x = Math.PI / 2; bore.position.set(0, 0.56, 0.40);
                 const badge = new THREE.Mesh(geo.star, accMat);
-                badge.scale.set(0.65, 0.3, 0.65);
-                badge.position.set(0, 0.68, -0.04);
-                unit.add(hull, treadL, treadR, turret, barrel, badge);
+                badge.scale.set(0.7, 0.28, 0.7); badge.position.set(-0.08, 0.65, -0.04);
+                unit.add(turret, cupola, barrel, bore, badge);
             } else if (type === 'n') {
-                // MÃ: Trực thăng tấn công AH-64 Apache
-                const stand = new THREE.Mesh(geo.heliStand, subMat);
-                stand.position.y = 0.40;
-                const body = new THREE.Mesh(geo.heliBody, mainMat);
-                body.position.set(0, 0.72, 0.04);
-                const tail = new THREE.Mesh(geo.heliTail, subMat);
-                tail.position.set(0, 0.76, -0.36);
-                const wing = new THREE.Mesh(geo.heliWing, subMat);
-                wing.position.set(0, 0.68, 0.04);
-                const rotor1 = new THREE.Mesh(geo.heliRotor, mats.gun);
-                rotor1.position.set(0, 0.92, 0.04);
-                const rotor2 = new THREE.Mesh(geo.heliRotor, mats.gun);
-                rotor2.position.set(0, 0.92, 0.04);
-                rotor2.rotation.y = Math.PI / 2;
-                const cockpit = new THREE.Mesh(geo.pauldron, mats.visor);
-                cockpit.scale.set(1.5, 0.9, 1.0);
-                cockpit.position.set(0, 0.74, 0.26);
-                unit.add(stand, body, tail, wing, rotor1, rotor2, cockpit);
+                // MÃ: Trực thăng tấn công AH-64 Apache có buồng lái đôi, 2 dàn tên lửa Hellfire & cánh quạt 4 lá
+                const stand = new THREE.Mesh(geo.heliStand, subMat); stand.position.y = 0.38;
+                const body = new THREE.Mesh(geo.heliBody, mainMat); body.position.set(0, 0.72, 0.02);
+                const nose = new THREE.Mesh(geo.heliNose, mats.visor);
+                nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.70, 0.40);
+                const tail = new THREE.Mesh(geo.heliTail, subMat); tail.position.set(0, 0.76, -0.38);
+                const fin = new THREE.Mesh(geo.heliFin, accMat); fin.position.set(0, 0.86, -0.58);
+                const wing = new THREE.Mesh(geo.heliWing, subMat); wing.position.set(0, 0.68, 0.04);
+                const podL = new THREE.Mesh(geo.missilePod, mats.gun);
+                podL.rotation.x = Math.PI / 2; podL.position.set(-0.24, 0.63, 0.08);
+                const podR = new THREE.Mesh(geo.missilePod, mats.gun);
+                podR.rotation.x = Math.PI / 2; podR.position.set(0.24, 0.63, 0.08);
+                const hub = new THREE.Mesh(geo.heliHub, accMat); hub.position.set(0, 0.89, 0.04);
+                const r1 = new THREE.Mesh(geo.heliRotor, mats.gun); r1.position.set(0, 0.94, 0.04); r1.rotation.y = 0.35;
+                const r2 = new THREE.Mesh(geo.heliRotor, mats.gun); r2.position.set(0, 0.94, 0.04); r2.rotation.y = 0.35 + Math.PI / 2;
+                unit.add(stand, body, nose, tail, fin, wing, podL, podR, hub, r1, r2);
             } else if (type === 'b') {
-                // TƯỢNG: Lính bắn tỉa Trinh sát (Recon Sniper)
-                const body = new THREE.Mesh(geo.sniperBody, mainMat);
-                body.position.y = 0.56;
-                const head = new THREE.Mesh(geo.head, mainMat);
-                head.position.y = 1.04;
-                const helmet = new THREE.Mesh(geo.helmet, subMat);
-                helmet.position.y = 1.07;
-                const visor = new THREE.Mesh(geo.capBrim, accMat);
-                visor.scale.set(0.8, 1.4, 0.5);
-                visor.position.set(0, 1.05, 0.14);
+                // TƯỢNG: Lính bắn tỉa Trinh sát (Recon Sniper) áo choàng ngụy trang + súng Barrett .50 cal có ống ngắm
+                const body = new THREE.Mesh(geo.sniperBody, mainMat); body.position.y = 0.54;
+                const cloak = new THREE.Mesh(geo.sniperCloak, subMat); cloak.position.y = 0.78;
+                const head = new THREE.Mesh(geo.head, mainMat); head.position.y = 1.04;
+                const helmet = new THREE.Mesh(geo.helmet, subMat); helmet.position.y = 1.07;
+                const visor = new THREE.Mesh(geo.nvg, accMat); visor.position.set(0, 1.05, 0.14);
                 const rifle = new THREE.Mesh(geo.sniperRifle, mats.gun);
-                rifle.position.set(0.18, 0.82, 0.12);
-                rifle.rotation.z = -0.18;
-                unit.add(body, head, helmet, visor, rifle);
+                rifle.position.set(0.19, 0.84, 0.12); rifle.rotation.z = -0.16;
+                const scope = new THREE.Mesh(geo.scope, accMat);
+                scope.position.set(0.23, 0.92, 0.16); scope.rotation.z = -0.16;
+                unit.add(body, cloak, head, helmet, visor, rifle, scope);
             } else if (type === 'q') {
-                // HẬU: Chỉ huy Đặc nhiệm (Spec-Ops Commander)
-                const body = new THREE.Mesh(geo.cmdBody, mainMat);
-                body.position.y = 0.63;
-                const pL = new THREE.Mesh(geo.pauldron, subMat);
-                pL.position.set(-0.24, 0.92, 0);
-                const pR = new THREE.Mesh(geo.pauldron, subMat);
-                pR.position.set(0.24, 0.92, 0);
-                const head = new THREE.Mesh(geo.head, mainMat);
-                head.position.y = 1.18;
-                const helmet = new THREE.Mesh(geo.helmet, subMat);
-                helmet.position.y = 1.21;
-                const visor = new THREE.Mesh(geo.capBrim, accMat);
-                visor.scale.set(0.9, 1.8, 0.55);
-                visor.position.set(0, 1.19, 0.14);
-                const antL = new THREE.Mesh(geo.antenna, mats.gun);
-                antL.position.set(-0.14, 1.38, -0.12);
-                const antR = new THREE.Mesh(geo.antenna, mats.gun);
-                antR.position.set(0.14, 1.38, -0.12);
-                const crest = new THREE.Mesh(geo.star, accMat);
-                crest.position.set(0, 1.44, 0);
-                unit.add(body, pL, pR, head, helmet, visor, antL, antR, crest);
+                // HẬU: Chỉ huy Đặc nhiệm (Spec-Ops Commander) giáp vai, ăng-ten đôi, kính chiến thuật & ngôi sao
+                const body = new THREE.Mesh(geo.cmdBody, mainMat); body.position.y = 0.61;
+                const vest = new THREE.Mesh(geo.vest, subMat); vest.position.y = 0.82;
+                const pL = new THREE.Mesh(geo.pauldron, accMat); pL.position.set(-0.25, 0.92, 0);
+                const pR = new THREE.Mesh(geo.pauldron, accMat); pR.position.set(0.25, 0.92, 0);
+                const pack = new THREE.Mesh(geo.pack, subMat); pack.position.set(0, 0.84, -0.19);
+                const head = new THREE.Mesh(geo.head, mainMat); head.position.y = 1.18;
+                const helmet = new THREE.Mesh(geo.helmet, subMat); helmet.position.y = 1.21;
+                const visor = new THREE.Mesh(geo.nvg, accMat); visor.scale.set(1.1, 1.2, 1.0); visor.position.set(0, 1.19, 0.14);
+                const antL = new THREE.Mesh(geo.antenna, mats.gun); antL.position.set(-0.14, 1.40, -0.14);
+                const antR = new THREE.Mesh(geo.antenna, mats.gun); antR.position.set(0.14, 1.40, -0.14);
+                const crest = new THREE.Mesh(geo.star, accMat); crest.scale.setScalar(1.15); crest.position.set(0, 1.46, 0);
+                unit.add(body, vest, pL, pR, pack, head, helmet, visor, antL, antR, crest);
             } else if (type === 'k') {
-                // VUA: Đại tướng 4 Sao (US Army General)
-                const body = new THREE.Mesh(geo.genBody, mainMat);
-                body.position.y = 0.67;
-                const pL = new THREE.Mesh(geo.pauldron, accMat);
-                pL.position.set(-0.26, 1.02, 0);
-                const pR = new THREE.Mesh(geo.pauldron, accMat);
-                pR.position.set(0.26, 1.02, 0);
-                const head = new THREE.Mesh(geo.head, mainMat);
-                head.position.y = 1.28;
-                const cap = new THREE.Mesh(geo.capTop, subMat);
-                cap.position.y = 1.44;
-                const brim = new THREE.Mesh(geo.capBrim, mats.gun);
-                brim.position.set(0, 1.39, 0.14);
-                const star = new THREE.Mesh(geo.star, accMat);
-                star.scale.setScalar(1.35);
-                star.position.set(0, 1.64, 0);
-                unit.add(body, pL, pR, head, cap, brim, star);
+                // VUA: Đại tướng 4 Sao (US Army General) áo choàng chỉ huy, cầu vai sao, huân chương & mũ kê-pi
+                const body = new THREE.Mesh(geo.genBody, mainMat); body.position.y = 0.65;
+                const vest = new THREE.Mesh(geo.vest, subMat); vest.position.y = 0.88;
+                const medal = new THREE.Mesh(geo.nvg, accMat); medal.scale.set(1.2, 0.8, 0.5); medal.position.set(0, 0.92, 0.15);
+                const pL = new THREE.Mesh(geo.pauldron, accMat); pL.position.set(-0.27, 1.04, 0);
+                const pR = new THREE.Mesh(geo.pauldron, accMat); pR.position.set(0.27, 1.04, 0);
+                const head = new THREE.Mesh(geo.head, mainMat); head.position.y = 1.28;
+                const cap = new THREE.Mesh(geo.capTop, subMat); cap.position.y = 1.44;
+                const brim = new THREE.Mesh(geo.capBrim, mats.gun); brim.position.set(0, 1.39, 0.14);
+                const star = new THREE.Mesh(geo.star, accMat); star.scale.setScalar(1.45); star.position.set(0, 1.66, 0);
+                unit.add(body, vest, medal, pL, pR, head, cap, brim, star);
             }
 
             group.add(unit);
@@ -5893,7 +5943,7 @@
 
             if (pieceStyle === 'classic' || pieceStyle === 'solider') {
                 if (pieceStyle === 'solider') {
-                    buildSoliderPieceBody(group, type, color);
+                    buildSoliderPieceBody(group, type, color, theme);
                 } else {
                     buildClassicPieceBody(group, type, color);
                     addThemePieceOrnaments(group, type, color, theme);
