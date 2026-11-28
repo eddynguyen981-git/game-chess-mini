@@ -432,11 +432,11 @@
         <div id="toast-msg" class="forest-glass rounded-full px-5 py-2 text-xs sm:text-sm font-semibold text-amber-100 border border-amber-300/40 whitespace-nowrap"></div>
     </div>
 
-    <!-- Thanh điều khiển chế độ Knolling Showcase (ẩn mặc định) -->
+    <!-- Thanh điều khiển chế độ Trưng Bày 3D (ẩn mặc định) -->
     <div id="knolling-hud" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden flex-col items-center gap-2 pointer-events-none">
         <div class="forest-glass rounded-2xl px-4 py-2 pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 border border-amber-300/45 shadow-2xl">
-            <span class="text-xs sm:text-sm font-bold text-amber-200 tracking-wide">📐 KNOLLING</span>
-            <span class="text-[11px] sm:text-xs text-emerald-100/90 bg-white/10 rounded-lg px-2 py-0.5">🌲 Rừng Cổ Thụ • 🪖 Solider</span>
+            <span class="text-xs sm:text-sm font-bold text-amber-200 tracking-wide">📐 TRƯNG BÀY 3D</span>
+            <span id="knolling-badge" class="text-[11px] sm:text-xs text-emerald-100/90 bg-white/10 rounded-lg px-2 py-0.5">🌲 Rừng Cổ Thụ • ✂️ Giấy Cắt 3D</span>
             <button id="btn-knolling-explode" class="forest-btn rounded-xl px-2.5 py-1 text-xs font-semibold text-amber-100 border border-amber-300/35" title="Tách lớp 3D cấu tạo quân cờ">
                 💥 Bung chi tiết
             </button>
@@ -445,7 +445,7 @@
             </button>
         </div>
         <div id="knolling-info-card" class="forest-glass rounded-xl px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-50 border border-amber-200/30 hidden">
-            Nhấn vào từng quân cờ để soi & bung cấu tạo 3D
+            Nhấn vào từng quân cờ để soi & bung cấu tạo 3D • Có thể đổi Chủ đề & Bộ cờ ngay bên dưới
         </div>
     </div>
 
@@ -477,9 +477,9 @@
                 <span id="cam-label">Góc nhìn: Trắng</span>
             </button>
 
-            <button id="btn-knolling" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-100" title="Chế độ trưng bày Knolling (thử nghiệm: Rừng Cổ Thụ + Solider)">
+            <button id="btn-knolling" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-100" title="Chế độ Trưng Bày 3D: Bày bộ cờ & soi chi tiết từng quân">
                 <span>📐</span>
-                <span>Knolling</span>
+                <span>Trưng Bày</span>
             </button>
 
             <div id="world-selector" class="relative">
@@ -9820,6 +9820,9 @@
                 if (!chosenWorld || chosenWorld === worldTheme) return;
                 const meta = getWorldHUDMeta(chosenWorld);
                 startWorldTransition(chosenWorld);
+                if (typeof rebuildKnollingIfActive === 'function') {
+                    rebuildKnollingIfActive(chosenWorld, pieceStyle);
+                }
                 showToast(meta.toast);
             });
         });
@@ -9870,6 +9873,9 @@
                     pieceStyle = chosen;
                     syncPiecesFromEngine();
                 }, false, chosen === 'papercraft' ? 'papercraft' : 'wood');
+                if (typeof rebuildKnollingIfActive === 'function') {
+                    rebuildKnollingIfActive(worldTheme, chosen);
+                }
                 showToast(meta.toast);
             });
         });
@@ -9925,19 +9931,96 @@
         });
 
         // =========================================================================
-        // 13B. CHẾ ĐỘ TRƯNG BÀY KNOLLING 3D (THỬ NGHIỆM: RỪNG CỔ THỤ + SOLIDER)
+        // 13B. CHẾ ĐỘ TRƯNG BÀY 3D (KNOLLING — HỖ TRỢ TOÀN BỘ 12 CHỦ ĐỀ & 6 BỘ CỜ)
         // =========================================================================
         const knollingGroup = new THREE.Group();
         knollingGroup.visible = false;
         scene.add(knollingGroup);
 
-        const KNOLLING_SOLIDER_META = {
-            k: { icon: '👑', name: 'Vua — Chỉ Huy Trưởng', desc: 'Sở chỉ huy chiến thuật & giáp hạng nặng' },
-            q: { icon: '♛', name: 'Hậu — Trực Thăng Chiến Đấu', desc: 'Hỏa lực cơ động toàn bản đồ' },
-            r: { icon: '♜', name: 'Xe — Xe Tăng Thiết Giáp', desc: 'Pháo nòng dài đột phá tuyến thẳng' },
-            b: { icon: '♝', name: 'Tượng — Pháo Binh / Radar', desc: 'Tác chiến tầm xa theo đường chéo' },
-            n: { icon: '♞', name: 'Mã — Xe Trinh Sát Cơ Động', desc: 'Đột kích vượt địa hình chữ L' },
-            p: { icon: '♟', name: 'Tốt — Bộ Binh Đặc Nhiệm', desc: 'Lực lượng tiên phong mở đường' }
+        const KNOLLING_WORLD_LABELS = {
+            forest: '🌲 Rừng Cổ Thụ', spring: '🌸 Mùa Xuân', summer: '☀️ Mùa Hè', christmas: '🎄 Giáng Sinh',
+            metal: '⚔️ Hành Kim', wood: '🌿 Hành Mộc', water: '🌊 Hành Thủy', fire: '🔥 Hành Hỏa',
+            earth: '⛰️ Hành Thổ', persia: '🏜️ Ba Tư', papercraft: '✂️ Giấy Cắt 3D', jelly: '🍮 Thạch Màu'
+        };
+
+        const KNOLLING_STYLE_LABELS = {
+            papercraft: '✂️ Giấy Cắt 3D', classic: '♟️ Gỗ Cổ Điển', solider: '🪖 Solider',
+            jelly: '🍮 Thạch Màu', hologram: '🔷 Holographic', lineart: '✒️ Line Art'
+        };
+
+        const KNOLLING_THEME_PALETTES = {
+            forest:     { mat: 0x0f1b16, grid: 0x34d399, pedW: 0x1e3a2f, pedB: 0x16241e, ringW: 0x6ee7b7, ringB: 0xfbbf24 },
+            spring:     { mat: 0x261522, grid: 0xf9a8d4, pedW: 0x4a243d, pedB: 0x30192b, ringW: 0xfbcfe8, ringB: 0xf472b6 },
+            summer:     { mat: 0x102530, grid: 0x38bdf8, pedW: 0x1b4559, pedB: 0x14303e, ringW: 0x7dd3fc, ringB: 0xfde047 },
+            christmas:  { mat: 0x141d29, grid: 0x93c5fd, pedW: 0x24344d, pedB: 0x2b1b22, ringW: 0xe0f2fe, ringB: 0xf87171 },
+            metal:      { mat: 0x171b22, grid: 0xcbd5e1, pedW: 0x334155, pedB: 0x1e293b, ringW: 0xf1f5f9, ringB: 0x94a3b8 },
+            wood:       { mat: 0x1a1d13, grid: 0xa3e635, pedW: 0x2e361c, pedB: 0x222616, ringW: 0xbef264, ringB: 0x84cc16 },
+            water:      { mat: 0x0c1d2e, grid: 0x22d3ee, pedW: 0x153652, pedB: 0x0f253b, ringW: 0x67e8f9, ringB: 0x38bdf8 },
+            fire:       { mat: 0x24110c, grid: 0xf97316, pedW: 0x451c12, pedB: 0x2e120c, ringW: 0xfdba74, ringB: 0xef4444 },
+            earth:      { mat: 0x211912, grid: 0xd97706, pedW: 0x3d2e1e, pedB: 0x2b2016, ringW: 0xfcd34d, ringB: 0xb45309 },
+            persia:     { mat: 0x261a10, grid: 0xf59e0b, pedW: 0x4a321a, pedB: 0x302014, ringW: 0xfde68a, ringB: 0xd97706 },
+            papercraft: { mat: 0x2b2620, grid: 0xfef3c7, pedW: 0x473e34, pedB: 0x332c25, ringW: 0xfde68a, ringB: 0xfdba74 },
+            jelly:      { mat: 0x241a2b, grid: 0xf0abfc, pedW: 0x3f2c4d, pedB: 0x2c1f38, ringW: 0xf5d0fe, ringB: 0x93c5fd }
+        };
+
+        const KNOLLING_BASE_NAMES = {
+            k: { icon: '👑', title: 'Quân Vua' },
+            q: { icon: '♛', title: 'Quân Hậu' },
+            r: { icon: '♜', title: 'Quân Xe' },
+            b: { icon: '♝', title: 'Quân Tượng' },
+            n: { icon: '♞', title: 'Quân Mã' },
+            p: { icon: '♟', title: 'Quân Tốt' }
+        };
+
+        const KNOLLING_STYLE_DESC = {
+            solider: {
+                k: 'Chỉ Huy Trưởng — Sở chỉ huy chiến thuật & giáp hạng nặng',
+                q: 'Trực Thăng Chiến Đấu — Hỏa lực cơ động toàn bản đồ',
+                r: 'Xe Tăng Thiết Giáp — Pháo nòng dài đột phá tuyến thẳng',
+                b: 'Pháo Binh / Radar — Tác chiến tầm xa theo đường chéo',
+                n: 'Xe Trinh Sát Cơ Động — Đột kích vượt địa hình chữ L',
+                p: 'Bộ Binh Đặc Nhiệm — Lực lượng tiên phong mở đường'
+            },
+            papercraft: {
+                k: 'Giấy gấp Origami nhiều lớp — Vương miện cắt thủ công',
+                q: 'Giấy cắt 3D sắc nét — Dáng vương giả nhiều nếp gấp',
+                r: 'Tháp giấy cắt nổi — Khối thành trì vuông vức',
+                b: 'Mũ giám mục giấy gấp — Nếp cắt thanh thoát',
+                n: 'Đầu ngựa Origami — Các mảng đa giác cắt tay',
+                p: 'Quân tốt giấy gấp — Gọn gàng, tinh tế'
+            },
+            classic: {
+                k: 'Gỗ tiện cổ điển — Thân cao uy nghi, đỉnh thập tự',
+                q: 'Gỗ tiện cổ điển — Vương miện tròn tinh xảo',
+                r: 'Gỗ tiện cổ điển — Tháp thành có răng cưa',
+                b: 'Gỗ tiện cổ điển — Đỉnh chóp vát đặc trưng',
+                n: 'Gỗ điêu khắc — Dáng chiến mã cổ điển',
+                p: 'Gỗ tiện cổ điển — Cân đối, bền bỉ'
+            },
+            jelly: {
+                k: 'Thạch màu trong suốt — Lõi pha lê & lớp sơn gouache pastel',
+                q: 'Thạch màu lung linh — Độ bóng mịn & lõi phát sáng nhẹ',
+                r: 'Thạch khối mềm mại — Sắc màu ngọt ngào thủ công',
+                b: 'Thạch giọt nước — Bóng bẩy & trong trẻo',
+                n: 'Thạch tạo hình chiến mã — Bo tròn dễ thương',
+                p: 'Viên thạch nhỏ — Mềm mịn, đầy màu sắc'
+            },
+            hologram: {
+                k: 'Ảnh chiếu 3D WebGPU — Hiệu ứng Fresnel & đường quét năng lượng',
+                q: 'Hologram đa tầng — Ánh sáng đồng bộ theo chủ đề thế giới',
+                r: 'Khối dữ liệu pháo đài — Viền phát sáng công nghệ cao',
+                b: 'Tinh thể năng lượng — Phản chiếu ánh sáng viền',
+                n: 'Chiến mã ánh sáng — Dựng hình bằng shader TSL',
+                p: 'Đơn vị dữ liệu — Quét tia laser liên tục'
+            },
+            lineart: {
+                k: 'Nét mực kiến trúc & Vòng thiên văn Da Vinci theo chủ đề',
+                q: 'Bản vẽ 3D nghệ thuật — Kết hợp họa tiết biểu tượng thế giới',
+                r: 'Khung mực hình học — Kết cấu tháp vẽ tay tinh xảo',
+                b: 'Đường nét cổ điển — Vòng quỹ đạo & biểu tượng chủ đề',
+                n: 'Phác thảo chiến mã 3D — Sắc nét từng đường cong',
+                p: 'Nét mực tối giản — Tinh gọn & giàu chất nghệ thuật'
+            }
         };
 
         const knollingState = {
@@ -9946,25 +10029,28 @@
             selectedIdx: -1,
             items: [],
             savedCam: null,
-            savedWorld: null,
-            enterElapsed: 0
+            enterElapsed: 0,
+            currentTheme: null,
+            currentStyle: null
         };
 
-        function buildKnollingShowcase() {
+        function buildKnollingShowcase(overrideTheme = worldTheme, overrideStyle = pieceStyle) {
             while (knollingGroup.children.length > 0) {
                 knollingGroup.remove(knollingGroup.children[0]);
             }
             knollingState.items = [];
             knollingState.selectedIdx = -1;
-            knollingState.explodeAll = false;
             knollingState.enterElapsed = 0;
+            knollingState.currentTheme = overrideTheme;
+            knollingState.currentStyle = overrideStyle;
 
+            const pal = KNOLLING_THEME_PALETTES[overrideTheme] || KNOLLING_THEME_PALETTES.forest;
             const baseY = BOARD_TOP_Y + 0.08;
 
-            // Tấm thảm trưng bày Knolling (flat-lay mat) tối màu sang trọng
+            // Tấm thảm trưng bày 3D đồng bộ màu chủ đề
             const matGeo = new THREE.PlaneGeometry(11.4, 5.8);
             const matMat = new THREE.MeshStandardMaterial({
-                color: 0x0f1b16,
+                color: pal.mat,
                 roughness: 0.85,
                 metalness: 0.15,
                 transparent: true,
@@ -9976,7 +10062,7 @@
             matMesh.receiveShadow = true;
             knollingGroup.add(matMesh);
 
-            // Lưới kỹ thuật Knolling dùng LineSegments (tương thích WebGPU)
+            // Lưới kỹ thuật dùng LineSegments (tương thích WebGPU)
             const gridPts = [];
             for (let gx = -5.5; gx <= 5.51; gx += 0.5) {
                 gridPts.push(new THREE.Vector3(gx, baseY + 0.006, -2.8), new THREE.Vector3(gx, baseY + 0.006, 2.8));
@@ -9985,7 +10071,7 @@
                 gridPts.push(new THREE.Vector3(-5.5, baseY + 0.006, gz), new THREE.Vector3(5.5, baseY + 0.006, gz));
             }
             const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
-            const gridMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.16 });
+            const gridMat = new THREE.LineBasicMaterial({ color: pal.grid, transparent: true, opacity: 0.18 });
             knollingGroup.add(new THREE.LineSegments(gridGeo, gridMat));
 
             // 2 hàng song song x 6 cột: Trắng (hàng sau) & Đen (hàng trước)
@@ -9995,9 +10081,8 @@
                 { color: 'b', z: 1.35, label: 'Phe Đen' }
             ];
 
-            // Tạm tạo quân cờ theo phong cách 'solider' + chủ đề 'forest'
             const prevStyle = pieceStyle;
-            pieceStyle = 'solider';
+            pieceStyle = overrideStyle;
             try {
                 let idx = 0;
                 rows.forEach((row, rIdx) => {
@@ -10008,7 +10093,7 @@
                         // Bệ tròn phát sáng
                         const pedGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.07, 28);
                         const pedMat = new THREE.MeshStandardMaterial({
-                            color: row.color === 'w' ? 0x1e3a2f : 0x1a2622,
+                            color: row.color === 'w' ? pal.pedW : pal.pedB,
                             roughness: 0.45,
                             metalness: 0.35
                         });
@@ -10019,22 +10104,22 @@
 
                         const ringGeo = new THREE.RingGeometry(0.63, 0.69, 32);
                         const ringMat = new THREE.MeshBasicMaterial({
-                            color: row.color === 'w' ? 0x6ee7b7 : 0xfbbf24,
+                            color: row.color === 'w' ? pal.ringW : pal.ringB,
                             side: THREE.DoubleSide,
                             transparent: true,
-                            opacity: 0.48
+                            opacity: 0.52
                         });
                         const ring = new THREE.Mesh(ringGeo, ringMat);
                         ring.rotation.x = -Math.PI / 2;
                         ring.position.set(tx, baseY + 0.072, tz);
                         knollingGroup.add(ring);
 
-                        // Tạo quân cờ Solider chủ đề Rừng Cổ Thụ
-                        const piece = createPieceMesh(type, row.color, 'forest');
+                        // Tạo quân cờ theo đúng Chủ đề & Bộ cờ hiện tại
+                        const piece = createPieceMesh(type, row.color, overrideTheme);
                         piece.position.set(0, baseY + 0.07, 0);
                         piece.scale.setScalar(0.01);
 
-                        // Lưu tọa độ gốc của từng bộ phận con để làm hiệu ứng Bung chi tiết (Exploded View)
+                        // Lưu tọa độ gốc của từng bộ phận con để làm hiệu ứng Bung chi tiết
                         const subParts = [];
                         piece.children.forEach((ch, ci) => {
                             subParts.push({
@@ -10058,7 +10143,7 @@
                             ped,
                             ring,
                             targetPos: new THREE.Vector3(tx, baseY + 0.07, tz),
-                            delay: (rIdx * 6 + cIdx) * 0.045,
+                            delay: (rIdx * 6 + cIdx) * 0.04,
                             explodeFactor: 0,
                             subParts
                         });
@@ -10071,8 +10156,17 @@
         }
 
         function updateKnollingInfoUI() {
+            const badge = document.getElementById('knolling-badge');
             const infoCard = document.getElementById('knolling-info-card');
             const explodeBtn = document.getElementById('btn-knolling-explode');
+            const activeWorld = knollingState.currentTheme || worldTheme;
+            const activeStyle = knollingState.currentStyle || pieceStyle;
+
+            if (badge) {
+                const wLabel = KNOLLING_WORLD_LABELS[activeWorld] || activeWorld;
+                const sLabel = KNOLLING_STYLE_LABELS[activeStyle] || activeStyle;
+                badge.textContent = `${wLabel} • ${sLabel}`;
+            }
             if (explodeBtn) {
                 explodeBtn.classList.toggle('active', knollingState.explodeAll);
                 explodeBtn.textContent = knollingState.explodeAll ? '🧩 Thu gọn chi tiết' : '💥 Bung chi tiết';
@@ -10080,40 +10174,45 @@
             if (!infoCard) return;
             if (knollingState.selectedIdx >= 0 && knollingState.items[knollingState.selectedIdx]) {
                 const it = knollingState.items[knollingState.selectedIdx];
-                const meta = KNOLLING_SOLIDER_META[it.type];
-                infoCard.textContent = `${meta.icon} ${meta.name} (${it.sideLabel}) — ${meta.desc}`;
+                const base = KNOLLING_BASE_NAMES[it.type];
+                const styleDesc = (KNOLLING_STYLE_DESC[activeStyle] && KNOLLING_STYLE_DESC[activeStyle][it.type]) || '';
+                infoCard.textContent = `${base.icon} ${base.title} (${it.sideLabel}) — ${styleDesc}`;
                 infoCard.classList.remove('hidden');
             } else {
-                infoCard.textContent = 'Nhấn vào từng quân cờ để soi & bung cấu tạo 3D';
+                infoCard.textContent = 'Nhấn vào từng quân cờ để soi & bung cấu tạo 3D • Có thể đổi Chủ đề & Bộ cờ ngay bên dưới';
                 infoCard.classList.remove('hidden');
             }
+        }
+
+        function rebuildKnollingIfActive(overrideTheme = worldTheme, overrideStyle = pieceStyle) {
+            if (!knollingState.active) return;
+            piecesGroup.visible = false;
+            highlightGroup.visible = false;
+            captured3DGroup.visible = false;
+            buildKnollingShowcase(overrideTheme, overrideStyle);
+            updateKnollingInfoUI();
+            requestShadowUpdate();
         }
 
         function enterKnollingMode() {
             if (knollingState.active) return;
             knollingState.active = true;
+            knollingState.explodeAll = false;
             knollingState.savedCam = {
                 theta: camState.targetTheta,
                 phi: camState.targetPhi,
                 radius: camState.targetRadius
             };
-            knollingState.savedWorld = worldTheme;
-
-            // Chuyển sang chủ đề Rừng Cổ Thụ nếu đang ở chủ đề khác
-            if (worldTheme !== 'forest') {
-                const forestOpt = document.querySelector('.world-option[data-world="forest"]');
-                if (forestOpt) forestOpt.click();
-            }
 
             // Ẩn tạm các quân đang chơi (không làm mất ván cờ)
             piecesGroup.visible = false;
             highlightGroup.visible = false;
             captured3DGroup.visible = false;
 
-            buildKnollingShowcase();
+            buildKnollingShowcase(worldTheme, pieceStyle);
             knollingGroup.visible = true;
 
-            // Camera lướt lên góc nhìn trưng bày Knolling
+            // Camera lướt lên góc nhìn trưng bày 3D
             camState.targetTheta = 0;
             camState.targetPhi = 0.56;
             camState.targetRadius = 11.4;
@@ -10141,15 +10240,11 @@
             highlightGroup.visible = true;
             captured3DGroup.visible = true;
 
-            // Khôi phục camera & chủ đề trước đó
+            // Khôi phục góc camera trước đó
             if (knollingState.savedCam) {
                 camState.targetTheta = knollingState.savedCam.theta;
                 camState.targetPhi = knollingState.savedCam.phi;
                 camState.targetRadius = knollingState.savedCam.radius;
-            }
-            if (knollingState.savedWorld && knollingState.savedWorld !== worldTheme) {
-                const prevOpt = document.querySelector(`.world-option[data-world="${knollingState.savedWorld}"]`);
-                if (prevOpt) prevOpt.click();
             }
 
             const hud = document.getElementById('knolling-hud');
@@ -10196,7 +10291,7 @@
                 it.piece.rotation.y += dt * (isSelected ? 1.15 : 0.45);
 
                 // Vòng sáng bệ trưng bày
-                it.ring.material.opacity = isSelected ? 0.95 : (knollingState.selectedIdx >= 0 ? 0.2 : 0.48);
+                it.ring.material.opacity = isSelected ? 0.95 : (knollingState.selectedIdx >= 0 ? 0.2 : 0.52);
                 it.ring.scale.setScalar(isSelected ? 1.14 + Math.sin(elapsed * 5) * 0.04 : 1.0);
 
                 // Hiệu ứng Bung chi tiết (Exploded View)
