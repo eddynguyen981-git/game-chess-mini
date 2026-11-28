@@ -6166,7 +6166,7 @@
                 const r = mesh.userData.r ?? 0;
                 const c = mesh.userData.c ?? 0;
                 mesh.userData.flipDelay = (r + c) * 0.022;
-                mesh.userData.flipBaseY = mesh.position.y;
+                mesh.position.y = BOARD_TOP_Y;
             });
             SoundFX.playSelect();
         }
@@ -6186,7 +6186,7 @@
                     if (t < 1) allDone = false;
                     const ease = t * t;
                     mesh.rotation.x = ease * (Math.PI * 0.5);
-                    mesh.position.y = (mesh.userData.flipBaseY ?? BOARD_TOP_Y) + Math.sin(t * Math.PI * 0.5) * 0.52;
+                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI * 0.5) * 0.45;
                     const sc = Math.max(0.06, 1 - ease * 0.85);
                     mesh.scale.set(1, sc, 1);
                 });
@@ -6195,7 +6195,6 @@
                     if (typeof pieceFlipState.onMidpoint === 'function') {
                         pieceFlipState.onMidpoint();
                         pieceFlipState.onMidpoint = null;
-                        // Xả delta tồn đọng sau khi dựng mesh để pha lật ngửa không bị nhảy khung hình
                         clock.getDelta();
                     }
                     pieceFlipState.phase = 2;
@@ -6204,7 +6203,7 @@
                         const r = mesh.userData.r ?? 0;
                         const c = mesh.userData.c ?? 0;
                         mesh.userData.flipDelay = (r + c) * 0.022;
-                        mesh.userData.flipBaseY = mesh.position.y;
+                        mesh.position.y = BOARD_TOP_Y;
                         mesh.rotation.x = -Math.PI * 0.5;
                         mesh.scale.set(1, 0.08, 1);
                     });
@@ -6219,12 +6218,12 @@
                     const ease = 1 - inv * inv * inv;
                     const overshoot = Math.sin(t * Math.PI) * 0.12;
                     mesh.rotation.x = -Math.PI * 0.5 * (1 - ease);
-                    mesh.position.y = (mesh.userData.flipBaseY ?? BOARD_TOP_Y) + Math.sin(t * Math.PI) * 0.42;
+                    mesh.position.y = BOARD_TOP_Y + Math.sin(t * Math.PI) * 0.38;
                     const scY = Math.min(1.12, 0.08 + ease * 0.92 + overshoot);
                     mesh.scale.set(1, t >= 1 ? 1 : scY, 1);
                     if (t >= 1) {
                         mesh.rotation.x = 0;
-                        mesh.position.y = mesh.userData.flipBaseY ?? BOARD_TOP_Y;
+                        mesh.position.y = BOARD_TOP_Y;
                         mesh.scale.set(1, 1, 1);
                     }
                 });
@@ -6232,7 +6231,7 @@
                 if (allDone || pieceFlipState.elapsed >= halfDur + maxDelay + 0.12) {
                     piecesGroup.children.forEach(mesh => {
                         mesh.rotation.x = 0;
-                        mesh.position.y = mesh.userData.flipBaseY ?? BOARD_TOP_Y;
+                        mesh.position.y = BOARD_TOP_Y;
                         mesh.scale.set(1, 1, 1);
                     });
                     pieceFlipState.active = false;
