@@ -12,7 +12,8 @@
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
             "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
-            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.tsl.js"
+            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.tsl.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
         }
     }
     </script>
@@ -573,6 +574,10 @@
                         <span class="flex items-center gap-2"><span>✒️</span><span>Line Art</span></span>
                         <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
                     </button>
+                    <button type="button" data-piece-style="royal3d" class="piece-style-option world-option w-full text-left rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 text-amber-200 border border-transparent cursor-pointer">
+                        <span class="flex items-center gap-2"><span>👑</span><span>Tượng 3D</span></span>
+                        <span class="piece-style-check text-amber-300 text-xs hidden">✓</span>
+                    </button>
                 </div>
                 <button id="btn-piece-style" type="button" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-50" title="Chọn phong cách quân cờ: Giấy Cắt 3D hoặc Gỗ Cổ Điển">
                     <span id="piece-style-icon">✂️</span>
@@ -699,6 +704,7 @@
         exp, pow, max, mix, clamp, vec2, vec3, float, atan2, fract, floor, dot,
         normalView, positionViewDirection, abs
     } from 'three/tsl';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     (function() {
         'use strict';
@@ -6665,10 +6671,93 @@
             addLineArtThemeDetail(group, type, theme, accMat, inkMat, rings, deco);
         }
 
+        // =========================================================================
+        // 6G. BỘ CỜ TƯỢNG 3D ĐIÊU KHẮC (TRELLIS GLB — GLTFLoader)
+        // =========================================================================
+        const royal3dLoader = new GLTFLoader();
+        const ROYAL3D_FILES = {
+            k: 'models/king.glb'
+        };
+        const ROYAL3D_TARGET_HEIGHT = { k: 1.56, q: 1.44, r: 1.18, b: 1.28, n: 1.22, p: 0.96 };
+        const ROYAL3D_CACHE = {};
+        const ROYAL3D_LOADING = {};
+
+        function ensureRoyal3DModelLoaded(type) {
+            const url = ROYAL3D_FILES[type];
+            if (!url || ROYAL3D_CACHE[type] || ROYAL3D_LOADING[type]) return;
+            ROYAL3D_LOADING[type] = true;
+            royal3dLoader.load(
+                url,
+                (gltf) => {
+                    const root = gltf.scene;
+                    // Chuẩn hóa kích thước & căn đáy chính xác tại y = 0
+                    const box = new THREE.Box3().setFromObject(root);
+                    const size = new THREE.Vector3();
+                    const center = new THREE.Vector3();
+                    box.getSize(size);
+                    box.getCenter(center);
+                    const targetH = ROYAL3D_TARGET_HEIGHT[type] || 1.35;
+                    const s = size.y > 0.0001 ? (targetH / size.y) : 1.0;
+
+                    const wrapper = new THREE.Group();
+                    root.scale.setScalar(s);
+                    root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+                    wrapper.add(root);
+                    ROYAL3D_CACHE[type] = wrapper;
+                    ROYAL3D_LOADING[type] = false;
+
+                    if (pieceStyle === 'royal3d') {
+                        syncPiecesFromEngine();
+                        if (typeof rebuildKnollingIfActive === 'function') {
+                            rebuildKnollingIfActive(worldTheme, 'royal3d');
+                        }
+                    }
+                },
+                undefined,
+                (err) => {
+                    ROYAL3D_LOADING[type] = false;
+                    console.warn('Royal 3D GLB load failed:', url, err);
+                }
+            );
+        }
+
+        function buildRoyal3DPieceBody(group, type, color, theme) {
+            if (ROYAL3D_FILES[type]) {
+                ensureRoyal3DModelLoaded(type);
+                const cached = ROYAL3D_CACHE[type];
+                if (cached) {
+                    const clone = cached.clone(true);
+                    clone.traverse(ch => {
+                        if (ch.isMesh && ch.material) {
+                            ch.material = ch.material.clone();
+                            if (color === 'b') {
+                                // Phe Đen: tông đá obsidian trầm & ánh vàng đồng hoàng gia
+                                if (ch.material.color) ch.material.color.multiplyScalar(0.32);
+                                if (typeof ch.material.metalness === 'number') ch.material.metalness = Math.min(0.85, (ch.material.metalness || 0.15) + 0.22);
+                                if (typeof ch.material.roughness === 'number') ch.material.roughness = Math.max(0.22, (ch.material.roughness || 0.5) - 0.12);
+                            } else {
+                                // Phe Trắng: cẩm thạch ngà sáng rõ nét
+                                if (ch.material.color) ch.material.color.multiplyScalar(1.06);
+                            }
+                            ch.castShadow = true;
+                            ch.receiveShadow = true;
+                        }
+                    });
+                    // Phe Đen quay mặt đối diện Phe Trắng
+                    if (color === 'b') clone.rotation.y = Math.PI;
+                    group.add(clone);
+                    return;
+                }
+            }
+            // Các quân chưa có file .glb (hoặc đang tải) tạm dùng dáng Gỗ Cổ Điển
+            buildClassicPieceBody(group, type, color);
+            addThemePieceOrnaments(group, type, color, theme);
+        }
+
         function createPieceMesh(type, color, theme = worldTheme) {
             const group = new THREE.Group();
 
-            if (pieceStyle === 'classic' || pieceStyle === 'solider' || pieceStyle === 'jelly' || pieceStyle === 'hologram' || pieceStyle === 'lineart') {
+            if (pieceStyle === 'classic' || pieceStyle === 'solider' || pieceStyle === 'jelly' || pieceStyle === 'hologram' || pieceStyle === 'lineart' || pieceStyle === 'royal3d') {
                 if (pieceStyle === 'solider') {
                     buildSoliderPieceBody(group, type, color, theme);
                 } else if (pieceStyle === 'jelly') {
@@ -6677,6 +6766,8 @@
                     buildHologramPieceBody(group, type, color, theme);
                 } else if (pieceStyle === 'lineart') {
                     buildLineArtPieceBody(group, type, color, theme);
+                } else if (pieceStyle === 'royal3d') {
+                    buildRoyal3DPieceBody(group, type, color, theme);
                 } else {
                     buildClassicPieceBody(group, type, color);
                     addThemePieceOrnaments(group, type, color, theme);
@@ -9835,7 +9926,8 @@
             solider: { icon: '🪖', label: 'Solider', toast: 'Mẫu quân cờ: Solider (Quân Đội Mỹ Hiện Đại)' },
             jelly: { icon: '🍮', label: 'Thạch Màu', toast: 'Mẫu quân cờ: Thạch Màu 3D (Jelly)' },
             hologram: { icon: '🔷', label: 'Holographic', toast: 'Mẫu quân cờ: Holographic 3D (Ảnh nổi Sci-Fi)' },
-            lineart: { icon: '✒️', label: 'Line Art', toast: 'Mẫu quân cờ: Line Art 3D (Nét Mực Kiến Trúc)' }
+            lineart: { icon: '✒️', label: 'Line Art', toast: 'Mẫu quân cờ: Line Art 3D (Nét Mực Kiến Trúc)' },
+            royal3d: { icon: '👑', label: 'Tượng 3D', toast: 'Mẫu quân cờ: Tượng 3D Điêu Khắc Hoàng Gia (TRELLIS)' }
         };
 
         function setPieceStyleDropdownOpen(open) {
@@ -9945,7 +10037,8 @@
 
         const KNOLLING_STYLE_LABELS = {
             papercraft: '✂️ Giấy Cắt 3D', classic: '♟️ Gỗ Cổ Điển', solider: '🪖 Solider',
-            jelly: '🍮 Thạch Màu', hologram: '🔷 Holographic', lineart: '✒️ Line Art'
+            jelly: '🍮 Thạch Màu', hologram: '🔷 Holographic', lineart: '✒️ Line Art',
+            royal3d: '👑 Tượng 3D'
         };
 
         const KNOLLING_THEME_PALETTES = {
@@ -10020,6 +10113,14 @@
                 b: 'Đường nét cổ điển — Vòng quỹ đạo & biểu tượng chủ đề',
                 n: 'Phác thảo chiến mã 3D — Sắc nét từng đường cong',
                 p: 'Nét mực tối giản — Tinh gọn & giàu chất nghệ thuật'
+            },
+            royal3d: {
+                k: 'Tượng Vua điêu khắc 3D siêu chi tiết (TRELLIS GLB) — Giáp cẩm thạch & vàng',
+                q: 'Tượng Hoàng Hậu điêu khắc 3D (đang chờ mẫu .glb)',
+                r: 'Tháp pháo đài Gothic điêu khắc 3D (đang chờ mẫu .glb)',
+                b: 'Tượng Giám Mục điêu khắc 3D (đang chờ mẫu .glb)',
+                n: 'Chiến Mã giáp vàng điêu khắc 3D (đang chờ mẫu .glb)',
+                p: 'Bộ Binh Hoàng Gia điêu khắc 3D (đang chờ mẫu .glb)'
             }
         };
 
