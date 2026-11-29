@@ -10609,18 +10609,26 @@
             try {
                 cinematicRecMode = mode;
                 const stream = renderer.domElement.captureStream(60);
-                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-                    ? 'video/webm;codecs=vp9'
-                    : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
+                const mimeCandidates = [
+                    { mime: 'video/mp4;codecs=avc1.640028', ext: 'mp4' },
+                    { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+                    { mime: 'video/mp4;codecs=avc1',        ext: 'mp4' },
+                    { mime: 'video/mp4',                    ext: 'mp4' },
+                    { mime: 'video/webm;codecs=vp9',        ext: 'webm' },
+                    { mime: 'video/webm;codecs=vp8',        ext: 'webm' },
+                    { mime: 'video/webm',                   ext: 'webm' }
+                ];
+                const chosenFmt = mimeCandidates.find(c => MediaRecorder.isTypeSupported(c.mime)) || { mime: 'video/webm', ext: 'webm' };
+                const mimeType = chosenFmt.mime;
                 cinematicRecChunks = [];
                 cinematicRecAngle = 0;
                 cinematicRecElapsed = 0;
                 cinematicTrailerStep = -1;
-                const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+                const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 16000000 });
                 rec._shouldSave = true;
                 rec._fileName = mode === 'trailer30s'
-                    ? 'co-vua-3d-trailer-30s.webm'
-                    : `co-vua-3d-${worldTheme}-360.webm`;
+                    ? `co-vua-3d-trailer-30s.${chosenFmt.ext}`
+                    : `co-vua-3d-${worldTheme}-360.${chosenFmt.ext}`;
                 rec.ondataavailable = (e) => {
                     if (e.data && e.data.size > 0) cinematicRecChunks.push(e.data);
                 };
