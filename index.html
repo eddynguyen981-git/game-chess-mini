@@ -439,6 +439,10 @@
             <span>🔴</span>
             <span id="cinematic-rec-label">Quay 1 Vòng 360°</span>
         </button>
+        <button id="btn-cinematic-trailer" class="forest-glass rounded-full px-4 py-1.5 text-xs font-semibold text-amber-200 border border-amber-300/45 hover:text-white transition-opacity opacity-85 hover:opacity-100 cursor-pointer flex items-center gap-1.5" title="Tự động quay video 30 giây luân chuyển toàn bộ 8 chủ đề & 7 bộ cờ">
+            <span>🎬</span>
+            <span id="cinematic-trailer-label">Trailer 30s</span>
+        </button>
         <button id="btn-cinematic-toolbar" class="forest-glass rounded-full px-3.5 py-1.5 text-xs font-semibold text-emerald-100 border border-emerald-300/35 hover:text-white transition-opacity opacity-80 hover:opacity-100 cursor-pointer">
             🎛️ Hiện thanh tùy chỉnh
         </button>
@@ -10549,22 +10553,51 @@
         let cinematicViewActive = false;
         let cinematicSavedCam = null;
         let cinematicRecording = false;
+        let cinematicRecMode = 'loop360'; // 'loop360' | 'trailer30s'
         let cinematicRecAngle = 0;
+        let cinematicRecElapsed = 0;
+        let cinematicTrailerStep = -1;
         let cinematicRecorder = null;
         let cinematicRecChunks = [];
+
+        const TRAILER_SCENES = [
+            { world: 'forest',     style: 'papercraft' },
+            { world: 'spring',     style: 'classic' },
+            { world: 'summer',     style: 'solider' },
+            { world: 'christmas',  style: 'hologram' },
+            { world: 'persia',     style: 'lineart' },
+            { world: 'jelly',      style: 'jelly' },
+            { world: 'papercraft', style: 'papercraft' },
+            { world: 'colosseum',  style: 'royal3d' }
+        ];
+
+        function applyTrailerScene(stepIdx) {
+            const sc = TRAILER_SCENES[stepIdx];
+            if (!sc) return;
+            if (worldTheme !== sc.world) {
+                const wOpt = document.querySelector(`.world-option[data-world="${sc.world}"]`);
+                if (wOpt) wOpt.click();
+            }
+            if (pieceStyle !== sc.style) {
+                const pOpt = document.querySelector(`.piece-style-option[data-piece-style="${sc.style}"]`);
+                if (pOpt) pOpt.click();
+            }
+        }
 
         function stopCinematicRecord(saveFile = true) {
             if (!cinematicRecording) return;
             cinematicRecording = false;
             const recLabel = document.getElementById('cinematic-rec-label');
             if (recLabel) recLabel.textContent = 'Quay 1 Vòng 360°';
+            const trLabel = document.getElementById('cinematic-trailer-label');
+            if (trLabel) trLabel.textContent = 'Trailer 30s';
             if (cinematicRecorder && cinematicRecorder.state !== 'inactive') {
                 cinematicRecorder._shouldSave = saveFile;
                 try { cinematicRecorder.stop(); } catch (_) {}
             }
         }
 
-        function startCinematicRecord() {
+        function startCinematicRecord(mode = 'loop360') {
             if (cinematicRecording) {
                 stopCinematicRecord(true);
                 return;
@@ -10574,14 +10607,20 @@
                 return;
             }
             try {
+                cinematicRecMode = mode;
                 const stream = renderer.domElement.captureStream(60);
                 const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
                     ? 'video/webm;codecs=vp9'
                     : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
                 cinematicRecChunks = [];
                 cinematicRecAngle = 0;
+                cinematicRecElapsed = 0;
+                cinematicTrailerStep = -1;
                 const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
                 rec._shouldSave = true;
+                rec._fileName = mode === 'trailer30s'
+                    ? 'co-vua-3d-trailer-30s.webm'
+                    : `co-vua-3d-${worldTheme}-360.webm`;
                 rec.ondataavailable = (e) => {
                     if (e.data && e.data.size > 0) cinematicRecChunks.push(e.data);
                 };
@@ -10592,7 +10631,7 @@
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = `co-vua-3d-${worldTheme}-360.webm`;
+                        a.download = rec._fileName;
                         document.body.appendChild(a);
                         a.click();
                         a.remove();
@@ -10603,8 +10642,15 @@
                 cinematicRecorder = rec;
                 cinematicRecording = true;
                 rec.start(100);
-                const recLabel = document.getElementById('cinematic-rec-label');
-                if (recLabel) recLabel.textContent = 'Đang quay... 0%';
+                if (mode === 'trailer30s') {
+                    const trLabel = document.getElementById('cinematic-trailer-label');
+                    if (trLabel) trLabel.textContent = 'Đang quay 0s / 30s';
+                    cinematicTrailerStep = 0;
+                    applyTrailerScene(0);
+                } else {
+                    const recLabel = document.getElementById('cinematic-rec-label');
+                    if (recLabel) recLabel.textContent = 'Đang quay... 0%';
+                }
             } catch (e) {
                 console.warn('Cinematic record error:', e);
                 cinematicRecording = false;
@@ -10662,7 +10708,8 @@
         document.getElementById('btn-cam').addEventListener('click', () => {
             setCinematicView(!cinematicViewActive);
         });
-        document.getElementById('btn-cinematic-record').addEventListener('click', startCinematicRecord);
+        document.getElementById('btn-cinematic-record').addEventListener('click', () => startCinematicRecord('loop360'));
+        document.getElementById('btn-cinematic-trailer').addEventListener('click', () => startCinematicRecord('trailer30s'));
         document.getElementById('btn-cinematic-toolbar').addEventListener('click', () => {
             cinematicToolbarVisible = !cinematicToolbarVisible;
             applyCinematicToolbarVisibility();
@@ -11237,12 +11284,27 @@
                 const dTheta = dt * (cinematicRecording ? 0.42 : 0.28);
                 camState.targetTheta += dTheta;
                 if (cinematicRecording) {
-                    cinematicRecAngle += dTheta;
-                    const pct = Math.min(100, Math.round((cinematicRecAngle / (Math.PI * 2)) * 100));
-                    const recLabel = document.getElementById('cinematic-rec-label');
-                    if (recLabel) recLabel.textContent = `Đang quay... ${pct}%`;
-                    if (cinematicRecAngle >= Math.PI * 2) {
-                        stopCinematicRecord(true);
+                    if (cinematicRecMode === 'trailer30s') {
+                        cinematicRecElapsed += dt;
+                        const sec = Math.min(30, Math.floor(cinematicRecElapsed));
+                        const trLabel = document.getElementById('cinematic-trailer-label');
+                        if (trLabel) trLabel.textContent = `Đang quay ${sec}s / 30s`;
+                        const stepIdx = Math.min(TRAILER_SCENES.length - 1, Math.floor(cinematicRecElapsed / (30.0 / TRAILER_SCENES.length)));
+                        if (stepIdx !== cinematicTrailerStep) {
+                            cinematicTrailerStep = stepIdx;
+                            applyTrailerScene(stepIdx);
+                        }
+                        if (cinematicRecElapsed >= 30.0) {
+                            stopCinematicRecord(true);
+                        }
+                    } else {
+                        cinematicRecAngle += dTheta;
+                        const pct = Math.min(100, Math.round((cinematicRecAngle / (Math.PI * 2)) * 100));
+                        const recLabel = document.getElementById('cinematic-rec-label');
+                        if (recLabel) recLabel.textContent = `Đang quay... ${pct}%`;
+                        if (cinematicRecAngle >= Math.PI * 2) {
+                            stopCinematicRecord(true);
+                        }
                     }
                 }
             }
