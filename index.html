@@ -433,6 +433,11 @@
         <div id="toast-msg" class="forest-glass rounded-full px-5 py-2 text-xs sm:text-sm font-semibold text-amber-100 border border-amber-300/40 whitespace-nowrap"></div>
     </div>
 
+    <!-- Nút thoát chế độ Toàn Cảnh 360° không UI (chỉ hiện khi đang bật Toàn Cảnh) -->
+    <button id="btn-cinematic-exit" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden forest-glass rounded-full px-4 py-1.5 text-xs font-semibold text-amber-100/90 border border-amber-200/35 hover:text-white transition-opacity opacity-70 hover:opacity-100 cursor-pointer">
+        ✕ Hiện lại giao diện (ESC)
+    </button>
+
     <!-- Thanh điều khiển chế độ Trưng Bày 3D (ẩn mặc định) -->
     <div id="knolling-hud" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden flex-col items-center gap-2 pointer-events-none">
         <div class="forest-glass rounded-2xl px-4 py-2 pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 border border-amber-300/45 shadow-2xl">
@@ -473,9 +478,9 @@
                 <span>Ván mới</span>
             </button>
 
-            <button id="btn-cam" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-emerald-50" title="Đổi góc nhìn bàn cờ">
+            <button id="btn-cam" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-emerald-50" title="Xem toàn cảnh 360° xung quanh bàn cờ (ẩn toàn bộ giao diện)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                <span id="cam-label">Góc nhìn: Trắng</span>
+                <span id="cam-label">Toàn Cảnh</span>
             </button>
 
             <button id="btn-knolling" class="forest-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 text-amber-100" title="Chế độ Trưng Bày 3D: Bày bộ cờ & soi chi tiết từng quân">
@@ -6742,7 +6747,7 @@
             });
         }
 
-        // Pre-upload toàn bộ texture WebP bên trong GLB lên GPU & bật anisotropy = 4 trước khi render
+        // Cấu hình anisotropy & colorSpace cho toàn bộ texture WebP bên trong GLB
         function preUploadGLBTextures(root) {
             const seen = new Set();
             root.traverse(ch => {
@@ -6756,9 +6761,6 @@
                             if (slot === 'map' || slot === 'emissiveMap') tex.colorSpace = THREE.SRGBColorSpace;
                             tex.anisotropy = MAX_ANISOTROPY;
                             tex.needsUpdate = true;
-                            if (typeof renderer.initTexture === 'function') {
-                                try { renderer.initTexture(tex); } catch (_) {}
-                            }
                         }
                     });
                 });
@@ -6888,7 +6890,7 @@
                         root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
                         wrapper.add(root);
 
-                        ROYAL3D_CACHE[type] = tryMergeRoyal3DMeshes(wrapper);
+                        ROYAL3D_CACHE[type] = wrapper;
                         scheduleRoyal3DRefresh();
                     } catch (e) {
                         console.warn('Royal 3D process error:', type, e);
@@ -10535,13 +10537,49 @@
             });
         });
 
+        let cinematicViewActive = false;
+        let cinematicSavedCam = null;
+
+        function setCinematicView(active) {
+            cinematicViewActive = active;
+            document.querySelectorAll('body > div.fixed').forEach(el => {
+                if (el.id === 'knolling-hud') {
+                    if (active) el.classList.add('hidden');
+                    else if (typeof knollingState !== 'undefined' && knollingState.active) el.classList.remove('hidden');
+                    return;
+                }
+                el.style.visibility = active ? 'hidden' : '';
+                el.style.pointerEvents = active ? 'none' : '';
+            });
+            const exitBtn = document.getElementById('btn-cinematic-exit');
+            if (exitBtn) exitBtn.classList.toggle('hidden', !active);
+
+            if (active) {
+                cinematicSavedCam = {
+                    theta: camState.targetTheta,
+                    phi: camState.targetPhi,
+                    radius: camState.targetRadius
+                };
+                camState.targetPhi = 1.02;
+                camState.targetRadius = 13.6;
+            } else if (cinematicSavedCam) {
+                camState.targetTheta = cinematicSavedCam.theta;
+                camState.targetPhi = cinematicSavedCam.phi;
+                camState.targetRadius = cinematicSavedCam.radius;
+                cinematicSavedCam = null;
+            }
+        }
+
         document.getElementById('btn-cam').addEventListener('click', () => {
-            camPresetIdx = (camPresetIdx + 1) % CAM_PRESETS.length;
-            const p = CAM_PRESETS[camPresetIdx];
-            camState.targetTheta = p.theta;
-            camState.targetPhi = p.phi;
-            camState.targetRadius = p.radius;
-            document.getElementById('cam-label').textContent = p.label;
+            setCinematicView(!cinematicViewActive);
+        });
+        document.getElementById('btn-cinematic-exit').addEventListener('click', () => {
+            setCinematicView(false);
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && cinematicViewActive) {
+                setCinematicView(false);
+            }
         });
 
         const worldDropdown = document.getElementById('world-dropdown');
@@ -11092,7 +11130,7 @@
 
             const nowMs = performance.now();
             const isBusy = activeAnimations.length > 0 || burstParticles.length > 0 || transitionState.active ||
-                todTransition.active || defeatFXList.length > 0 || pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
+                todTransition.active || cinematicViewActive || defeatFXList.length > 0 || pieceFlipState.active || (rapierWorld && activeRapierBodies.size > 0);
             const isIdle = !isBusy && (nowMs - lastInteractionTime > 1200);
             const idleCapFps = (!deviceProfile.isMobile && deviceProfile.tier === 'high') ? 30 : 24;
             if (isIdle && (nowMs - lastFrameRenderTime < 1000 / idleCapFps)) return;
@@ -11101,6 +11139,9 @@
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
             updateTimeOfDayTransition(dt);
+            if (cinematicViewActive && !isPointerDown) {
+                camState.targetTheta += dt * 0.28;
+            }
 
             // Chỉ cập nhật ShadowMap khi có quân cờ/chuyển cảnh/hiệu ứng đang chuyển động
             if (activeAnimations.length > 0 || transitionState.active || defeatFXList.length > 0 || knollingState.active) {
