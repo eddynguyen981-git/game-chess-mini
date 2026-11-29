@@ -433,10 +433,16 @@
         <div id="toast-msg" class="forest-glass rounded-full px-5 py-2 text-xs sm:text-sm font-semibold text-amber-100 border border-amber-300/40 whitespace-nowrap"></div>
     </div>
 
-    <!-- Nút thoát chế độ Toàn Cảnh 360° không UI (chỉ hiện khi đang bật Toàn Cảnh) -->
-    <button id="btn-cinematic-exit" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden forest-glass rounded-full px-4 py-1.5 text-xs font-semibold text-amber-100/90 border border-amber-200/35 hover:text-white transition-opacity opacity-70 hover:opacity-100 cursor-pointer">
-        ✕ Hiện lại giao diện (ESC)
-    </button>
+    <!-- Thanh điều khiển nhỏ khi ở chế độ Toàn Cảnh 360° không UI (không xuất hiện trong video quay canvas) -->
+    <div id="cinematic-controls" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden items-center gap-2">
+        <button id="btn-cinematic-record" class="forest-glass rounded-full px-4 py-1.5 text-xs font-semibold text-rose-200 border border-rose-400/45 hover:text-white transition-opacity opacity-85 hover:opacity-100 cursor-pointer flex items-center gap-1.5">
+            <span>🔴</span>
+            <span id="cinematic-rec-label">Quay 1 Vòng 360°</span>
+        </button>
+        <button id="btn-cinematic-exit" class="forest-glass rounded-full px-4 py-1.5 text-xs font-semibold text-amber-100/90 border border-amber-200/35 hover:text-white transition-opacity opacity-75 hover:opacity-100 cursor-pointer">
+            ✕ Hiện lại giao diện (ESC)
+        </button>
+    </div>
 
     <!-- Thanh điều khiển chế độ Trưng Bày 3D (ẩn mặc định) -->
     <div id="knolling-hud" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden flex-col items-center gap-2 pointer-events-none">
@@ -10539,10 +10545,74 @@
 
         let cinematicViewActive = false;
         let cinematicSavedCam = null;
+        let cinematicRecording = false;
+        let cinematicRecAngle = 0;
+        let cinematicRecorder = null;
+        let cinematicRecChunks = [];
+
+        function stopCinematicRecord(saveFile = true) {
+            if (!cinematicRecording) return;
+            cinematicRecording = false;
+            const recLabel = document.getElementById('cinematic-rec-label');
+            if (recLabel) recLabel.textContent = 'Quay 1 Vòng 360°';
+            if (cinematicRecorder && cinematicRecorder.state !== 'inactive') {
+                cinematicRecorder._shouldSave = saveFile;
+                try { cinematicRecorder.stop(); } catch (_) {}
+            }
+        }
+
+        function startCinematicRecord() {
+            if (cinematicRecording) {
+                stopCinematicRecord(true);
+                return;
+            }
+            if (typeof MediaRecorder === 'undefined' || !renderer.domElement.captureStream) {
+                showToast('Trình duyệt không hỗ trợ quay video canvas!');
+                return;
+            }
+            try {
+                const stream = renderer.domElement.captureStream(60);
+                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+                    ? 'video/webm;codecs=vp9'
+                    : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
+                cinematicRecChunks = [];
+                cinematicRecAngle = 0;
+                const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+                rec._shouldSave = true;
+                rec.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) cinematicRecChunks.push(e.data);
+                };
+                rec.onstop = () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    if (rec._shouldSave && cinematicRecChunks.length > 0) {
+                        const blob = new Blob(cinematicRecChunks, { type: mimeType });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `co-vua-3d-${worldTheme}-360.webm`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    }
+                    cinematicRecChunks = [];
+                };
+                cinematicRecorder = rec;
+                cinematicRecording = true;
+                rec.start(100);
+                const recLabel = document.getElementById('cinematic-rec-label');
+                if (recLabel) recLabel.textContent = 'Đang quay... 0%';
+            } catch (e) {
+                console.warn('Cinematic record error:', e);
+                cinematicRecording = false;
+            }
+        }
 
         function setCinematicView(active) {
+            if (!active && cinematicRecording) stopCinematicRecord(false);
             cinematicViewActive = active;
             document.querySelectorAll('body > div.fixed').forEach(el => {
+                if (el.id === 'cinematic-controls') return;
                 if (el.id === 'knolling-hud') {
                     if (active) el.classList.add('hidden');
                     else if (typeof knollingState !== 'undefined' && knollingState.active) el.classList.remove('hidden');
@@ -10551,8 +10621,11 @@
                 el.style.visibility = active ? 'hidden' : '';
                 el.style.pointerEvents = active ? 'none' : '';
             });
-            const exitBtn = document.getElementById('btn-cinematic-exit');
-            if (exitBtn) exitBtn.classList.toggle('hidden', !active);
+            const ctrlBar = document.getElementById('cinematic-controls');
+            if (ctrlBar) {
+                ctrlBar.classList.toggle('hidden', !active);
+                ctrlBar.classList.toggle('flex', active);
+            }
 
             if (active) {
                 cinematicSavedCam = {
@@ -10573,6 +10646,7 @@
         document.getElementById('btn-cam').addEventListener('click', () => {
             setCinematicView(!cinematicViewActive);
         });
+        document.getElementById('btn-cinematic-record').addEventListener('click', startCinematicRecord);
         document.getElementById('btn-cinematic-exit').addEventListener('click', () => {
             setCinematicView(false);
         });
@@ -11139,8 +11213,18 @@
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
             updateTimeOfDayTransition(dt);
-            if (cinematicViewActive && !isPointerDown) {
-                camState.targetTheta += dt * 0.28;
+            if (cinematicViewActive && (!isPointerDown || cinematicRecording)) {
+                const dTheta = dt * (cinematicRecording ? 0.42 : 0.28);
+                camState.targetTheta += dTheta;
+                if (cinematicRecording) {
+                    cinematicRecAngle += dTheta;
+                    const pct = Math.min(100, Math.round((cinematicRecAngle / (Math.PI * 2)) * 100));
+                    const recLabel = document.getElementById('cinematic-rec-label');
+                    if (recLabel) recLabel.textContent = `Đang quay... ${pct}%`;
+                    if (cinematicRecAngle >= Math.PI * 2) {
+                        stopCinematicRecord(true);
+                    }
+                }
             }
 
             // Chỉ cập nhật ShadowMap khi có quân cờ/chuyển cảnh/hiệu ứng đang chuyển động
